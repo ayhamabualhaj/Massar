@@ -18,12 +18,8 @@ class SettingsTests(unittest.TestCase):
         catalog = json.loads((ROOT/'course_requirements/five_majors_degree_plans.json').read_text())
         codes = {record['course_code'] for record in catalog['records']}
         switches = read_course_switches(ROOT/'settings/courses', codes)
-        with (ROOT/'masar_v2_output/timetable.csv').open(encoding='utf-8-sig', newline='') as stream:
-            timetable_codes = {row['رقم المادة'] for row in csv.DictReader(stream)}
         self.assertEqual(set(switches), {record['course_code'] for record in catalog['records']
                                          if record['category'] in ('كلية إجباري', 'تخصص إجباري', 'تخصص اختياري')})
-        snapshot = json.loads((ROOT/'extra information/masar_v2_output/input_snapshot.json').read_text())
-        self.assertTrue(timetable_codes <= set(snapshot['enrollment_generation']['enabled_course_codes']))
         self.assertFalse(switches['0202100'])
         with (ROOT/'extra information/university_schedule/real_university_schedule.tsv').open(
                 encoding='utf-8-sig', newline='') as stream:

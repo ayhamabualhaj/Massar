@@ -11,6 +11,8 @@ from collections import Counter, defaultdict
 
 from ortools.sat.python import cp_model
 
+from masar.budget import configure_search
+
 from masar.sections import section_pool
 from .room_free import allocate_room_free_activity
 from masar.validation import need, prepare
@@ -26,6 +28,8 @@ DEFAULT_POLICY = dict(
     curriculum_source='course_requirements/five_majors_degree_plans.json',
     current_year=2026, current_semester=1, years=4, semesters_per_year=2,
     scheduling_categories=None, study_paths_per_program=1,
+    first_term_credits=12, first_term_university_min=6, first_term_university_max=9,
+    university_elective_credits=9, major_elective_credits=9, basket_credit_limit=3,
     plan_semesters=8, max_semester_credits=18, retain_all_cohorts=True,
     study_plan_method=FRESHMAN_METHOD,
     program_names={'SE':'هندسة البرمجيات','CS':'علم الحاسوب',
@@ -40,7 +44,7 @@ def read_intakes(path):
 
 
 def _study_plan(records, offered, config, avoid=None, variant=0, required_current_code=None, hint=None, target_terms=None):
-    """Infer one complete eight-semester plan, not an official semester schedule.
+    """Infer one complete semester plan, not an official semester schedule.
 
     Prerequisites are hard constraints. Balance credit loads first, then prefer
     earlier foundational teaching. Current offerings must not determine parity:
@@ -63,10 +67,10 @@ def _study_plan(records, offered, config, avoid=None, variant=0, required_curren
                   <=config['max_semester_credits'])
     if config['study_plan_method'] == FRESHMAN_METHOD:
         # Term one is relative to admission, for both fall and spring entrants.
-        model.add(sum(r['credit_hours'] * slots[c][0] for c, r in index.items()) == 12)
+        model.add(sum(r['credit_hours'] * slots[c][0] for c, r in index.items()) == config['first_term_credits'])
         university = sum(r['credit_hours'] * slots[c][0] for c, r in index.items()
                          if r['category'] in UNIVERSITY_REQUIREMENTS)
-        model.add_linear_constraint(university, 6, 9)
+        model.add_linear_constraint(university, config['first_term_university_min'], config['first_term_university_max'])
     for code,row in index.items():
         for requirement in row['requirements']:
             prerequisite=requirement['course_code']
@@ -83,15 +87,21 @@ def _study_plan(records, offered, config, avoid=None, variant=0, required_curren
             for semester in range(terms):
                 completed=sum(index[c]['credit_hours']*sum(slots[c][:semester]) for c in index)
                 model.add(completed>=threshold).only_enforce_if(slots[code][semester])
+    for code in config.get('field_training_course_codes') or []:
+        if code in index:
+            # Field training occupies a whole semester: no other course that term.
+            others=[c for c in index if c!=code]
+            for semester in range(terms):
+                model.add(sum(slots[c][semester] for c in others)==0).only_enforce_if(slots[code][semester])
     uni=[c for c,r in index.items() if r['category']=='جامعة اختياري']
     electives=[c for c,r in index.items() if r['category']=='تخصص اختياري']
     if uni:
-        model.add(sum(index[c]['credit_hours']*selected[c] for c in uni)==9)
-        for basket in {index[c]['elective_basket'] for c in uni}:
+        model.add(sum(index[c]['credit_hours']*selected[c] for c in uni)==config['university_elective_credits'])
+        for basket in sorted({index[c]['elective_basket'] for c in uni}):
             model.add(sum(index[c]['credit_hours']*selected[c] for c in uni
-                          if index[c]['elective_basket']==basket)<=3)
+                          if index[c]['elective_basket']==basket)<=config['basket_credit_limit'])
     if electives:
-        model.add(sum(index[c]['credit_hours']*selected[c] for c in electives)==9)
+        model.add(sum(index[c]['credit_hours']*selected[c] for c in electives)==config['major_elective_credits'])
     # A varied path must differ in every currently represented study semester,
     # not merely shuffle an unrelated future course or rename a group.
     categories=set(config.get('scheduling_categories') or [r['category'] for r in records])
@@ -133,6 +143,7 @@ def _study_plan(records, offered, config, avoid=None, variant=0, required_curren
     solver.parameters.max_time_in_seconds=20 if variant or required_current_code else 5
     solver.parameters.num_search_workers=4 if variant or required_current_code else 1
     solver.parameters.random_seed=0
+    configure_search(solver)
     status=solver.solve(model)
     need(status in (cp_model.OPTIMAL,cp_model.FEASIBLE),f'Cannot construct study path variant {variant}, target {required_current_code} ({solver.status_name(status)}).')
     assignment={code:next(s+1 for s,flag in enumerate(flags) if solver.boolean_value(flag))
@@ -156,6 +167,7 @@ def _allocate(total,weights):
 
 def _check_study_plan(records, assignment, config):
     """Check that a semester plan follows the degree requirements before using it."""
+    config = dict(DEFAULT_POLICY, **config)
     index={r['course_code']:r for r in records if r['credit_hours']>0}
     need(set(assignment)<=index.keys(),'Cached study plan contains unknown courses.')
     need(all(type(s) is int and 1<=s<=config['plan_semesters'] for s in assignment.values()),
@@ -176,62 +188,41 @@ def _check_study_plan(records, assignment, config):
         completed=sum(index[c]['credit_hours'] for c,s in assignment.items() if s<semester)
         need(completed>=(row.get('minimum_completed_hours') or 0),'Study plan violates completed-credit threshold.')
     need(all(n<=config['max_semester_credits'] for n in credits.values()),'Semester credit limit exceeded.')
+    for code in config.get('field_training_course_codes') or []:
+        if code in assignment:
+            need(sum(1 for s in assignment.values() if s==assignment[code])==1,
+                 f'{code}: field training must be the only course in its semester.')
     if config['study_plan_method'] == FRESHMAN_METHOD:
         university = sum(index[c]['credit_hours'] for c, term in assignment.items()
                          if term == 1 and index[c]['category'] in UNIVERSITY_REQUIREMENTS)
-        need(credits[1] == 12 and 6 <= university <= 9, 'Invalid first-semester credit load.')
+        need(credits[1] == config['first_term_credits'] and config['first_term_university_min'] <= university <= config['first_term_university_max'], 'Invalid first-semester credit load.')
     for category in ('جامعة اختياري','تخصص اختياري'):
         options=[c for c,r in index.items() if r['category']==category]
         if options:
-            need(sum(index[c]['credit_hours'] for c in options if c in assignment)==9,
-                 'Study plan elective selection must equal 9 credits.')
+            need(sum(index[c]['credit_hours'] for c in options if c in assignment)==config['university_elective_credits' if category=='جامعة اختياري' else 'major_elective_credits'],
+                 'Study plan elective selection must match the configured credit requirement.')
     baskets=Counter()
     for c in assignment:
         if index[c]['category']=='جامعة اختياري':
             baskets[index[c]['elective_basket']]+=index[c]['credit_hours']
-    need(all(n<=3 for n in baskets.values()),'University elective basket limit exceeded.')
+    need(all(n<=config['basket_credit_limit'] for n in baskets.values()),'University elective basket limit exceeded.')
 
 
-def with_intake_enrollments(reference,curriculum,intakes,policy=None, cached_projection=None):
-    """Estimate each cohort's courses and use those estimates to fill the section enrollments."""
-    config=dict(DEFAULT_POLICY,**(policy or {}))
-    need(config['study_plan_method'] in (FRESHMAN_METHOD, 'balanced_prerequisites_v2'),'Unsupported study plan method.')
-    need(config['current_semester'] in (1,2),'Current semester must be 1 or 2.')
-    need(config['retain_all_cohorts'] is True,'Only the explicitly documented full-retention scenario is supported.')
-    need(config['years']==4 and config['semesters_per_year']==2 and config['plan_semesters']==8,
-         'Expected four years and eight study semesters.')
-    need(type(config['max_semester_credits']) is int and config['max_semester_credits']>0,
-         'Invalid semester credit limit.')
-    output=copy.deepcopy(reference)
-    output['groups']=[]
-    output.pop('group_inference',None)
-    output.pop('enrollment_projection',None)
-    output.pop('resource_diagnostics',None)
-    prepare(output)
-    need(not output.get('shared_classes'),'Intake projection requires separate courses.')
-    records=curriculum['records'] if isinstance(curriculum,dict) else curriculum
-    programs=defaultdict(list)
-    for row in records:
-        programs[row['program_id']].append(row)
-    offered=defaultdict(list)
-    for section in reference['sections']:
-        if section['status']=='scheduled':
-            offered[section['course_code']].append(section)
-    matched={row['course_code'] for row in records}&offered.keys()
-    indexes={p:{r['course_code']:r for r in rows} for p,rows in programs.items()}
-    categories=config.get('scheduling_categories')
-    need(categories is None or (isinstance(categories,list) and categories
-         and set(categories)<={'كلية إجباري','تخصص إجباري','تخصص اختياري'}),
-         'Only faculty compulsory, major compulsory and major elective scheduling categories are supported.')
-    enabled_codes=set(config.get('enabled_course_codes',
-        [r['course_code'] for r in records]))
-    eligible_category=lambda row: categories is None or row['category'] in categories
-    eligible=lambda row: eligible_category(row) and row['course_code'] in enabled_codes
-    allowed_codes={r['course_code'] for r in records if eligible(r)}
-    offered={code:sections for code,sections in offered.items() if code in allowed_codes}
-    fingerprint=hashlib.sha256(json.dumps(dict(records=records, method=config['study_plan_method'],
+def _study_paths(records, config, programs, matched, categories, eligible_category, indexes, cached_projection):
+    plan_inputs = dict(records=records, method=config['study_plan_method'],
         semesters=config['plan_semesters'], credits=config['max_semester_credits'],
-        ),sort_keys=True).encode()).hexdigest()
+        training=sorted(config.get('field_training_course_codes') or []),
+        **{k: config[k] for k in ('first_term_credits','first_term_university_min','first_term_university_max',
+                                   'university_elective_credits','major_elective_credits','basket_credit_limit')
+           if config[k] != DEFAULT_POLICY[k]},
+        )
+    def digest(inputs):
+        return hashlib.sha256(json.dumps(inputs,sort_keys=True).encode()).hexdigest()
+    fingerprint = digest(plan_inputs)
+    if not plan_inputs['training'] and cached_projection:
+        legacy = digest({k: v for k, v in plan_inputs.items() if k != 'training'})
+        if cached_projection.get('plan_fingerprint') == legacy:
+            fingerprint = legacy
     plans={}
     plan_info={}
     cached=cached_projection or {}
@@ -266,13 +257,17 @@ def with_intake_enrollments(reference,curriculum,intakes,policy=None, cached_pro
                 bundles={tuple(sorted(c for c,s in path['semesters'].items() if s==term and eligible_category(indexes[program][c])))
                          for path in study_paths[program][:path_count]}
                 need(len(bundles)==path_count,f'{program}: cached paths do not diversify term {term}.')
+    return plans, plan_info, study_paths, path_count, fingerprint, path_fingerprint
+
+
+def _intake_population(intakes, config, programs):
     intake_index={}
     skipped_second=[]
     for row in intakes:
         if row['نوع الصف']!='تخصص مستقل':
             continue
         year=int(row['السنة المرجعية'])
-        if not config['current_year']-config['years']+1<=year<=config['current_year']:
+        if not config['current_year']-(config['plan_semesters']-1)//2<=year<=config['current_year']:
             continue
         need(row['الفصل'] in ('الأول','الثاني'),'Invalid intake semester label.')
         semester=1 if row['الفصل']=='الأول' else 2
@@ -291,56 +286,11 @@ def with_intake_enrollments(reference,curriculum,intakes,policy=None, cached_pro
         need(key not in intake_index,'Duplicate individual-program intake row.')
         intake_index[key]=count
 
-    def academic_term(calendar_term, offset):
-        """Keep first-time entrants at term one even on accelerated study paths."""
-        if config['study_plan_method'] == FRESHMAN_METHOD:
-            if calendar_term == 1:
-                return 1
-            return max(2, min(config['plan_semesters'], calendar_term + offset))
-        return calendar_term + offset
+    return intake_index, skipped_second
 
-    calendar_terms = defaultdict(set)
-    for (program, year, semester), count in intake_index.items():
-        term = (config['current_year'] - year) * 2 + config['current_semester'] - semester + 1
-        if count and 1 <= term <= config['plan_semesters']:
-            calendar_terms[program].add(term)
 
-    if config.get('require_positive_course_demand'):
-        def covered_codes():
-            """Find the courses represented by the study paths at the eligible semester stages."""
-            return {code for program,paths in study_paths.items() for path in paths
-                    for code,term in path['semesters'].items()
-                    if eligible(indexes[program][code])
-                    and term in {academic_term(t, path.get('progression_offset', 0))
-                                 for t in calendar_terms[program]}}
-        for code in sorted(allowed_codes-covered_codes()):
-            if code in covered_codes():
-                continue
-            options=sorted((p for p in programs if calendar_terms[p] and code in indexes[p] and eligible(indexes[p][code])),
-                           key=lambda p:(len(study_paths[p]),p))
-            need(bool(options),f'{code}: no eligible major for positive demand.')
-            # Existing plans can cover other academic stages in the SAME calendar
-            # semester; course availability is never tied to odd/even plan terms.
-            program=options[0]
-            reachable = {academic_term(t, offset) for t in calendar_terms[program] for offset in (0, 1, -1)}
-            existing = next((path for path in study_paths[program]
-                             if path['semesters'].get(code) in reachable), None)
-            if existing:
-                assignment=copy.deepcopy(existing['semesters'])
-                info=copy.deepcopy(existing['info'])
-            else:
-                assignment,info=_study_plan(programs[program],matched,config,
-                    required_current_code=code,hint=plans[program],target_terms=reachable)
-            offset=0 if assignment[code]%2==config['current_semester']%2 else (1 if config['current_semester']==1 else -1)
-            if config['study_plan_method'] == FRESHMAN_METHOD:
-                offsets = [n for n in (0, 1, -1) if assignment[code] in
-                           {academic_term(t, n) for t in calendar_terms[program]}]
-                need(bool(offsets), f'{code}: no enrolled cohort can attend this study stage.')
-                offset = offsets[0]
-            _check_study_plan(programs[program],assignment,config)
-            study_paths[program].append(dict(id=f'P{len(study_paths[program])+1}',semesters=assignment,
-                info=info,coverage_target=code,progression_offset=offset))
-        need(allowed_codes<=covered_codes(),'Some catalog courses have no valid current-semester path.')
+def _cohort_demand(config, intake_index, study_paths, academic_term, indexes, offered, eligible):
+    """Allocate actual cohort counts across paths and count their current courses."""
     cohorts=[]
     demand=Counter()
     all_demand=Counter()
@@ -382,6 +332,11 @@ def with_intake_enrollments(reference,curriculum,intakes,policy=None, cached_pro
             for code in available:
                 demand[code]+=path_students
     need(bool(demand),'Intake scenario has no offered course demand.')
+    return cohorts, demand, all_demand, program_allocation
+
+
+def _group_demand(reference, offered, demand, cohorts, indexes, config):
+    """Create demand templates and assign complete cohort bundles to teaching pools."""
     pool_sections=defaultdict(list)
     for code in demand:
         for section in offered[code]:
@@ -450,6 +405,109 @@ def with_intake_enrollments(reference,curriculum,intakes,policy=None, cached_pro
                 budgets[pool]-=size
             remaining-=size
     need(not any(budgets.values()),'Cohort assignments did not conserve pool enrollment.')
+    return groups, refs, pool_sections
+
+
+def with_intake_enrollments(reference,curriculum,intakes,policy=None, cached_projection=None):
+    """Estimate each cohort's courses and use those estimates to fill the section enrollments."""
+    config=dict(DEFAULT_POLICY,**(policy or {}))
+    for setting in ('first_term_credits','first_term_university_min','first_term_university_max',
+                    'university_elective_credits','major_elective_credits','basket_credit_limit'):
+        need(type(config[setting]) is int and config[setting] >= 0, f'{setting}: expected nonnegative whole credits.')
+    need(config['first_term_university_min'] <= config['first_term_university_max'] <= config['first_term_credits'],
+         'First-term university credits must fit within the first-term total.')
+    need(config['study_plan_method'] in (FRESHMAN_METHOD, 'balanced_prerequisites_v2'),'Unsupported study plan method.')
+    need(config['current_semester'] in (1,2),'Current semester must be 1 or 2.')
+    need(config['retain_all_cohorts'] is True,'Only the explicitly documented full-retention scenario is supported.')
+    training_term=1 if config.get('field_training_course_codes') else 0
+    need(config['years']==4 and config['semesters_per_year']==2 and config['plan_semesters']==8+training_term,
+         'Expected four years of eight study semesters, plus one semester when field training is taken alone.')
+    need(type(config['max_semester_credits']) is int and config['max_semester_credits']>0,
+         'Invalid semester credit limit.')
+    output=copy.deepcopy(reference)
+    output['groups']=[]
+    output.pop('group_inference',None)
+    output.pop('enrollment_projection',None)
+    output.pop('resource_diagnostics',None)
+    prepare(output)
+    need(not output.get('shared_classes'),'Intake projection requires separate courses.')
+    records=curriculum['records'] if isinstance(curriculum,dict) else curriculum
+    programs=defaultdict(list)
+    for row in records:
+        programs[row['program_id']].append(row)
+    offered=defaultdict(list)
+    for section in reference['sections']:
+        if section['status']=='scheduled':
+            offered[section['course_code']].append(section)
+    matched={row['course_code'] for row in records}&offered.keys()
+    indexes={p:{r['course_code']:r for r in rows} for p,rows in programs.items()}
+    categories=config.get('scheduling_categories')
+    need(categories is None or (isinstance(categories,list) and categories
+         and set(categories)<={'كلية إجباري','تخصص إجباري','تخصص اختياري'}),
+         'Only faculty compulsory, major compulsory and major elective scheduling categories are supported.')
+    enabled_codes=set(config.get('enabled_course_codes',
+        [r['course_code'] for r in records]))
+    eligible_category=lambda row: categories is None or row['category'] in categories
+    eligible=lambda row: eligible_category(row) and row['course_code'] in enabled_codes
+    allowed_codes={r['course_code'] for r in records if eligible(r)}
+    offered={code:sections for code,sections in offered.items() if code in allowed_codes}
+    plans, plan_info, study_paths, path_count, fingerprint, path_fingerprint = _study_paths(
+        records, config, programs, matched, categories, eligible_category, indexes, cached_projection)
+    intake_index, skipped_second = _intake_population(intakes, config, programs)
+
+    def academic_term(calendar_term, offset):
+        """Keep first-time entrants at term one even on accelerated study paths."""
+        if config['study_plan_method'] == FRESHMAN_METHOD:
+            if calendar_term == 1:
+                return 1
+            return max(2, min(config['plan_semesters'], calendar_term + offset))
+        return calendar_term + offset
+
+    calendar_terms = defaultdict(set)
+    for (program, year, semester), count in intake_index.items():
+        term = (config['current_year'] - year) * 2 + config['current_semester'] - semester + 1
+        if count and 1 <= term <= config['plan_semesters']:
+            calendar_terms[program].add(term)
+
+    if config.get('require_positive_course_demand'):
+        def coverage(program, path):
+            terms = {academic_term(t, path.get('progression_offset', 0)) for t in calendar_terms[program]}
+            return {code for code, term in path['semesters'].items()
+                    if term in terms and eligible(indexes[program][code])}
+        covered = {code for program, paths in study_paths.items() for path in paths for code in coverage(program, path)}
+        for code in sorted(allowed_codes-covered):
+            if code in covered:
+                continue
+            options=sorted((p for p in programs if calendar_terms[p] and code in indexes[p] and eligible(indexes[p][code])),
+                           key=lambda p:(len(study_paths[p]),p))
+            need(bool(options),f'{code}: no eligible major for positive demand.')
+            # Existing plans can cover other academic stages in the SAME calendar
+            # semester; course availability is never tied to odd/even plan terms.
+            program=options[0]
+            reachable = {academic_term(t, offset) for t in calendar_terms[program] for offset in (0, 1, -1)}
+            existing = next((path for path in study_paths[program]
+                             if path['semesters'].get(code) in reachable), None)
+            if existing:
+                assignment=copy.deepcopy(existing['semesters'])
+                info=copy.deepcopy(existing['info'])
+            else:
+                assignment,info=_study_plan(programs[program],matched,config,
+                    required_current_code=code,hint=plans[program],target_terms=reachable)
+            if config['study_plan_method'] == FRESHMAN_METHOD:
+                offsets = [n for n in (0, 1, -1) if assignment[code] in
+                           {academic_term(t, n) for t in calendar_terms[program]}]
+                need(bool(offsets), f'{code}: no enrolled cohort can attend this study stage.')
+                offset = offsets[0]
+            else:
+                offset = 0 if assignment[code] % 2 == config['current_semester'] % 2 else (1 if config['current_semester']==1 else -1)
+            _check_study_plan(programs[program],assignment,config)
+            study_paths[program].append(dict(id=f'P{len(study_paths[program])+1}',semesters=assignment,
+                info=info,coverage_target=code,progression_offset=offset))
+            covered.update(coverage(program, study_paths[program][-1]))
+        need(allowed_codes <= covered,'Some catalog courses have no valid current-semester path.')
+    cohorts, demand, all_demand, program_allocation = _cohort_demand(
+        config, intake_index, study_paths, academic_term, indexes, offered, eligible)
+    groups, refs, pool_sections = _group_demand(reference, offered, demand, cohorts, indexes, config)
     # Preserve every allowed pattern for each pool without adding its enrollment
     # again. The planner reads these as alternatives, not extra demanded sections.
     activities=[]
@@ -486,7 +544,7 @@ def with_intake_enrollments(reference,curriculum,intakes,policy=None, cached_pro
                    ('not_selected_this_semester' if code in matched else 'no_exact_plan_code_match')))
     scoped_curriculum=[copy.deepcopy(r) for r in records if eligible(r)]
     output['course_catalog_scope']=dict(categories=categories,records=scoped_curriculum,
-        major_elective_credits_per_degree=9,
+        major_elective_credits_per_degree=config['major_elective_credits'],
         excluded_records=len(records)-len(scoped_curriculum),
         basis='Degree-plan codes and per-program categories; source schedule provides meeting information only.')
     represented=sum(g['students'] for g in groups)
@@ -502,18 +560,18 @@ def with_intake_enrollments(reference,curriculum,intakes,policy=None, cached_pro
                   'All four first-semester intake cohorts are retained; no graduation, withdrawal or repeat rates were supplied.',
                   'Intake values come from the current individual-major scenario rows; CS/AI/CYBER retain equal estimated shares derived from their original combined intake.',
                   'Unknown second-semester intakes are excluded, not treated as confirmed zero.',
-                  'Normal progression: 2026/2025/2024/2023 cohorts attend study semesters 1/3/5/7 in first semester 2026.',
-                  'An inferred eight-semester, 132-credit plan respects strict prerequisites, permitted concurrency, elective limits and 90-credit thresholds.',
+                  f"Academic stage is derived from admission term and the selected term ({config['current_year']}, semester {config['current_semester']}).",
+                  f"The inferred {config['plan_semesters']}-semester plan checks prerequisites, concurrency, electives and completed-credit thresholds.",
                   'Credit loads are balanced without using current offerings to choose semester parity; the inferred plan is not an official recommended study plan.',
                   'Estimated groups are demand batches; their members can attend different sections, each retaining the complete requested course combination.',
                   'Only currently offered exact course codes are assigned; unavailable planned courses are explicitly reported.',
                   'Enrollment among different reference delivery/equipment pools is proportional to their reference counts; these proportions remain estimates.',
                   'Legacy course codes without an exact plan match have unknown demand and are not assigned the old synthetic counts.'])
     if config['study_plan_method'] == FRESHMAN_METHOD:
-        report['assumptions'].append('The first semester after admission has 12 total credits, including 6 to 9 university requirement credits, for both fall and spring entrants.')
+        report['assumptions'].append(f"The admission term has {config['first_term_credits']} credits, including {config['first_term_university_min']} to {config['first_term_university_max']} university credits.")
     if categories is not None:
         report['assumptions'].append('Only faculty compulsory, major compulsory and selected major electives are scheduled. University courses remain context for degree progression and completed-credit thresholds, and are excluded from timetable demand.')
-        report['assumptions'].append('Each representative student selects exactly 9 major-elective credits over the full degree, not 9 each semester; unselected electives do not create sections.')
+        report['assumptions'].append(f"Each path selects {config['major_elective_credits']} major-elective credits over the degree.")
     if config.get('require_positive_course_demand'):
         need(allowed_codes<=set(all_demand),'Every IT catalog course must have genuine positive profile demand.')
         report['assumptions'].append('Every IT course is offered each calendar semester. Coverage profiles may differ by one academic step, representing estimated varied progression. Their own completed-course histories satisfy prerequisites; no course is assigned solely by calendar parity. Shares are illustrative, not measured acceleration or repeat rates.')
@@ -527,7 +585,7 @@ def with_intake_enrollments(reference,curriculum,intakes,policy=None, cached_pro
     if path_count>1:
         report['admission_cohort_count']=len(intake_index)
         report['assumptions'].append('Prerequisite-valid paths per major: '+str({p:len(v) for p,v in study_paths.items()})+'. Each intake is divided equally using integer remainders. Extra coverage paths ensure every IT course has positive current-semester demand. These are scenario estimates, not observed shares.')
-        report['assumptions'].append('Students of the same major/year can have different completed courses, current course bundles and major electives. Every path still completes 132 degree credits and 9 major-elective credits; credits are not reduced to force room feasibility.')
+        report['assumptions'].append('Students of the same major/year can have different completed courses, current course bundles and major electives. The curriculum and elective-credit policy determine each path.')
     output.setdefault('provenance',{})['group_basis']='Four-year intake cohort projection; see enrollment_projection and group_inference.'
     prepare(output)
     return output

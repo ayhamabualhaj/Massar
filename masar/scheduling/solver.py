@@ -1,12 +1,14 @@
 """Run section planning or schedule a fixed list of sections."""
 import math
+import copy
 
 from ortools.sat.python import cp_model
 
+from masar.operations import enforce_commitments, section_limit
 from .checker import inspect_solution
 from .constraints import add_group_constraints, add_objective, add_room_constraints
 from masar.validation import need, prepare
-from .staffing import add_teacher_constraints
+from .staffing import add_teacher_constraints, add_teacher_day_rules
 from .memory import DEFAULT_MEMORY_MB, solve_with_memory_limit
 
 
@@ -15,6 +17,9 @@ def _find_input_problems(ctx):
     diagnostics = []
     for event_id, event in ctx["events"].items():
         pattern = ctx["patterns"][event["pattern_id"]]
+        if any(event['students'] > section_limit(ctx['data'], ctx['sections'][sid]['course_code'])
+               for sid in event['source_ids']):
+            diagnostics.append(f'{event_id}: class size limit exceeded.')
         if not pattern["starts"]:
             diagnostics.append(f"{event_id}: no allowed start times.")
         if event["delivery"] != "online" and not ctx["eligible"][event_id]:
@@ -47,8 +52,8 @@ def _read_assignments(ctx, solver, starts, room_choices, teacher_choices=None):
             ],
         })
         if ctx['data']['teachers_enabled']:
-            assignments[-1]['teacher_id'] = next(tid for tid, var in teacher_choices[event_id].items()
-                                                  if solver.boolean_value(var))
+            assignments[-1]['teacher_id'] = next((tid for tid, var in teacher_choices[event_id].items()
+                                                  if solver.boolean_value(var)), None)
     return assignments
 
 
@@ -73,6 +78,7 @@ def _solve_fixed(data, optimize=True, seconds=30, hints=None, workers=1):
         type(seconds) in (int, float) and math.isfinite(seconds) and seconds > 0,
         "seconds must be finite and positive.",
     )
+    need(type(workers) is int and workers in (1,2,4,8), 'workers must be 1, 2, 4, or 8.')
     ctx = prepare(data)
     result = {
         "status": None,
@@ -97,17 +103,21 @@ def _solve_fixed(data, optimize=True, seconds=30, hints=None, workers=1):
     }
     room_choices = add_room_constraints(model, ctx, starts)
     teacher_choices = add_teacher_constraints(model, ctx, starts)
+    locks = {lock['section_id']: lock for lock in data.get('commitments', [])}
+    enforce_commitments(model, ctx, ctx['events'], starts, room_choices, teacher_choices, locks)
     idle_minutes = add_group_constraints(model, ctx, starts)
+    staff_cost = add_teacher_day_rules(model, ctx, ctx['events'], starts, teacher_choices, score=optimize)
     if optimize:
-        add_objective(model, ctx, starts, idle_minutes)
+        add_objective(model, ctx, starts, idle_minutes, staff_cost)
 
     for assignment in hints or []:
         event_id = assignment["event_id"]
         model.add_hint(starts[event_id], assignment["start"])
         for room_id, selected in room_choices.get(event_id, {}).items():
             model.add_hint(selected, int(room_id == assignment["room_id"]))
-        for tid, selected in teacher_choices.get(event_id, {}).items():
-            model.add_hint(selected, int(tid == assignment.get('teacher_id')))
+        if assignment.get('teacher_id') is not None:
+            for tid, selected in teacher_choices.get(event_id, {}).items():
+                model.add_hint(selected, int(tid == assignment['teacher_id']))
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = float(seconds)
@@ -164,12 +174,27 @@ def solve(data, optimize=True, seconds=30, plan_sections=True, hints=None):
     Set plan_sections=False to schedule an explicitly fixed section list.
     """
     need(type(plan_sections) is bool, "plan_sections must be Boolean.")
+    commitments = data.get('commitments', []) if isinstance(data, dict) else []
+    need(isinstance(commitments,list) and all(isinstance(lock,dict) for lock in commitments),
+         'commitments must be a list of objects.')
+    if any('days' in lock or 'duration' in lock for lock in commitments):
+        from masar.operations import apply_controls
+        data = copy.deepcopy(data)
+        apply_controls(data, {'commitments': data['commitments']}, fixed=not plan_sections)
+    if isinstance(data, dict) and data.get('supervision'):
+        activities = {s['id']: s for s in data['sections'] if s.get('room_free_activity')}
+        for row in data['supervision']:
+            section = activities.get(row['section_id'])
+            need(section is not None, f"{row['section_id']}: unknown supervision activity.")
+            if section.get('teacher_ids'):
+                need(row['teacher_id'] in section['teacher_ids'], f"{section['id']}: unqualified supervisor.")
     if not plan_sections:
-        return _solve_fixed(data, optimize=optimize, seconds=seconds)
+        return _solve_fixed(data, optimize=optimize, seconds=seconds,
+                            workers=data.get('solver_workers', 1),
+                            hints=hints.get('assignments') if isinstance(hints, dict) else hints)
     from .planning import solve_sections
 
     result = solve_sections(data, optimize=optimize, seconds=seconds, hints=hints)
-    import copy
     for key in ("group_inference", "enrollment_projection"):
         if data.get(key):
             result[key] = copy.deepcopy(data[key])

@@ -1,6 +1,7 @@
 """Build the rows displayed in the exported timetable."""
 from masar.validation import prepare
-from masar.sections import planned_data, section_pool
+from masar.operations import section_limit
+from masar.sections import activity_type, planned_data, section_pool
 from collections import defaultdict
 
 TABLE_COLUMNS = ["رقم المادة", "اسم المادة", "الشعبة", "عدد الطلبة", "الحد الأقصى للطلبة",
@@ -55,15 +56,28 @@ def major_views(data, rows):
             for program in sorted(names, key=lambda p: (MAJOR_ORDER.index(p) if p in MAJOR_ORDER else 99, p))}
 
 
+def teacher_views(data, rows, result=None):
+    """One timetable per active teacher, named ``<teacher_id> <name>``; empty if unassigned."""
+    views = {}
+    for teacher in data.get('teachers', []):
+        name = teacher.get('name_ar', teacher['id'])
+        safe = ''.join('_' if ch in '/\\' else ch for ch in name)
+        views[f"{teacher['id']} {safe}"] = [row for row in rows if
+            (row.get('_teacher_id') == teacher['id'] if result is not None
+             else row['المدرس'] == name)]
+    return views
+
+
 def _room_free_rows(data, majors=None):
     """Build timetable rows for projects and training that have no classroom meeting."""
     majors = _course_majors(data) if majors is None else majors
+    supervisors = {r['section_id']: r['teacher_id'] for r in data.get('supervision', [])}
+    names = {t['id']: t.get('name_ar', t['id']) for t in data.get('teachers', [])}
     return [{"رقم المادة":s['course_code'],"اسم المادة":s['name_ar'],"الشعبة":s.get('section_number',1),
-             "عدد الطلبة":s['students'],"الحد الأقصى للطلبة":6 if 'مشروع تخرج' in s['name_ar'] and s['students']==6 else
-                 5 if 'مشروع تخرج' in s['name_ar'] else "لا يتطلب قاعة",
+             "عدد الطلبة":s['students'],"الحد الأقصى للطلبة":s['students'] if activity_type(s) == 'graduation_project' else "لا يتطلب قاعة",
              "من":"—","إلى":"—","الأيام":"—","القاعة":"لا يتطلب قاعة",
-             "مكان التدريس":"نشاط دون حجز قاعة","المدرس":"غير مسند",
-             "ملاحظات":"؛ ".join(s.get('assumptions',[])),"الفئة":majors.get(s['course_code'],'غير محدد في الخطط الدراسية')}
+             "مكان التدريس":"نشاط دون حجز قاعة","المدرس":names.get(supervisors.get(s['id']), "غير مسند"),
+             "ملاحظات":"نشاط بإشراف دون موعد صفي","الفئة":majors.get(s['course_code'],'غير محدد في الخطط الدراسية')}
             for s in data['sections'] if s.get('room_free_activity')]
 
 
@@ -96,6 +110,9 @@ def _proposed_section_rows(data):
                        "external_science_classroom": "قاعة علوم خارج الكلية",
                        "external_engineering_classroom": "قاعة هندسة خارج الكلية",
                        "external_engineering_lab": "مختبر هندسة خارج الكلية"}.get(section["room_requirement"], section["room_requirement"])
+        if 'section_cap' in data.get('course_rules', {}).get(key[0], {}):
+            capacity = min(capacity, section_limit(data, key[0]))
+            maximum = capacity
         while remaining:
             students = min(remaining, capacity)
             numbering[key[0]] += 1
@@ -115,7 +132,7 @@ def _proposed_section_rows(data):
     return rows+_room_free_rows(data, majors)
 
 
-def table_rows(data, result):
+def table_rows(data, result, *, include_teacher_ids=False):
     """Export scheduled rows, or explicit demand proposals for failed intake runs."""
     if not result.get("has_solution") and result.get("mode", "").startswith("minimum_sections"):
         if data.get("enrollment_projection") or data.get("request_provenance"):
@@ -146,7 +163,7 @@ def table_rows(data, result):
             "القاعة": "—",
             "مكان التدريس": "خارج الكلية" if section.get("teaching_location")=="outside_it" else "كلية تكنولوجيا المعلومات",
                 "المدرس": "غير مسند",
-            "ملاحظات": "؛ ".join(section.get("assumptions", [])),
+            "ملاحظات": section.get("notes_ar", ""),
             "الفئة": majors.get(section["course_code"], "غير محدد في الخطط الدراسية"),
         }
 
@@ -160,10 +177,20 @@ def table_rows(data, result):
                 "القاعة": ctx["rooms"][room_id]["name_ar"] if room_id else "Online",
                 "الحد الأقصى للطلبة": ctx["rooms"][room_id]["capacity"] if room_id else "غير محدود",
             })
+            if 'section_cap' in data.get('course_rules', {}).get(section['course_code'], {}):
+                cap = section_limit(data, section['course_code'])
+                row["الحد الأقصى للطلبة"] = min(cap, ctx['rooms'][room_id]['capacity']) if room_id else cap
             if assignment.get('teacher_id'):
                 teacher = ctx['teachers'][assignment['teacher_id']]
                 row['المدرس'] = teacher.get('name_ar', teacher['id'])
 
+        if include_teacher_ids:
+            row['_teacher_id'] = assignment.get('teacher_id') if assignment else None
         rows.append(row)
+    activities = _room_free_rows(data, majors)
+    if include_teacher_ids:
+        supervisors = {r['section_id']: r['teacher_id'] for r in data.get('supervision', [])}
+        for row, section in zip(activities, (s for s in data['sections'] if s.get('room_free_activity'))):
+            row['_teacher_id'] = supervisors.get(section['id'])
 
-    return sorted(rows+_room_free_rows(data, majors), key=lambda row: (row["رقم المادة"], row["الشعبة"]))
+    return sorted(rows+activities, key=lambda row: (row["رقم المادة"], row["الشعبة"]))

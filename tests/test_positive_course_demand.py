@@ -39,7 +39,11 @@ class PositiveCourseDemandTests(unittest.TestCase):
         for cohort in projection['cohorts']:
             projected_by_major[cohort['program_id']] += cohort['students']
         self.assertEqual(projected_by_major, expected_by_major)
-        self.assertEqual(sum(g['students'] for g in DATA['groups']), sum(expected_by_major.values()))
+        # Students in their field-training semester take no timed course, so they are in no group.
+        training = set(POLICY.get('field_training_course_codes') or [])
+        training_only = sum(c['students'] for c in projection['cohorts']
+                            if c['planned_courses'] and set(c['planned_courses']) <= training)
+        self.assertEqual(sum(g['students'] for g in DATA['groups']) + training_only, sum(expected_by_major.values()))
         for program,paths in projection['study_paths'].items():
             rows=[r for r in CURRICULUM['records'] if r['program_id']==program]
             index={r['course_code']:r for r in rows}
@@ -85,8 +89,7 @@ class PositiveCourseDemandTests(unittest.TestCase):
             if record['category'] in ('كلية إجباري','تخصص إجباري','تخصص اختياري'):
                 expected[record['course_code']].add(record['program_name'])
         from masar.reports.timetable import table_rows
-        result=json.loads((ROOT/'extra information/masar_v2_output/result.json').read_text())
-        rows=table_rows(DATA,result)
+        rows=table_rows(DATA, dict(has_solution=False, mode='minimum_sections', assignments=[]))
         all_majors={record['program_name'] for record in CURRICULUM['records']}
         for row in rows:
             self.assertNotIn('الحالة',row)
@@ -101,8 +104,13 @@ class PositiveCourseDemandTests(unittest.TestCase):
         self.assertEqual(by_code['0612112']['الفئة'],'all')
 
     def test_csv_contains_all_courses_and_no_university_courses(self):
-        with (ROOT/'masar_v2_output/timetable.csv').open(encoding='utf-8-sig') as stream:
-            rows=list(csv.DictReader(stream))
+        from masar.reports.output import _write_csv
+        from masar.reports.timetable import table_rows
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'timetable.csv'
+            _write_csv(table_rows(DATA, dict(has_solution=False, mode='minimum_sections', assignments=[])), path)
+            with path.open(encoding='utf-8-sig') as stream:
+                rows=list(csv.DictReader(stream))
         catalog={r['course_code'] for r in DATA['course_catalog_scope']['records']}
         self.assertEqual({r['رقم المادة'] for r in rows},catalog)
         self.assertTrue(all(int(r['عدد الطلبة'])>0 for r in rows))

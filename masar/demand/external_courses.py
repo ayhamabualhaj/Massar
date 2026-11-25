@@ -4,26 +4,13 @@ import copy
 from masar.validation import need, prepare
 
 
-EXTERNAL_COURSES = {
-    '0202100': ('languages', False),
-    '0302106': ('science', False), '0302131': ('science', False),
-    '0302241': ('science', False), '0303106': ('science', False),
-    '0511231': ('engineering', False), '0511233': ('engineering', False),
-    '0511234': ('engineering', True), '0511336': ('engineering', True),
-    '0512443': ('engineering', True),
-}
+from pathlib import Path
+import json
 
 
-DEFAULT_ROOMS = [
-    dict(id='EXT_LANG_1', name_ar='خارج الكلية — قاعة لغات تقديرية',
-         type='external_languages_classroom', capacity=100),
-    dict(id='EXT_SCIENCE_1', name_ar='خارج الكلية — قاعة علوم تقديرية',
-         type='external_science_classroom', capacity=100),
-    dict(id='EXT_ENG_1', name_ar='خارج الكلية — قاعة هندسة تقديرية',
-         type='external_engineering_classroom', capacity=100),
-    dict(id='EXT_ENG_LAB_1', name_ar='خارج الكلية — مختبر هندسة تقديري',
-         type='external_engineering_lab', capacity=40),
-]
+def external_settings():
+    path = Path(__file__).resolve().parents[2] / 'settings/external.json'
+    return json.loads(path.read_text(encoding='utf-8'))
 
 
 def with_external_courses(reference, policy):
@@ -38,11 +25,13 @@ def with_external_courses(reference, policy):
         return copy.deepcopy(reference)
     output=copy.deepcopy(reference)
     existing={r['id'] for r in output['rooms']}
-    rooms=copy.deepcopy(policy.get('rooms', DEFAULT_ROOMS))
+    settings = dict(external_settings(), **policy)
+    rooms=copy.deepcopy(settings['rooms'])
     for room in rooms:
         room.setdefault('blackouts', [])
-        room.update(location='outside_it', capacity_status='estimated_external_inventory',
-                    inventory_status='scenario_placeholder_not_verified')
+        room['location'] = 'outside_it'
+        room.setdefault('capacity_status', 'estimated_external_inventory')
+        room.setdefault('inventory_status', 'scenario_placeholder_not_verified')
         if room['id'] not in existing:
             output['rooms'].append(room)
         else:
@@ -51,7 +40,7 @@ def with_external_courses(reference, policy):
     for room in output['rooms']:
         room.setdefault('location','it_college')
     mappings={}
-    for code,(department,lab) in EXTERNAL_COURSES.items():
+    for code,(department,lab) in settings['courses'].items():
         kind=f'external_{department}_'+('lab' if lab else 'classroom')
         output['compatibility'][kind]=[kind]
         mappings[code]=dict(department=department,room_requirement=kind)
@@ -62,11 +51,11 @@ def with_external_courses(reference, policy):
         item=mappings[section['course_code']]
         section.update(room_requirement=item['room_requirement'], teaching_location='outside_it',
                        external_department=item['department'], source_room=None)
-        note='Taught outside IT; uses a separate estimated external-room pool and remains in student conflict checks.'
+        note='Outside-department instruction uses its own room inventory and participates in student conflict checks.'
         if note not in section.setdefault('assumptions',[]):
             section['assumptions'].append(note)
     output['external_course_allocation']=dict(courses=mappings,rooms=rooms,
-        inventory_status='estimated_not_verified',
-        basis='Ten explicitly identified outside-IT courses; scenario room pools, not a verified external timetable.')
+        inventory_status='verified' if all(r['inventory_status']=='verified' for r in rooms) else 'estimated_not_verified',
+        basis='Department ownership and room inventory supplied in external course settings.')
     prepare(output)
     return output

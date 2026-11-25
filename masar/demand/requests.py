@@ -6,7 +6,7 @@
 import copy
 from collections import defaultdict
 
-from masar.sections import section_pool
+from masar.sections import activity_type, section_pool
 from .room_free import allocate_room_free_activity
 from masar.validation import index_records, need, prepare, whole
 
@@ -33,6 +33,9 @@ def with_course_requests(reference, requests):
         codes = request.get('course_codes')
         need(isinstance(codes, list) and codes and all(isinstance(c, str) for c in codes)
              and len(set(codes)) == len(codes), f'{rid}: course_codes must be unique strings.')
+        need(len(codes) == 1 or not any(activity_type(activities[c]) == 'field_training'
+                                        for c in codes if c in activities),
+             f'{rid}: field training must be taken alone.')
         mapping = request.get('pool_source_ids', {})
         need(isinstance(mapping, dict) and set(mapping) <= set(codes), f'{rid}: invalid pool mapping.')
         selected = []
@@ -81,6 +84,16 @@ def with_course_requests(reference, requests):
                             'timed_course_registrations': sum(demand.values()),
                             'room_free_course_registrations': sum(activity_demand.values()),
                             'room_free_only_students': sum(indexed[rid]['students'] for rid, keys in bundles.items() if not keys)})
+    output['activity_registrations'] = {rid: [c for c in request['course_codes'] if c in activities]
+                                        for rid, request in indexed.items() if any(c in activities for c in request['course_codes'])}
+    expected = defaultdict(int)
+    actual = defaultdict(int)
+    for request in requests:
+        for code in request['course_codes']:
+            expected[code] += request['students']
+    for section in output['sections']:
+        actual[section['course_code']] += section['students']
+    need(actual == expected, 'Section and activity enrollment differs from imported requests.')
     requested_codes = {code for request in indexed.values() for code in request['course_codes']}
     if 'estimated_meeting_patterns' in output:
         output['estimated_meeting_patterns'] = [row for row in output['estimated_meeting_patterns']

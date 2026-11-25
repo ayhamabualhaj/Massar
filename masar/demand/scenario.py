@@ -3,9 +3,10 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from masar.operations import CONTROL_FIELDS, apply_controls
 from masar.settings import (
     apply_major_totals, apply_room_capacities, apply_student_counts,
-    read_course_switches, read_major_totals, read_settings,
+    read_course_switches, read_major_totals, read_settings, read_teachers,
 )
 from .enrollment import read_intakes, with_intake_enrollments
 from .estimated_meetings import with_estimated_meetings
@@ -13,6 +14,7 @@ from .external_courses import with_external_courses
 from .requests import with_course_requests
 from .room_free import with_room_free_activities
 from .student_groups import with_plan_groups
+from .teachers import with_teachers
 
 
 @dataclass
@@ -31,7 +33,10 @@ class ScenarioOptionError(ValueError):
 
 def _read_json(path):
     """Load a saved JSON document as Python data."""
-    return json.loads(path.read_text(encoding='utf-8'))
+    try:
+        return json.loads(path.read_text(encoding='utf-8'))
+    except ValueError as error:
+        raise ScenarioOptionError(f'{path}: {error}') from error
 
 
 def _apply_course_requirements(reference, curriculum, meeting_codes, room_free_codes, external):
@@ -93,13 +98,24 @@ def _project_intakes(root, data, reference, curriculum, student_counts):
 
 
 def prepare_scenario(root: Path, input_path=None, requests_path=None, *,
-                     fixed_sections=False, save_projection=False):
+                     fixed_sections=False):
     """Build the solver input from a section list, course requests, or an intake forecast."""
     data = _read_json(input_path or root / 'data/masar_data_v2.json')
+    if not isinstance(data, dict):
+        raise ScenarioOptionError('Scheduling input must be a JSON object.')
+    controls = (_read_json(root / 'settings/operations.json') if input_path is None else
+                {key:data.pop(key) for key in CONTROL_FIELDS if key in data})
     forecast = data.get('enrollment_generation', {})
+    if input_path is None:
+        forecast = _read_json(root / 'settings/forecast.json')
+        kinds = _read_json(root / 'settings/course_types.json')
+        forecast['field_training_course_codes'] = sorted(c for c, kind in kinds.items() if kind == 'field_training')
+        forecast['room_free_course_codes'] = sorted(c for c, kind in kinds.items()
+                                                    if kind in ('field_training', 'graduation_project'))
+        data['enrollment_generation'] = forecast
     # An explicit section list supplies its own room inventory and capacities.
     if input_path is None or forecast.get('enabled'):
-        room_capacities, student_counts = read_settings(root / 'settings')
+        room_capacities, student_counts = read_settings(root / 'settings', full_rooms=True)
         data = apply_room_capacities(data, room_capacities)
     reference = historical = data
     curriculum = None
@@ -125,10 +141,6 @@ def prepare_scenario(root: Path, input_path=None, requests_path=None, *,
         source = 'intake_forecast'
         print(f"Estimated students: {data['enrollment_projection']['estimated_students']}; "
               f"cohort groups: {len(data['groups'])}")
-        if save_projection:
-            (root / 'data/masar_data_v2.json').write_text(
-                json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-
     if source != 'intake_forecast':
         policy = data.get('group_generation', {})
         if policy.get('enabled'):
@@ -140,4 +152,17 @@ def prepare_scenario(root: Path, input_path=None, requests_path=None, *,
                   f"{report['total_course_enrollments']}")
         else:
             data.pop('group_inference', None)
+    # Planning rules and teachers apply to generated demand (intake forecast or course requests).
+    if source != 'section_counts':
+        fill = forecast.get('minimum_section_fill', 0)
+        if fill:
+            data['minimum_section_fill'] = fill
+        catalog = curriculum or _read_json(root / 'course_requirements/five_majors_degree_plans.json')
+        use_department = input_path is None or forecast.get('enabled') or not data['teachers_enabled']
+        staff = read_teachers(root / 'settings', {r['course_code'] for r in catalog['records']}) if use_department else None
+        if staff:
+            data = with_teachers(data, staff)
+            print(f"Teachers: {len(staff['teachers'])} active; "
+                  f"{len(data['teacher_assignment']['courses_any_teacher'])} courses open to any teacher.")
+    apply_controls(data, controls, fixed_sections)
     return Scenario(data, reference, historical, curriculum, source)

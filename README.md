@@ -1,92 +1,41 @@
 # Masar
 
-> **Current output:** `masar_v2_output/timetable.csv` is the five-major, 891-student scenario from the nine source plan images. It uses the current course switches and excludes university-required and university-elective courses. The latest validated result has 142 timed sections (capacity lower bound 111; minimum not proven) and 10 room-free project/training courses, with 0 hard-rule violations. See `extra information/masar_v2_output/result.json` for exact figures. Older scenario descriptions are historical.
+Masar plans college sections, assigns rooms and instructors, and checks student schedules. The bundled five-major forecast estimates demand for 891 students. Its saved November 22 run opened **115 timed sections** against a capacity lower bound of **109**, with teacher constraints enabled and zero modeled violations. Global optimality was unproven. The checked-in timetable retains its edited column order.
 
-College timetable optimizer. Requires Python 3.11 or newer.
+## Run
 
-## Follow a timetable run
-
-Start in [the command-line workflow](masar/cli.py). Its `main()` connects these three steps.
-
-| Step | Start reading here | What happens |
-| --- | --- | --- |
-| 1. Prepare demand | [Scenario preparation](masar/demand/scenario.py) | Read room settings and course switches. Use intake estimates, supplied course requests, or an existing section list. |
-| 2. Build the timetable | [Solver entry point](masar/scheduling/solver.py) | Choose fixed-section scheduling or section planning, assign rooms and times, and check the solution. |
-| 3. Write results | [Output writer](masar/reports/output.py) | Save the input snapshot, timetable, result JSON, and audit reports. |
-
-For a concrete example, look up Discrete Mathematics (`0612102`) in the [CS degree plan](course_requirements/majors/CS.json) and the [saved timetable](masar_v2_output/timetable.csv). The degree plan records the requirement. The timetable shows how projected students fit into sections, rooms, and meeting times.
-
-## Run in PyCharm
-
-Install dependencies in the project terminal:
+Use Python 3.11 or later and select the project virtual environment in PyCharm. On Linux:
 
 ```bash
-python -m pip install -r requirements.txt
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python main.py --output /tmp/masar-preview --seconds 300
+.venv/bin/python -m unittest discover -s tests -v
 ```
 
-Right-click `main.py` and choose **Run**. Each run is saved in its own folder under
-`extra information/masar_v2_output/runs/`. If its timetable passes independent validation, it is
-published to `masar_v2_output/timetable.csv`. Its supporting files and the
-reports in `extra information/` are replaced together. Otherwise the active
-timetable is left unchanged and the program exits with status 2. See
-[the output README](<extra information/masar_v2_output/README.md>).
-The default scheduling budget is 240 seconds (4 minutes). `--seconds` may be set
-up to 285 seconds, keeping the CP-SAT search below five minutes.
+The tested Linux CPython 3.14.8 environment is pinned in `requirements-py314.lock`. The CSV exporters use the standard library. OR-Tools itself requires pandas.
 
-The default solver sums the current `students` values for each course and opens
-the minimum feasible number of sections. Room capacity limits the enrollment of
-each in-person section. Online sections have no physical capacity limit. Sections
-with different delivery modes, room requirements, or weekly teaching hours remain
-separate; patterns with the same weekly teaching hours are alternatives. Existing
-student groups are reassigned to the opened sections. Explicit groups stay intact;
-estimated intake batches are splittable while preserving each member's complete course bundle.
-Only required sections are opened, including additional sections when demand
-cannot fit the original section list.
+The default preparation and search budget is 900 seconds. `--seconds` includes forecast preparation. `--total-seconds` can impose a shorter overall deadline. Writing and checking the completed result take additional time. Input errors are printed with a run location and saved in `error.json`. A successful publication exits with 0. A failed run or blocked publication exits with 2.
 
-Section count is minimized first. The chosen sections are then re-timed to reduce
-student idle gaps, late meetings and shifts from the reference times (about a quarter
-of the time budget; skip with `--no-optimize`). This runs whether or not the minimum
-section count was proven, and `result.json` reports `preference_score_before` and
-`preference_score_after`. `result.json`
-records whether the minimum count was proven, the projected enrollment and opened
-section count for each course, and the chosen sections and student-group assignments.
-If a time limit prevents proving the minimum, the result explicitly reports this.
-The original section templates are preserved in `data/masar_section_templates.json`. In intake mode, each run regenerates the derived `data/masar_data_v2.json` snapshot from the intake table; it never scales the previous projection again.
+## Inputs and rules
 
-`timetable.csv` contains only opened sections, with allocated enrollment in
-`عدد الطلبة`. Entries with `no_meeting_days` and unknown enrollment are excluded
-from section planning and listed in `section_plan.unplanned_section_ids` instead.
-The reference contains 46 non-meeting entries. Intake mode reports their course demand separately; they never consume timed room sections.
-Graduation project demand is divided into groups of five students. When a final group
-would have fewer than five, those students are assigned to existing project groups,
-which may then have six students. A project enrollment that cannot be divided into
-groups of five or six is rejected rather than creating an undersized group. Field
-training remains one room-free activity per course.
-To schedule a fixed section list (including explicit `shared_classes`), call
-`solve(data, plan_sections=False)`.
+- **Forecast.** Edit `settings/forecast.json`, the intake and room CSVs, course switches, staff settings and department rules. The bundled `data/masar_data_v2.json` supplies a reference snapshot and validated study-plan cache. New runs save their derived inputs separately.
+- **Registrations.** Supply `--requests requests.json`. Each record has a unique opaque `id`, a positive `students` count and a list of `course_codes` strings. Preserve leading zeros. For example, `[{"id":"group-a","students":4,"course_codes":["0612102"]}]`. Field training occupies its own semester. Graduation projects can accompany other courses.
+- **Section lists.** Supply `--input input.json --fixed-sections` for an approved list, including explicitly shared classes. Fixed and planning modes accept `--workers`. Use the input's own operational settings with a standalone section list.
+- **Operational rules.** Staff can specify confirmed external offerings, time, room and teacher commitments, class caps, building travel times, daily teaching and span limits, teacher preferences, and supervision credits. The provided operations file preserves the existing column order and has no unverified scheduling commitments. See [department settings and examples](settings/README.md).
+- **Official release.** `--official` checks the data-quality audit, verified inputs, registration coverage, confirmed outside placements and activity supervision. It uses a separate default output, `masar_official_output/timetable.csv`. Supply authoritative term data and verification for the checks listed in the settings guide. An unverified forecast can be used for planning.
 
-## Files
+## Output, recovery and replay
 
-- `main.py`: application entry point.
-- `course_requirements/`: five major course lists, combined curriculum, full degree-plan context, and nine source photographs.
-- `settings/`: editable major intake counts, classroom/lab capacities, and course on/off switches; see [settings instructions](settings/README.md). These CSV values are loaded on each normal intake-based run. The older root `settings.yaml` has been replaced.
-- `masar/demand/`, `masar/scheduling/`, and `masar/reports/` contain the implementation for the three steps above. Shared input checks are in `masar/validation.py` and settings readers are in `masar/settings.py`.
-- `data/masar_data_v2.json`: editable scheduling input.
-- `docs/`: Arabic and English reference PDFs and the original sample HTML timetable.
-- `tests/`: fixed-section scheduling tests and enrollment-based section planning tests.
-- `extra information/`: organized folders for student numbers, inferred student groups, and university schedule references.
-- `masar_v2_output/`: the published timetable CSV. Run details and archives live in `extra information/masar_v2_output/`.
+The default planning export is `masar_v2_output/timetable.csv`. New default run archives and detailed reports go under `$XDG_STATE_HOME/masar` (normally `~/.local/state/masar`). Set `MASAR_STATE_DIR` to choose private storage for this checkout. For an explicit external `--output /path/name` with no state override, the run store is `/path/extra information/name/`. Outputs inside the checkout and explicit state overrides use the private store. For registrations, choose a restricted directory. New files are created with owner-only permissions on POSIX systems. Operators control access, backups and retention of copies outside Masar.
 
-Run the tests from the project root:
+Each run has its own snapshot, result, reports and file checksums. Publication uses a filesystem lock and recovery journal. Readers that need a consistent set of files should read `PUBLISHED_RUN.txt` once and open the corresponding `runs/<id>/` directory. A failed or unverified run cannot replace the active schedule. An existing timetable that differs from its previous archived export requires `--replace-edited`. Save intended changes as commitments or set `timetable_columns` before replacing it.
 
-```bash
-python -m unittest discover -s tests -v
-```
+Use `--seed-run PATH_TO_ARCHIVED_RUN` to start section planning from an earlier validated run. Masar checks the seed against current demand and constraints. For exact reuse, `--reuse-exact` revalidates the matching saved input and assignments. New searches use a wall-clock budget by default. For repeatable fresh searches under a pinned runtime, use `--deterministic-work N` for one worker and a deterministic CP-SAT work limit per phase, including study-plan generation. This mode ignores prior hints. Run metadata includes a source fingerprint and runtime versions. Resource exhaustion can still interrupt a run.
 
-The optimizer checks room and configured student-group conflicts. Optional teacher
-qualification, availability, conflicts and workload constraints are supported;
-the current scenario does not yet have verified teacher mappings and keeps them disabled.
-Room capacities and student groups remain estimates. The HTML in
-`docs/` is a saved experimental output, not the original university schedule.
+## Project files
 
-For course-request examples, modeling assumptions, and earlier optimization runs, see the [model and scenario notes](docs/SCENARIO_NOTES.md).
+- [Scenario preparation](masar/demand/scenario.py), [solver](masar/scheduling/solver.py), [independent timetable checks](masar/scheduling/checker.py), and [publishing](masar/reports/output.py).
+- `course_requirements/` contains the degree plans and their source images. `data/masar_section_templates.json` contains the historical teaching templates.
+- `extra information/` contains bundled historical outputs, university schedule references and regression fixtures. The intake source referenced by `settings/forecast.json` is a live input.
+- `docs/Masar_Optimizer_V2_{AR,EN}.{html,pdf}` summarizes the bundled run. Regenerate HTML with `python docs/generate_masar_ar.py --run PATH_TO_ARCHIVED_RUN`. The sample timetable HTML, scenario notes, earlier audit and deployment-review inventory document earlier project states.

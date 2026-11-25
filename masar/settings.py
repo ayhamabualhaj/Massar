@@ -1,4 +1,4 @@
-"""Read user-editable room capacities and major intake counts."""
+"""Read and validate department room, intake, course and teacher settings."""
 
 import csv
 import copy
@@ -20,26 +20,43 @@ def _rows(path, columns):
     return rows
 
 
-def read_settings(directory):
+def read_room_inventory(directory):
+    rooms = {}
+    path = Path(directory) / 'rooms.csv'
+    required = ['room_id', 'room_name', 'room_type', 'capacity']
+    with path.open(encoding='utf-8-sig', newline='') as stream:
+        columns = next(csv.reader(stream), [])
+    need(columns[:4] == required and set(columns[4:]) <= {'building','capacity_status'}
+         and len(columns) == len(set(columns)), f'{path}: invalid room inventory columns.')
+    for line, row in enumerate(_rows(path, columns), 2):
+        rid, name, kind, value = (row[k].strip() for k in required)
+        need(rid and rid not in rooms and name and kind, f'{path}:{line}: invalid room identity.')
+        need(value.isdecimal() and 0 < int(value) <= 100000,
+             f'{path}:{line}: {rid} capacity must be a positive integer up to 100000.')
+        rooms[rid] = dict(id=rid, name_ar=name, type=kind, capacity=int(value))
+        for field in columns[4:]:
+            if row[field].strip():
+                rooms[rid][field] = row[field].strip()
+    return rooms
+
+
+def read_settings(directory, *, full_rooms=False):
     """Return validated settings; an empty second-semester count means unknown."""
     directory = Path(directory)
-    rooms = {}
-    for row in _rows(directory/'rooms.csv', ['room_id', 'room_name', 'room_type', 'capacity']):
-        rid = row['room_id'].strip()
-        value = row['capacity'].strip()
-        need(rid and rid not in rooms, f'Duplicate or blank room ID: {rid}.')
-        need(value.isdecimal() and int(value) > 0, f'{rid}: capacity must be a positive integer.')
-        rooms[rid] = int(value)
+    rooms = read_room_inventory(directory)
+    if not full_rooms:
+        rooms = {rid: row['capacity'] for rid, row in rooms.items()}
     students = {}
-    for row in _rows(directory/'student'/'students.csv', ['year', 'semester', 'major', 'students']):
+    path = directory/'student'/'students.csv'
+    for line, row in enumerate(_rows(path, ['year', 'semester', 'major', 'students']), 2):
         year, semester, major = (row[key].strip() for key in ('year', 'semester', 'major'))
         value = row['students'].strip()
         need(year.isdecimal() and semester in ('1', '2') and major,
-             f'Invalid student row: {row}.')
+             f'{path}:{line}: expected numeric year, semester 1 or 2, and a major.')
         key = (year, semester, major)
-        need(key not in students, f'Duplicate student row: {key}.')
-        need(value == '' or value.isdecimal(), f'{key}: students must be a nonnegative integer or blank.')
-        need(semester == '2' or value != '', f'{key}: first-semester students cannot be blank.')
+        need(key not in students, f'{path}:{line}: duplicate student row: {key}.')
+        need(value == '' or value.isdecimal(), f'{path}:{line}: {key}: students must be a nonnegative integer or blank.')
+        need(semester == '2' or value != '', f'{path}:{line}: {key}: first-semester students cannot be blank.')
         students[key] = None if value == '' else int(value)
     return rooms, students
 
@@ -48,11 +65,11 @@ def read_major_totals(directory, program_names):
     """Read editable active-student totals for every configured major."""
     path = Path(directory)/'student'/'major_students.csv'
     totals = {}
-    for row in _rows(path, ['major', 'students']):
+    for line, row in enumerate(_rows(path, ['major', 'students']), 2):
         major, value = row['major'].strip(), row['students'].strip()
-        need(major in program_names, f'{path}: unknown major {major}.')
-        need(major not in totals, f'{path}: duplicate major {major}.')
-        need(value.isdecimal(), f'{path}: {major} students must be a nonnegative integer.')
+        need(major in program_names, f'{path}:{line}: unknown major {major}.')
+        need(major not in totals, f'{path}:{line}: duplicate major {major}.')
+        need(value.isdecimal(), f'{path}:{line}: {major} students must be a nonnegative integer.')
         totals[major] = int(value)
     need(set(totals) == set(program_names),
          f'{path}: every major must have exactly one total; missing {sorted(set(program_names)-set(totals))}.')
@@ -103,14 +120,14 @@ def read_course_switches(directory, catalog_codes):
     switches = {}
     categories = {}
     path = directory/'All Courses'/'courses.csv'
-    for row in _rows(path, ['course_code', 'course_name', 'category_folder', 'catalog_types', 'enabled']):
+    for line, row in enumerate(_rows(path, ['course_code', 'course_name', 'category_folder', 'catalog_types', 'enabled']), 2):
         code = row['course_code'].strip()
         flag = row['enabled'].strip()
         folder = row['category_folder'].strip()
-        need(code in catalog_codes, f'{path}: unknown catalog course {code}.')
-        need(code not in switches, f'{path}: duplicate course {code}.')
-        need(folder in COURSE_FOLDERS, f'{path}: invalid category folder for {code}.')
-        need(flag in ('0', '1'), f'{path}: {code} enabled must be 1 or 0.')
+        need(code in catalog_codes, f'{path}:{line}: unknown catalog course {code}.')
+        need(code not in switches, f'{path}:{line}: duplicate course {code}.')
+        need(folder in COURSE_FOLDERS, f'{path}:{line}: invalid category folder for {code}.')
+        need(flag in ('0', '1'), f'{path}:{line}: {code} enabled must be 1 or 0.')
         switches[code] = flag == '1'
         categories[code] = folder
     listed = set()
@@ -134,13 +151,18 @@ def read_course_switches(directory, catalog_codes):
 def apply_room_capacities(data, capacities):
     """Overlay capacities on an input without changing its source object."""
     output = copy.deepcopy(data)
+    if capacities and all(isinstance(v,dict) for v in capacities.values()):
+        output['rooms'] = [room for room in output['rooms'] if room['id'] in capacities or room.get('location')=='outside_it']
     available = {room['id'] for room in output['rooms']}
-    need(set(capacities) <= available, f'Settings refer to unknown rooms: {sorted(set(capacities)-available)}.')
+    for rid in sorted(set(capacities) - available):
+        need(isinstance(capacities[rid], dict), f'Missing identity for new room {rid}.')
+        output['rooms'].append(dict(capacities[rid], blackouts=[], capacity_status='unverified'))
     internal = {room['id'] for room in output['rooms'] if room.get('location') != 'outside_it'}
     need(internal <= set(capacities), f'Missing room settings: {sorted(internal-set(capacities))}.')
     for room in output['rooms']:
         if room['id'] in capacities:
-            room['capacity'] = capacities[room['id']]
+            value = capacities[room['id']]
+            room.update(value if isinstance(value, dict) else {'capacity': value})
     return output
 
 
@@ -169,3 +191,99 @@ def apply_student_counts(intakes, counts, program_names):
             values = totals[key]
             row['عدد الطلبة الجدد'] = str(sum(values)) if all(v is not None for v in values) else 'غير محدد'
     return output
+
+
+TEACHER_COLUMNS = ['teacher_id', 'teacher_name', 'active', 'rank', 'base_weekly_hours', 'max_extra_hours',
+                   'historical_weekly_hours']
+# Department rule: base teaching load (نصاب) by rank, plus at most six extra hours.
+RANK_BASE_HOURS = {'مدرس': 15, 'دكتور': 12, 'أستاذ دكتور': 9}
+DEFAULT_MAX_EXTRA_HOURS = 6
+QUALIFICATION_COLUMNS = ['course_code', 'course_name', 'teacher_id', 'teacher_name', 'source']
+UNAVAILABLE_COLUMNS = ['teacher_id', 'day', 'from', 'to']
+DAY_NUMBERS = {'أحد': 7, 'احد': 7, 'إثنين': 1, 'اثنين': 1, 'ثلاثاء': 2, 'أربعاء': 3, 'اربعاء': 3,
+               'خميس': 4, 'جمعة': 5, 'سبت': 6}
+
+
+def _optional_rows(path, columns):
+    """Read a settings CSV that may legitimately have no data rows."""
+    with Path(path).open(encoding='utf-8-sig', newline='') as stream:
+        reader = csv.DictReader(stream)
+        need(reader.fieldnames == columns, f'{path}: expected columns {columns}.')
+        rows = list(reader)
+    need(all(None not in row and all(v is not None for v in row.values()) for row in rows),
+         f'{path}: every row must have exactly {len(columns)} columns.')
+    return rows
+
+
+def _minutes(text, path):
+    """Parse HH:MM into minutes after midnight."""
+    hours, _, minutes = text.strip().partition(':')
+    need(hours.isdecimal() and minutes.isdecimal() and int(minutes) < 60 and int(hours) < 24,
+         f'{path}: invalid time {text!r}; use HH:MM.')
+    return int(hours) * 60 + int(minutes)
+
+
+def _hours(text, default, label):
+    """Read a number of weekly hours, using the default when the cell is blank."""
+    text = text.strip()
+    if not text:
+        return default
+    try:
+        hours = float(text)
+    except ValueError:
+        hours = -1
+    need(0 <= hours <= 60, f'{label} must be between 0 and 60 hours, or blank for the default.')
+    return hours
+
+
+def read_teachers(directory, catalog_codes):
+    """Read active teachers, their qualified courses, and unavailable times.
+
+    Returns None when ``settings/teachers/teachers.csv`` does not exist (teachers off).
+    A course without any qualification row may be taught by any active teacher.
+    """
+    directory = Path(directory) / 'teachers'
+    path = directory / 'teachers.csv'
+    if not path.exists():
+        return None
+    teachers, inactive, names = {}, set(), {}
+    for line, row in enumerate(_rows(path, TEACHER_COLUMNS), 2):
+        tid, name = row['teacher_id'].strip(), row['teacher_name'].strip()
+        active, rank = row['active'].strip(), row['rank'].strip()
+        need(tid and tid not in teachers and tid not in inactive, f'{path}:{line}: duplicate or blank teacher ID {tid!r}.')
+        need(name, f'{path}:{line}: {tid} needs a name.')
+        names[tid] = name
+        need(active in ('0', '1'), f'{path}:{line}: {tid} active must be 1 or 0.')
+        need(rank in RANK_BASE_HOURS, f'{path}:{line}: {tid} rank must be one of {sorted(RANK_BASE_HOURS)}.')
+        base = _hours(row['base_weekly_hours'], RANK_BASE_HOURS[rank], f'{path}:{line}: {tid} base_weekly_hours')
+        extra = _hours(row['max_extra_hours'], DEFAULT_MAX_EXTRA_HOURS, f'{path}:{line}: {tid} max_extra_hours')
+        if active == '0':
+            inactive.add(tid)
+            continue
+        teachers[tid] = dict(id=tid, name_ar=name, rank=rank, blackouts=[],
+                             base_weekly_minutes=round(base * 60), max_extra_minutes=round(extra * 60),
+                             max_weekly_minutes=round((base + extra) * 60))
+    need(bool(teachers), f'{path}: at least one active teacher is required.')
+    qualifications = {}
+    qpath = directory / 'qualifications.csv'
+    for line, row in enumerate(_optional_rows(qpath, QUALIFICATION_COLUMNS) if qpath.exists() else [], 2):
+        code, tid = row['course_code'].strip(), row['teacher_id'].strip()
+        need(code in catalog_codes, f'{qpath}:{line}: unknown catalog course {code}.')
+        need(tid in teachers or tid in inactive, f'{qpath}:{line}: unknown teacher {tid}.')
+        need(row['teacher_name'].strip() == names[tid],
+             f"{qpath}:{line}: {code}, {tid} is named {row['teacher_name'].strip()!r}; teachers.csv says {names[tid]!r}.")
+        ids = qualifications.setdefault(code, [])
+        if tid in teachers:
+            need(tid not in ids, f'{qpath}:{line}: duplicate row {code}, {tid}.')
+            ids.append(tid)
+    upath = directory / 'unavailable.csv'
+    for line, row in enumerate(_optional_rows(upath, UNAVAILABLE_COLUMNS) if upath.exists() else [], 2):
+        tid, day = row['teacher_id'].strip(), row['day'].strip()
+        need(tid in teachers or tid in inactive, f'{upath}:{line}: unknown teacher {tid}.')
+        need(day in DAY_NUMBERS, f'{upath}:{line}: unknown day {day!r}; use an Arabic day name such as أحد.')
+        start, end = _minutes(row['from'], upath), _minutes(row['to'], upath)
+        need(start < end, f'{upath}:{line}: {tid} unavailable time must end after it starts.')
+        if tid in teachers:
+            teachers[tid]['blackouts'].append(dict(day=DAY_NUMBERS[day], start=start, end=end))
+    return dict(teachers=list(teachers.values()), qualifications=qualifications,
+                source='settings/teachers/')

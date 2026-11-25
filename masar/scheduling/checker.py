@@ -2,14 +2,28 @@
 from collections import defaultdict
 from itertools import combinations
 
+from masar.operations import inspect_operations, transit
+from masar.sections import minimum_enrollment, section_pool
+
 from .constraints import parallel_pairs
-from .staffing import check_teachers
+from .staffing import check_teachers, check_teacher_days
+
+
+def _pool_demand(ctx):
+    """Total students per interchangeable course pool, for the minimum-fill rule."""
+    totals = defaultdict(int)
+    for sid in ctx["section_event"]:
+        section = ctx["sections"][sid]
+        totals[section_pool(section, ctx["patterns"])] += section["students"]
+    return totals
 
 
 def _check_assignments(ctx, assignments, errors, metrics):
     """Check assigned times and rooms, and collect meetings for the conflict checks."""
     scheduled = {}
     room_meetings = defaultdict(list)
+    fill = ctx["data"].get("minimum_section_fill", 0)
+    demand = _pool_demand(ctx) if fill else {}
 
     for assignment in assignments:
         event_id = assignment.get("event_id")
@@ -38,6 +52,14 @@ def _check_assignments(ctx, assignments, errors, metrics):
             allowed_types = ctx["data"]["compatibility"][event["room_requirement"]]
             if room["type"] not in allowed_types:
                 errors.append(f"{event_id}: incompatible room.")
+            if fill:
+                for sid in event["source_ids"]:
+                    section = ctx["sections"][sid]
+                    smallest = minimum_enrollment(room["capacity"],
+                                                  demand[section_pool(section, ctx["patterns"])], fill)
+                    if section["students"] < smallest:
+                        errors.append(f"{event_id}: under-filled section ({section['students']} students; "
+                                      f"at least {smallest} required in {room_id}).")
 
         expected_meetings = [
             {"day": day, "start": start, "end": start + pattern["duration"]}
@@ -105,6 +127,10 @@ def _check_group_clashes(ctx, scheduled, errors, metrics):
 
         for day, meetings in daily_meetings.items():
             for first, second in combinations(meetings, 2):
+                earlier, later = sorted((first, second))
+                buffer = transit(ctx['data'], ctx['events'][earlier[2]], ctx['events'][later[2]])
+                if buffer and 0 <= later[0] - earlier[1] < buffer:
+                    errors.append(f'{group_id}: insufficient travel time between {earlier[2]} and {later[2]}.')
                 if _overlap(first, second):
                     errors.append(
                         f"Student clash {group_id}, day {day}: "
@@ -148,13 +174,19 @@ def inspect_solution(ctx, assignments):
     errors = []
     metrics = defaultdict(int)
     scheduled, room_meetings = _check_assignments(ctx, assignments, errors, metrics)
+    for shared in ctx["data"]["shared_classes"]:
+        counts = [ctx["sections"][sid]["students"] for sid in shared["section_ids"]]
+        if not max(counts) <= shared["students"] <= sum(counts):
+            errors.append(f"{shared['id']}: inconsistent shared-class headcount.")
     _check_room_clashes(ctx, room_meetings, errors)
+    inspect_operations(ctx, scheduled, errors)
     check_teachers(ctx, scheduled, errors)
     group_report = _check_group_clashes(ctx, scheduled, errors, metrics)
     _measure_preferences(ctx, scheduled, metrics)
 
     weights = ctx["data"]["objective_weights"]
-    score = sum(weight * metrics[name] for name, weight in weights.items())
+    metrics['teacher_preference_score'] = check_teacher_days(ctx, scheduled, errors)
+    score = metrics['teacher_preference_score'] + sum(weight * metrics[name] for name, weight in weights.items())
     return {
         "valid": not errors,
         "hard_rule_violations": len(errors),
@@ -163,3 +195,33 @@ def inspect_solution(ctx, assignments):
         "weighted_score": score,
         "group_day_gaps": group_report,
     }
+
+
+def check_saved_timetable(data, result):
+    """Reconcile a serialized result with its input before publication or replay."""
+    from collections import Counter
+    from masar.sections import planned_data
+    from masar.validation import need, prepare
+    from .planning import _check_enrollments
+
+    original = prepare(data)
+    effective = prepare(planned_data(data, result))
+    if 'planned_sections' in result:
+        _check_enrollments(original, effective)
+    validation = inspect_solution(effective, result['assignments'])
+    need(validation['valid'], 'Archived assignment failed validation: ' + ', '.join(validation['errors']))
+    # Recount directly from the serialized source and allocated records. This also
+    # catches a corrupt result whose checker context was built from altered sections.
+    source = [s for s in data['sections'] if s['status']=='scheduled']
+    assigned = [s for s in effective['sections'].values() if s['status']=='scheduled']
+    def enrollments(sections):
+        counts = Counter()
+        for s in sections:
+            counts[s['course_code']] += s['students']
+        return counts
+    need(enrollments(source) == enrollments(assigned), 'Published course enrollments differ from input.')
+    for event in data.get('shared_classes', []):
+        members = [s['students'] for s in source if s['id'] in event['section_ids']]
+        need(max(members) <= event['students'] <= sum(members),
+             f"{event['id']}: invalid shared enrollment in source.")
+    return validation

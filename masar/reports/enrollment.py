@@ -51,7 +51,7 @@ def write_enrollment_reports(data,result,curriculum,directory):
           or index[p,code]['category'] in data['enrollment_generation']['scheduling_categories']])
     _csv(directory/'major_elective_selections.csv',
          ['التخصص','المسار','رقم المادة','اسم المادة','الساعات المعتمدة','فصل الدراسة المستنتج','حد الساعات الاختيارية في الدرجة'],
-         [[p,path['id'],code,index[p,code]['course_name'],index[p,code]['credit_hours'],term,9]
+         [[p,path['id'],code,index[p,code]['course_name'],index[p,code]['credit_hours'],term,data['enrollment_generation'].get('major_elective_credits',9)]
           for p,variants in sorted(paths.items()) for path in variants for code,term in sorted(path['semesters'].items())
           if index[p,code]['category']=='تخصص اختياري'])
     _csv(directory/'student_learning_profiles.csv',

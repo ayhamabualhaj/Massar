@@ -136,7 +136,7 @@ class CompactSlotTests(unittest.TestCase):
         self.assertFalse(result['has_solution'])
         self.assertFalse(result['search_statistics']['incumbent_hint_applied'])
 
-    def test_main_resumes_matching_incumbent_on_a_short_followup_run(self):
+    def test_main_replays_matching_incumbent_on_a_followup_run(self):
         data=fixture((240,),capacity=120)
         data['groups']=[dict(id=f'G{i}',students=60,section_ids=['C_1'],splittable=True) for i in range(4)]
         with tempfile.TemporaryDirectory() as tmp:
@@ -149,12 +149,11 @@ class CompactSlotTests(unittest.TestCase):
             self.assertEqual(first.returncode,0,first.stdout+first.stderr)
             original=json.loads((directory/'extra information/out/result.json').read_text())
             self.assertTrue(original['has_solution'])
-            second=subprocess.run(command+['--seconds','0.001'],capture_output=True,text=True)
+            second=subprocess.run(command+['--seconds','3','--reuse-exact'],capture_output=True,text=True)
             self.assertEqual(second.returncode,0,second.stdout+second.stderr)
             resumed=json.loads((directory/'extra information/out/result.json').read_text())
             self.assertTrue(resumed['has_solution'])
-            self.assertTrue(resumed['search_statistics']['incumbent_hint_applied'])
-            self.assertTrue(resumed['search_statistics']['incumbent_retained'])
+            self.assertEqual(resumed['reused_run'], original['run_metadata']['generated_at'])
             self.assertEqual(resumed['assignments'],original['assignments'])
             self.assertEqual([p.name for p in (directory/'out').iterdir()], ['timetable.csv'])
             self.assertTrue((directory/'extra information/out/by_major').is_dir())

@@ -50,8 +50,8 @@ class RegistrationRepairTests(unittest.TestCase):
         result=solve(requests,seconds=3,optimize=False)
         self.assertTrue(result['has_solution'],result['diagnostics'])
         activities=[row for row in table_rows(requests,result) if row['رقم المادة']=='PROJECT']
-        self.assertEqual([row['عدد الطلبة'] for row in activities],[6,6,6,5])
-        self.assertEqual([row['الحد الأقصى للطلبة'] for row in activities],[6,6,6,5])
+        self.assertEqual([row['عدد الطلبة'] for row in activities],[5,5,5,4,4])
+        self.assertEqual([row['الحد الأقصى للطلبة'] for row in activities],[5,5,5,4,4])
         self.assertTrue(all('الحالة' not in row for row in activities))
 
     def test_failed_request_run_exports_counts_without_assigned_times(self):
@@ -67,7 +67,7 @@ class RegistrationRepairTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             directory=Path(tmp)
             request=directory/'requests.json'
-            request.write_text(json.dumps([dict(id='R',students=2,course_codes=['0302106','0612390'])]))
+            request.write_text(json.dumps([dict(id='R',students=2,course_codes=['0302106','0612490'])]))
             proc=subprocess.run([sys.executable,'-B',str(ROOT/'main.py'),'--requests',str(request),
                 '--output',str(directory/'out'),'--seconds','3','--no-optimize'],capture_output=True,text=True)
             self.assertEqual(proc.returncode,0,proc.stdout+proc.stderr)
@@ -78,7 +78,7 @@ class RegistrationRepairTests(unittest.TestCase):
             self.assertEqual(next(s for s in snapshot['sections'] if s['course_code']=='0302106')['room_requirement'],
                              'external_science_classroom')
             self.assertEqual(output['timetable_export']['room_free_activity_rows'],1)
-            self.assertEqual(snapshot['room_free_course_codes'],['0612390'])
+            self.assertEqual(snapshot['room_free_course_codes'],['0612490'])
             self.assertEqual(len(snapshot['estimated_meeting_patterns']),1)
 
     def test_cli_failed_requests_keep_csv_and_diagnostics(self):

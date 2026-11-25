@@ -19,7 +19,8 @@ def audit_historical_schedule(reference):
         return dict(status='no_source_meetings', issues=[], overlapping_pairs=[], timed_sections=0)
     # Source enrollments and group memberships are synthetic. Do not use them
     # to certify or reject the university's actual student seating/conflicts.
-    data.update(groups=[], shared_classes=[], teachers_enabled=False, section_pattern_options={})
+    data.update(groups=[], shared_classes=[], teachers_enabled=False, section_pattern_options={},
+                commitments=[], travel_minutes={}, course_rules={}, supervision=[], teacher_policies={}, minimum_section_fill=0)
     for s in data['sections']:
         s.update(students=1, unmodeled_student_count=1)
     ctx = prepare(data)

@@ -4,6 +4,8 @@ from pathlib import Path
 
 from ortools.sat.python import cp_model
 
+from masar.budget import configure_search
+
 DEFAULT_MEMORY_MB = 16384
 
 
@@ -22,7 +24,7 @@ def solve_with_memory_limit(solver, model, memory_limit_mb):
     """Stop search when observed process memory reaches the configured budget.
 
     This is a sampled guard, not an operating-system hard allocation limit.
-    Keep a single worker to reduce native solver replication in the first place.
+    Sampling is available on Linux. A zero reading indicates unavailable RSS telemetry.
     """
     done = threading.Event()
     exceeded = threading.Event()
@@ -42,6 +44,7 @@ def solve_with_memory_limit(solver, model, memory_limit_mb):
     watcher = threading.Thread(target=monitor, daemon=True)
     watcher.start()
     try:
+        configure_search(solver)
         status = solver.solve(model)
     finally:
         done.set()

@@ -9,6 +9,8 @@ from collections import Counter, defaultdict
 
 from ortools.sat.python import cp_model
 
+from masar.budget import configure_search
+
 from masar.sections import section_pool
 from masar.validation import need, prepare
 
@@ -95,6 +97,7 @@ def _calendar_check(section_ids, sections, patterns, cache):
     solver.parameters.max_time_in_seconds = 1
     solver.parameters.num_search_workers = 1
     solver.parameters.random_seed = 0
+    configure_search(solver)
     cache[keys] = solver.solve(model) in (cp_model.OPTIMAL, cp_model.FEASIBLE)
     return cache[keys]
 

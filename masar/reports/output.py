@@ -5,14 +5,40 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
-import pandas as pd
+import csv
+import hashlib
+import tempfile
+from contextlib import contextmanager
+from urllib.parse import quote
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
+
 
 from .audit import write_audit_reports
 from .enrollment import write_enrollment_reports
 from .external_courses import write_external_reports
 from .groups import write_group_reports
 from .historical_audit import write_historical_audit
-from .timetable import TABLE_COLUMNS, major_views, table_rows
+from .timetable import TABLE_COLUMNS, major_views, table_rows, teacher_views
+
+@contextmanager
+def state_lock(directory, name='.publish.lock'):
+    directory = Path(directory)
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (directory / name).open('a+b') as lock:
+        if fcntl is not None:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        else:
+            import msvcrt
+            if lock.tell() == 0:
+                lock.write(b'0')
+                lock.flush()
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        yield
+
 
 RUN_HISTORY = 20
 
@@ -20,7 +46,7 @@ RUN_HISTORY = 20
 def is_publishable(result):
     """A run may replace the active timetable only when it was independently validated."""
     validation = result.get('validation') or {}
-    return bool(result.get('has_solution')) and validation.get('valid') is True
+    return bool(result.get('has_solution')) and validation.get('valid') is True and not result.get('release_issues')
 
 
 def new_run_dir(base):
@@ -28,16 +54,19 @@ def new_run_dir(base):
     runs = Path(base) / 'runs'
     runs.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-    path, suffix = runs / stamp, 1
-    while path.exists():
-        suffix += 1
-        path = runs / f'{stamp}_{suffix}'
-    path.mkdir()
-    return path
+    return Path(tempfile.mkdtemp(prefix=stamp + '_', dir=runs))
 
 
-def _write_csv(rows, path):
-    pd.DataFrame(rows, columns=TABLE_COLUMNS).to_csv(path, index=False, encoding='utf-8-sig')
+def _filename(label):
+    # Preserve department names in Arabic while encoding reserved filename characters.
+    return ''.join(quote(c, safe='') if c in '%/\\:*?"<>|' or ord(c) < 32 else c for c in label)
+
+
+def _write_csv(rows, path, columns=TABLE_COLUMNS):
+    with path.open('w', newline='', encoding='utf-8-sig') as stream:
+        writer = csv.DictWriter(stream, fieldnames=columns, extrasaction='ignore')
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def write_outputs(scenario, result, run_dir):
@@ -61,7 +90,7 @@ def write_outputs(scenario, result, run_dir):
               "see model_audit/historical_schedule_audit.json.")
     for issue in result['data_quality']['issues']:
         print(f"Data: {issue['code']} = {issue['count']}. {issue['message']}")
-    rows = table_rows(data, result) if result['has_solution'] or demand_run else []
+    rows = table_rows(data, result, include_teacher_ids=True) if result['has_solution'] or demand_run else []
     if demand_run:
         result['timetable_export'] = {
             'kind': 'scheduled' if result['has_solution'] else 'unscheduled_capacity_proposals',
@@ -72,11 +101,19 @@ def write_outputs(scenario, result, run_dir):
         }
     result['publishable'] = is_publishable(result)
     (run_dir / 'result.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
-    _write_csv(rows, run_dir / 'timetable.csv')
+    columns = data.get('timetable_columns', TABLE_COLUMNS)
+    if not isinstance(columns,list) or sorted(columns) != sorted(TABLE_COLUMNS):
+        raise ValueError('timetable_columns must contain each timetable header exactly once.')
+    _write_csv(rows, run_dir / 'timetable.csv', columns)
     by_major = run_dir / 'by_major'
     by_major.mkdir(exist_ok=True)
     for program, program_rows in major_views(data, rows).items():
-        _write_csv(program_rows, by_major / f'{program}.csv')
+        _write_csv(program_rows, by_major / f'{_filename(program)}.csv', columns)
+    if data.get('teachers_enabled') and result['has_solution']:
+        by_teacher = run_dir / 'by_teacher'
+        by_teacher.mkdir(exist_ok=True)
+        for name, teacher_rows in teacher_views(data, rows, result).items():
+            _write_csv(teacher_rows, by_teacher / f'{_filename(name)}.csv', columns)
     if result['has_solution'] or demand_run:
         if data.get('group_inference'):
             write_group_reports(data, result, information / 'student_groups', allow_unscheduled=demand_run)
@@ -99,6 +136,9 @@ def write_outputs(scenario, result, run_dir):
                 print('This scenario is proven infeasible under the configured constraints; see result.json.')
             else:
                 print('No validated timetable was produced; see result.json for diagnostics.')
+    hashes = {str(path.relative_to(run_dir)): hashlib.sha256(path.read_bytes()).hexdigest()
+              for path in run_dir.rglob('*') if path.is_file()}
+    (run_dir / 'checksums.json').write_text(json.dumps(hashes, indent=2), encoding='utf-8')
     return result
 
 
@@ -113,12 +153,18 @@ class PublishError(RuntimeError):
 
 
 def _fingerprint(data):
-    import hashlib
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
-def _verify_run(run_dir):
+def verify_run(run_dir):
     """Check that a run is complete and self-consistent before anything active is touched."""
+    checksums = run_dir / 'checksums.json'
+    if checksums.exists():
+        expected = json.loads(checksums.read_text())
+        actual = {str(p.relative_to(run_dir)): hashlib.sha256(p.read_bytes()).hexdigest()
+                  for p in run_dir.rglob('*') if p.is_file() and p != checksums}
+        if expected != actual:
+            raise PublishError('Run files have changed since export.')
     result_path = run_dir / 'result.json'
     if not result_path.is_file():
         raise PublishError(f'{run_dir}: result.json is missing.')
@@ -135,6 +181,9 @@ def _verify_run(run_dir):
         snapshot = json.loads((run_dir / 'input_snapshot.json').read_text(encoding='utf-8'))
         if _fingerprint(snapshot) != expected:
             raise PublishError(f'{run_dir}: input_snapshot.json does not match the input fingerprint in result.json.')
+        if snapshot.get('schema_version') == '2.0':
+            from masar.scheduling.checker import check_saved_timetable
+            check_saved_timetable(snapshot, result)
 
 
 def _publish_plan(run_dir, out, reports_destination, timetable):
@@ -142,6 +191,7 @@ def _publish_plan(run_dir, out, reports_destination, timetable):
     pairs = [(run_dir / 'timetable.csv', timetable),
              (run_dir / 'input_snapshot.json', out / 'input_snapshot.json')]
     pairs += [(path, out / 'by_major' / path.name) for path in sorted((run_dir / 'by_major').glob('*.csv'))]
+    pairs += [(path, out / 'by_teacher' / path.name) for path in sorted((run_dir / 'by_teacher').glob('*.csv'))]
     reports = run_dir / 'reports'
     if reports.is_dir():
         pairs += [(path, reports_destination / path.relative_to(reports))
@@ -165,6 +215,7 @@ def _rollback(journal):
     for entry in reversed(journal['files']):
         destination = Path(entry['destination'])
         backup = _sibling(destination, PREVIOUS)
+        _sibling(backup, STAGED).unlink(missing_ok=True)
         if entry['had_previous']:
             if backup.exists():
                 os.replace(backup, destination)
@@ -176,6 +227,7 @@ def _rollback(journal):
     for name in ('PUBLISHED_RUN.txt', MANIFEST):
         path = Path(journal['out']) / name
         backup = _sibling(path, PREVIOUS)
+        _sibling(backup, STAGED).unlink(missing_ok=True)
         if backup.exists():
             os.replace(backup, path)
         elif not journal['markers_existed'][name]:
@@ -183,18 +235,51 @@ def _rollback(journal):
         _sibling(path, STAGED).unlink(missing_ok=True)
 
 
-def recover_interrupted_publish(out):
+def recover_interrupted_publish(out, reports_destination=None, timetable=None):
+    public = Path(timetable or Path(out) / 'timetable.csv').resolve()
+    with state_lock(public.parent.parent, f'.{public.parent.name}.masar-publish.lock'), state_lock(out):
+        return _recover(Path(out), reports_destination, timetable)
+
+
+def _recover(out, reports_destination=None, timetable=None):
     """If an earlier publish was interrupted, restore the previously active files."""
     path = Path(out) / JOURNAL
     if not path.exists():
         return False
-    _rollback(json.loads(path.read_text(encoding='utf-8')))
+    journal = json.loads(path.read_text(encoding='utf-8'))
+    if Path(journal['out']).resolve() != out.resolve():
+        raise PublishError('Publish journal belongs to a different directory.')
+    # Reconstruct the allowed paths from immutable run artifacts in this store.
+    if reports_destination is None:
+        reports_destination = out.parent / journal.get('reports_relative', out.name + '/reports')
+        if not reports_destination.resolve().is_relative_to(out.parent.resolve()):
+            raise PublishError('Pass the original reports directory to recover this publication.')
+    if timetable is None:
+        timetable = out.parent / journal.get('timetable_relative', out.name + '/timetable.csv')
+        if not timetable.resolve().is_relative_to(out.parent.resolve()):
+            raise PublishError('Pass the original timetable path to recover this publication.')
+    allowed = set()
+    for run in (out / 'runs').iterdir():
+        if run.is_dir():
+            for _, dest in _publish_plan(run, out, reports_destination or out / 'reports',
+                                         timetable or out / 'timetable.csv'):
+                allowed.add(dest.resolve())
+    if any(Path(e['destination']).resolve() not in allowed for e in journal['files']):
+        raise PublishError('Recovery needs the original output and reports directories.')
+    _rollback(journal)
     path.unlink()
     print(f'Recovered from an interrupted publish in {out}; the previous timetable is active again.', flush=True)
     return True
 
 
-def publish_run(run_dir, out, reports_destination, *, timetable=None):
+def publish_run(run_dir, out, reports_destination, *, timetable=None, replace_edited=False):
+    public = Path(timetable or Path(out) / 'timetable.csv').resolve()
+    with state_lock(public.parent.parent, f'.{public.parent.name}.masar-publish.lock'), state_lock(out):
+        return _publish(Path(run_dir), Path(out), Path(reports_destination),
+                        Path(timetable or Path(out) / 'timetable.csv'), replace_edited)
+
+
+def _publish(run_dir, out, reports_destination, timetable, replace_edited):
     """Promote a validated run so that every active file comes from that one run.
 
     Nothing active changes until the run is verified and all copies are staged. The
@@ -205,13 +290,35 @@ def publish_run(run_dir, out, reports_destination, *, timetable=None):
     """
     run_dir, out, reports_destination = Path(run_dir), Path(out), Path(reports_destination)
     out.mkdir(parents=True, exist_ok=True)
-    recover_interrupted_publish(out)
-    _verify_run(run_dir)
+    _recover(out, reports_destination, timetable)
+    verify_run(run_dir)
     pairs = _publish_plan(run_dir, out, reports_destination, timetable or out / 'timetable.csv')
     destinations = {str(destination) for _, destination in pairs}
     manifest_path = out / MANIFEST
-    previous = json.loads(manifest_path.read_text(encoding='utf-8')) if manifest_path.exists() else {}
-    stale = [Path(p) for p in previous.get('files', []) if p not in destinations and Path(p).exists()]
+    stale = []
+    marker = out / 'PUBLISHED_RUN.txt'
+    previous = None
+    if marker.is_file():
+        name = marker.read_text().strip()
+        if Path(name).name != name or name in ('.', '..'):
+            raise PublishError('Invalid published run marker.')
+        previous = out / 'runs' / name
+        if previous.is_dir():
+            prior_result = json.loads((previous / 'result.json').read_text())
+            new_result = json.loads((run_dir / 'result.json').read_text())
+            if (prior_result.get('run_metadata', {}).get('release_mode') == 'official' and
+                    new_result.get('run_metadata', {}).get('release_mode') != 'official'):
+                raise PublishError('This destination contains an official release. Use a separate planning output.')
+            stale = [dest for _, dest in _publish_plan(previous, out, reports_destination, timetable)
+                     if str(dest) not in destinations and dest.is_file()]
+    if timetable.exists() and not replace_edited:
+        if not previous or not (previous / 'timetable.csv').is_file() or (
+                timetable.read_bytes() != (previous / 'timetable.csv').read_bytes()):
+            raise PublishError('Active timetable differs from its archived export. Save edits or use --replace-edited.')
+
+    # The previous commit may have completed just before its backup cleanup.
+    for destination in [*(d for _, d in pairs), *stale, marker, manifest_path]:
+        _sibling(destination, PREVIOUS).unlink(missing_ok=True)
     staged = []
     try:
         for source, destination in pairs:
@@ -224,6 +331,8 @@ def publish_run(run_dir, out, reports_destination, *, timetable=None):
             target.unlink(missing_ok=True)
         raise
     journal = dict(out=str(out), run=run_dir.name,
+                   reports_relative=os.path.relpath(reports_destination, out.parent),
+                   timetable_relative=os.path.relpath(timetable, out.parent),
                    markers_existed={name: (out / name).exists() for name in ('PUBLISHED_RUN.txt', MANIFEST)},
                    files=(
         [dict(destination=str(d), had_previous=d.exists(), new=True) for _, d in pairs]
@@ -233,14 +342,27 @@ def publish_run(run_dir, out, reports_destination, *, timetable=None):
         for entry in journal['files']:
             destination = Path(entry['destination'])
             if entry['had_previous']:
-                os.replace(destination, _sibling(destination, PREVIOUS))
+                backup = _sibling(destination, PREVIOUS)
+                if entry['new']:
+                    # A reader opening the public CSV always sees a complete file.
+                    temporary_backup = _sibling(backup, STAGED)
+                    shutil.copyfile(destination, temporary_backup)
+                    os.replace(temporary_backup, backup)
+                else:
+                    os.replace(destination, backup)
             if entry['new']:
                 os.replace(_sibling(destination, STAGED), destination)
         for name in ('PUBLISHED_RUN.txt', MANIFEST):
             if (out / name).exists():
-                shutil.copyfile(out / name, _sibling(out / name, PREVIOUS))
-        (out / 'PUBLISHED_RUN.txt').write_text(f'{run_dir.name}\n', encoding='utf-8')
-        _write_json(manifest_path, dict(run=run_dir.name, files=sorted(destinations)))
+                backup = _sibling(out / name, PREVIOUS)
+                temporary = _sibling(backup, STAGED)
+                shutil.copyfile(out / name, temporary)
+                os.replace(temporary, backup)
+        _write_json(manifest_path, dict(run=run_dir.name,
+            files=sorted(str(source.relative_to(run_dir)) for source, _ in pairs)))
+        staged_marker = _sibling(marker, STAGED)
+        staged_marker.write_text(run_dir.name + '\n', encoding='utf-8')
+        os.replace(staged_marker, marker)
     except BaseException:
         _rollback(journal)
         (out / JOURNAL).unlink(missing_ok=True)

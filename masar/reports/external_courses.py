@@ -31,7 +31,7 @@ def write_external_reports(data,result,directory):
           ' | '.join(sorted({rid for r in requirements[code] for rid in r['eligible_room_ids']})),result['status']]
          for code,sections in sorted(sources.items())])
     write('external_room_estimates.csv',['معرف القاعة','اسم القاعة','النوع','السعة التقديرية','حالة البيانات'],
-        [[r['id'],r['name_ar'],r['type'],r['capacity'],'تقدير سيناريو؛ ليس جردًا فعليًا مؤكدًا']
+        [[r['id'],r['name_ar'],r['type'],r['capacity'],'جرد مؤكّد' if r.get('inventory_status')=='verified' else 'تقدير سيناريو']
          for r in policy['rooms']])
     with (directory/'external_classes.csv').open('w',encoding='utf-8-sig',newline='') as stream:
         writer=csv.DictWriter(stream,fieldnames=TABLE_COLUMNS)

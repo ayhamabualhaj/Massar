@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from collections import Counter
 
-from masar.demand.external_courses import with_external_courses, EXTERNAL_COURSES
+from masar.demand.external_courses import with_external_courses, external_settings
 from masar.validation import prepare
 from masar.scheduling.solver import solve
 from masar.sections import planned_data
@@ -20,7 +20,7 @@ class ExternalCourseTests(unittest.TestCase):
         for section in data['sections']:
             if section['status']!='scheduled':continue
             allowed={rid for rid,r in ctx['rooms'].items() if r['type'] in data['compatibility'][section['room_requirement']]}
-            if section['course_code'] in EXTERNAL_COURSES:
+            if section['course_code'] in external_settings()['courses']:
                 self.assertTrue(allowed)
                 self.assertTrue(allowed<=external)
                 self.assertEqual(section['delivery'],'in_person')

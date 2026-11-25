@@ -1,6 +1,8 @@
 """Check the scheduling input and organize it for the solver."""
 from collections import defaultdict
 
+from masar.sections import activity_type, minimum_enrollment, section_pool
+
 
 OBJECTIVE_KEYS = {
     "group_idle_minutes",
@@ -99,7 +101,7 @@ def _validate_patterns(patterns):
         need(len(days) == len(set(days)), f"{pattern_id}: duplicate days.")
         need(whole(duration, 1), f"{pattern_id}: invalid duration.")
         need(
-            isinstance(starts, list)
+            isinstance(starts, list) and bool(starts)
             and all(whole(start) and start + duration <= 1440 for start in starts),
             f"{pattern_id}: invalid starts.",
         )
@@ -119,10 +121,13 @@ def _active_sections(sections, patterns, compatibility):
             section.get("status") in ("scheduled", "no_meeting_days"),
             f"{section_id}: unknown status.",
         )
+        need(whole(section.get("section_number", 1), 1, 100000), f"{section_id}: invalid section_number.")
+        if section["status"] == "scheduled":
+            need("section_number" in section, f"{section_id}: missing section_number.")
         if section["status"] == "no_meeting_days":
-            if section.get('room_free_activity') and 'مشروع تخرج' in section['name_ar'] and section.get('students') is not None:
-                need(whole(section['students'], 5, 6),
-                     f'{section_id}: graduation project section must have five or six students.')
+            if activity_type(section) == 'graduation_project' and section.get('students') is not None:
+                need(whole(section['students'], 1, 7),
+                     f'{section_id}: graduation project section must have one to seven students.')
             continue
 
         pattern_id = section.get("pattern_id")
@@ -182,6 +187,9 @@ def _resolve_events(sections, active, shared_classes):
             whole(shared_class.get("students"), 1, 100000),
             f"{event_id}: explicit total enrollment required.",
         )
+        counts = [active[sid]["students"] for sid in section_ids]
+        need(max(counts) <= shared_class["students"] <= sum(counts),
+             f"{event_id}: shared enrollment must be between the largest member and the sum of its members.")
         for field in ("pattern_id", "delivery", "room_requirement"):
             need(
                 len({active[section_id][field] for section_id in section_ids}) == 1,
@@ -241,7 +249,7 @@ def _resolve_groups(groups, active, events, section_events):
             enrollment_totals[event_id] <= events[event_id]["students"]
             for event_id in enrollment_totals
         ),
-        "Mock groups are disjoint: their enrollment totals cannot exceed "
+        "Student groups are disjoint: their enrollment totals cannot exceed "
         "section/event enrollment.",
     )
     return resolved
@@ -264,14 +272,31 @@ def _validate_objective(data):
     )
 
 
-def _eligible_rooms(events, rooms, compatibility):
-    """List the rooms that meet each event's type and capacity requirements."""
+def _eligible_rooms(events, rooms, compatibility, sections=None, patterns=None, fill=0):
+    """List the rooms that meet each event's type, capacity and minimum-fill requirements.
+
+    With a minimum fill, a room is too large for a section holding fewer than that share
+    of its seats (unless the section holds its course's whole demand).
+    """
+    demand = defaultdict(int)
+    if fill:
+        for section in sections.values():
+            demand[section_pool(section, patterns)] += section["students"]
+
+    def fits(event, room):
+        if not fill:
+            return True
+        return all(sections[sid]["students"] >= minimum_enrollment(
+            room["capacity"], demand[section_pool(sections[sid], patterns)], fill)
+            for sid in event["source_ids"])
+
     return {
         event_id: [
             room_id
             for room_id, room in rooms.items()
             if room["type"] in compatibility[event["room_requirement"]]
             and room["capacity"] >= event["students"]
+            and fits(event, room)
         ]
         for event_id, event in events.items()
         if event["delivery"] != "online"
@@ -287,8 +312,9 @@ def prepare(data):
     need(type(data.get('teachers_enabled')) is bool, 'teachers_enabled must be Boolean.')
     teachers = index_records(data.get('teachers', []), 'teachers')
     for tid, teacher in teachers.items():
-        maximum = teacher.get('max_weekly_minutes')
-        need(maximum is None or whole(maximum, 0, 7*1440), f'{tid}: invalid teaching load.')
+        for field in ('max_weekly_minutes', 'base_weekly_minutes', 'max_extra_minutes'):
+            value = teacher.get(field)
+            need(value is None or whole(value, 0, 7*1440), f'{tid}: invalid teaching load ({field}).')
     # Availability uses the same interval validation/normalization as rooms.
     if teachers:
         _validate_rooms({tid: dict(t, type='teacher', capacity=1) for tid, t in teachers.items()})
@@ -318,8 +344,14 @@ def prepare(data):
     if data['teachers_enabled']:
         for sid, section in active.items():
             ids = section.get('teacher_ids')
+            if section.get('teacher_required') is False:
+                # Taught by another department: no IT teacher is assigned.
+                need(ids in (None, []), f'{sid}: a section without a required teacher cannot list teachers.')
+                continue
             need(isinstance(ids, list) and ids and all(isinstance(t, str) and t in teachers for t in ids)
                  and len(set(ids)) == len(ids), f'{sid}: explicit qualified teacher_ids required.')
+    from .operations import validate_operations
+    validate_operations(data, rooms, patterns, teachers)
     options = data.get('section_pattern_options', {})
     need(isinstance(options, dict), 'section_pattern_options must be an object.')
     for sid, ids in options.items():
@@ -333,11 +365,18 @@ def prepare(data):
     events, section_events = _resolve_events(sections, active, shared_classes)
     if data['teachers_enabled']:
         for eid, event in events.items():
-            qualified = set.intersection(*(set(active[sid]['teacher_ids']) for sid in event['source_ids']))
+            required = [sid for sid in event['source_ids'] if active[sid].get('teacher_required') is not False]
+            if not required:
+                event['teacher_ids'] = []
+                continue
+            qualified = set.intersection(*(set(active[sid]['teacher_ids']) for sid in required))
             need(bool(qualified), f'{eid}: shared members have no common qualified teacher.')
             event['teacher_ids'] = sorted(qualified)
     resolved_groups = _resolve_groups(groups, active, events, section_events)
     _validate_objective(data)
+    fill = data.get('minimum_section_fill', 0)
+    need(type(fill) in (int, float) and 0 <= fill < 1,
+         'minimum_section_fill must be a fraction from 0 up to (not including) 1.')
 
     return {
         "data": data,
@@ -348,5 +387,6 @@ def prepare(data):
         "events": events,
         "groups": resolved_groups,
         "section_event": section_events,
-        "eligible": _eligible_rooms(events, rooms, compatibility),
+        "eligible": _eligible_rooms(events, rooms, compatibility, active, patterns,
+                                    data.get("minimum_section_fill", 0)),
     }

@@ -20,13 +20,18 @@ def data_quality(data):
 
     issue('unverified_room_capacities', sum(r.get('capacity_status') != 'verified' for r in data['rooms']),
           'Room capacities are assumed or unverified; capacity conclusions are scenario estimates.')
-    issue('unverified_external_room_inventory',sum(r.get('location')=='outside_it' for r in data['rooms']),
+    issue('unverified_external_room_inventory',sum(r.get('location')=='outside_it' and r.get('inventory_status') != 'verified' for r in data['rooms']),
           'External rooms are estimated placeholders; actual outside-room inventory and fixed meeting times have not been supplied.')
     issue('teachers_not_modeled', int(not data['teachers_enabled']),
           'Instructor assignments and availability are not protected in this scenario.')
     issue('inferred_room_requirements', sum(any('Room requirement inferred' in a for a in s.get('assumptions', []))
                                            for s in data['sections'] if s['status']=='scheduled' and s.get('room_requirement_status') != 'user_confirmed'),
           'Equipment requirements inferred from historical room placement need verification; a past lab placement does not prove a mandatory lab requirement.')
+    staffing = data.get('teacher_assignment') or {}
+    issue('teacher_settings_unverified', staffing.get('active_teachers', 0) if not data.get('verification', {}).get('staff') else 0,
+          'Teacher qualifications come from one past semester and weekly limits are editable defaults; verify settings/teachers/.')
+    issue('courses_open_to_any_teacher', len(set(staffing.get('courses_any_teacher', [])) - set(data.get('approved_unrestricted_courses', []))),
+          'These courses have no qualified teacher in settings/teachers/qualifications.csv, so any active teacher may be assigned.')
     issue('estimated_meeting_patterns', len(data.get('estimated_meeting_patterns', [])),
           'Weekly contact patterns are approved estimates, not verified university teaching hours.')
     issue('estimated_course_demand', int(bool(projection)),
@@ -98,3 +103,30 @@ def write_audit_reports(data, reference, result, directory):
                  required_sections_lower_bound=result.get('required_sections_lower_bound'))
     (directory/'audit_summary.json').write_text(json.dumps(audit, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     return audit
+
+
+def official_issues(data, result):
+    """Check the evidence and operational coverage required for an official release."""
+    from masar.validation import prepare
+    from masar.sections import planned_data
+    ctx = prepare(planned_data(data, result))
+    issues = [i['code'] for i in data_quality(data)['issues']]
+    verified = data.get('verification', {})
+    for item in ('registrations','staff','room_requirements','meeting_patterns','travel','class_sizes'):
+        if verified.get(item) is not True:
+            issues.append(f'missing verification: {item}')
+    seats = defaultdict(int)
+    for group in ctx['groups'].values():
+        for eid in group['event_ids']:
+            seats[eid] += group['students']
+    for eid, event in ctx['events'].items():
+        if seats[eid] != event['students']:
+            issues.append(f'{eid}: incomplete registration coverage')
+        if event.get('teaching_location') == 'outside_it' and not data.get('course_rules', {}).get(
+                event['course_code'], {}).get('external_fixed'):
+            issues.append(f'{eid}: external placement is not fixed')
+    supervised = {r['section_id'] for r in data.get('supervision', [])}
+    for section in data['sections']:
+        if section.get('room_free_activity') and section.get('students') and section['id'] not in supervised:
+            issues.append(f"{section['id']}: missing supervision")
+    return issues

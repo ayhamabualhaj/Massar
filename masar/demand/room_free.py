@@ -1,30 +1,39 @@
 """Field training and graduation projects retain enrollment but reserve no room."""
 import copy
 
+from masar.sections import activity_type, course_types
 from masar.validation import need, prepare
 
 
 def is_graduation_project(section):
     """Identify project sections that need small student groups but no classroom."""
-    return section.get('room_free_activity') and 'مشروع تخرج' in section['name_ar']
+    return activity_type(section) == 'graduation_project'
+
+
+PROJECT_GROUP_SIZE = 5
+PROJECT_GROUP_LIMITS = (1, 7)
+
+
+def project_group_sizes(students):
+    """Split project students into groups as close to five as possible, sizes within one."""
+    count = max(1, round(students / PROJECT_GROUP_SIZE))
+    base, extra = divmod(students, count)
+    return [base + 1] * extra + [base] * (count - extra)
 
 
 def allocate_room_free_activity(section, students):
-    """Open project groups of five, allowing six to absorb a short remainder."""
+    """Open graduation project groups of about five students each."""
     need(type(students) is int and students > 0, 'Room-free activity needs positive enrollment.')
     if not is_graduation_project(section):
         return [dict(copy.deepcopy(section), students=students)]
-    count = (students + 5) // 6
-    need(students >= 5 * count,
-         f"{section['course_code']}: {students} project students cannot form groups of five or six.")
-    sizes = [6] * (students - 5 * count) + [5] * (6 * count - students)
+    sizes = project_group_sizes(students)
     result = []
     for number, size in enumerate(sizes, 1):
         group = copy.deepcopy(section)
         group.update(id=f"{section['course_code']}_room_free_{number}",
                      section_number=number, students=size)
         group.setdefault('assumptions', []).append(
-            'Graduation project group: five students; six allowed when absorbing a remainder below five.')
+            'Graduation project group of about five students; group sizes differ by at most one.')
         result.append(group)
     return result
 
@@ -34,16 +43,16 @@ def with_room_free_activities(reference,curriculum,codes):
     output=copy.deepcopy(reference)
     catalog={r['course_code']:r for r in curriculum['records']}
     need(isinstance(codes,list) and len(codes)==len(set(codes)),'Invalid room-free course list.')
+    kinds = course_types()
     for code in codes:
-        need(code in catalog and any(word in catalog[code]['course_name']
-             for word in ('مشروع تخرج','التدريب الميداني')),
+        need(code in catalog and kinds.get(code) in ('graduation_project', 'field_training'),
              f'{code}: room-free activity must be a project or field-training course.')
     output['sections']=[s for s in output['sections'] if s['course_code'] not in codes]
     for code in sorted(codes):
         row=catalog[code]
         output['sections'].append(dict(id=f'{code}_room_free',course_code=code,
             name_ar=row['course_name'],section_number=1,status='no_meeting_days',students=None,
-            room_free_activity=True,room_requirement='none',teaching_location='لا يتطلب قاعة',
+            room_free_activity=True,activity_type=kinds[code],room_requirement='none',teaching_location='لا يتطلب قاعة',
             assumptions=['User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.']))
     if output.get('estimated_meeting_patterns'):
         output['estimated_meeting_patterns']=[row for row in output['estimated_meeting_patterns']

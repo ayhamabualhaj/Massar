@@ -27,7 +27,7 @@ class RoomFreeActivityTests(unittest.TestCase):
             self.assertTrue(activity['room_free_activity'])
             self.assertGreater(activity['students'],0)
             if 'مشروع تخرج' in activity['name_ar']:
-                self.assertIn(activity['students'], (5,6))
+                self.assertIn(activity['students'], range(1, 8))
             self.assertNotIn(activity['id'],ctx['section_event'])
         self.assertFalse(any(r['course_code'] in self.codes for r in self.result['section_requirements']))
         self.assertFalse(any(sid in {s['id'] for s in activities} for g in self.data['groups'] for sid in g['section_ids']))
@@ -66,21 +66,21 @@ class RoomFreeActivityTests(unittest.TestCase):
         curriculum=json.loads((ROOT/'course_requirements/five_majors_degree_plans.json').read_text())
         with self.assertRaises(InputError):with_room_free_activities(self.data,curriculum,['0612117'])
 
-    def test_project_remainder_is_absorbed_without_small_section(self):
+    def test_project_groups_are_about_five_and_differ_by_at_most_one(self):
         project={'id':'PROJECT_room_free','course_code':'PROJECT',
                  'name_ar':'مشروع تخرج','room_free_activity':True,'assumptions':[]}
-        for total, expected in ((10,[5,5]),(16,[6,5,5]),(29,[6,6,6,6,5]),
-                                (37,[6,6,5,5,5,5,5])):
+        for total, expected in ((10,[5,5]),(16,[6,5,5]),(19,[5,5,5,4]),(29,[5,5,5,5,5,4]),
+                                (37,[6,6,5,5,5,5,5]),(4,[4]),(7,[7]),(8,[4,4]),(13,[5,4,4])):
             groups=allocate_room_free_activity(project,total)
             self.assertEqual([g['students'] for g in groups],expected)
             self.assertEqual([g['section_number'] for g in groups],list(range(1,len(groups)+1)))
-        for total in (1,4,7,13):
+        for total in (0,-1):
             with self.assertRaises(InputError):allocate_room_free_activity(project,total)
 
-    def test_undersized_project_section_is_rejected(self):
+    def test_oversized_project_section_is_rejected(self):
         data=copy.deepcopy(self.data)
         project=next(s for s in data['sections'] if 'مشروع تخرج' in s['name_ar'])
-        project['students']=4
+        project['students']=8
         with self.assertRaisesRegex(InputError,'graduation project section'):
             prepare(data)
 

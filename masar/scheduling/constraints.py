@@ -2,6 +2,8 @@
 from collections import defaultdict
 from itertools import combinations
 
+from masar.operations import add_travel
+
 
 MINUTES_PER_DAY = 1440
 
@@ -51,6 +53,7 @@ def add_group_constraints(model, ctx, starts):
     student_idle_minutes = []
 
     for group_id, group in ctx["groups"].items():
+        add_travel(model, ctx, ctx['events'], starts, [(eid, None) for eid in group['event_ids']])
         daily_lessons = defaultdict(list)
         for event_id in group["event_ids"]:
             event = ctx["events"][event_id]
@@ -109,7 +112,7 @@ def parallel_pairs(ctx):
     return sorted(pairs)
 
 
-def add_objective(model, ctx, starts, idle):
+def add_objective(model, ctx, starts, idle, staff_cost=0):
     """Tell the solver how to score timetables using the preference weights.
 
     ``idle`` is the (group idle minutes, student-weighted idle minutes) pair
@@ -152,6 +155,6 @@ def add_objective(model, ctx, starts, idle):
     }
     weights = ctx["data"]["objective_weights"]
     model.minimize(
-        sum(weights.get(name, 0) * expression for name, expression in terms.items()
+        staff_cost + sum(weights.get(name, 0) * expression for name, expression in terms.items()
             if weights.get(name, 0))
     )

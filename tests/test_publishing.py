@@ -145,6 +145,29 @@ class PublishingTests(unittest.TestCase):
         self.assertEqual((self.reports / 'student_numbers' / 'README.md').read_text(), 'kept by hand')
         self.assertEqual((self.reports / 'model_audit' / 'summary.json').read_text(), 'requests')
 
+    def test_moved_store_never_removes_the_original_exports(self):
+        import shutil
+        publish_run(_run(self.base, 'a', True, 'good', majors=('CS','SE')), self.base, self.reports)
+        moved = Path(self.tmp.name) / 'copy'
+        shutil.copytree(self.base, moved)
+        # Simulate a store from the legacy absolute-path manifest format.
+        old = self.base / 'by_major/SE.csv'
+        (moved / output.MANIFEST).write_text(json.dumps({'files':[str(old)]}))
+        publish_run(_run(moved, 'b', True, 'new'), moved, moved/'reports')
+        self.assertTrue(old.is_file())
+        self.assertFalse((moved/'by_major/SE.csv').exists())
+
+    def test_staff_edit_requires_explicit_replacement(self):
+        publish_run(_run(self.base, 'a', True, 'first'), self.base, self.reports)
+        target = self.base / 'timetable.csv'
+        target.write_text('edited')
+        second = _run(self.base, 'b', True, 'second')
+        with self.assertRaises(PublishError):
+            publish_run(second,self.base,self.reports)
+        self.assertEqual(target.read_text(),'edited')
+        publish_run(second,self.base,self.reports,replace_edited=True)
+        self.assertEqual(target.read_text(),'second')
+
     def test_prune_keeps_newest_and_published_runs(self):
         publish_run(_run(self.base, '1', True, 'x'), self.base, self.reports)
         for name in '2345':
@@ -164,6 +187,16 @@ class MajorViewTests(unittest.TestCase):
         self.assertEqual(views['SE'], rows[:1])
         self.assertEqual(views['AI'], [])
         self.assertNotIn(rows[2], [r for v in views.values() for r in v])
+
+
+class TeacherViewTests(unittest.TestCase):
+    def test_each_teacher_gets_their_own_rows(self):
+        data = dict(teachers=[dict(id='T01', name_ar='أ'), dict(id='T02', name_ar='ب/ج')])
+        rows = [{'المدرس': 'أ', 'رقم المادة': '1'}, {'المدرس': 'غير مسند', 'رقم المادة': '2'}]
+        from masar.reports.timetable import teacher_views
+        views = teacher_views(data, rows)
+        self.assertEqual(views['T01 أ'], rows[:1])
+        self.assertEqual(views['T02 ب_ج'], [])
 
 
 class PreferencePhaseTests(unittest.TestCase):

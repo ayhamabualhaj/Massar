@@ -2,6 +2,7 @@
 import math
 from collections import defaultdict
 
+from masar.operations import section_limit
 from masar.sections import section_pool
 
 
@@ -29,7 +30,8 @@ def room_requirements(ctx):
         allowed=[] if online else [rid for rid,room in ctx['rooms'].items()
                                    if room['type'] in ctx['data']['compatibility'][pool[2]]]
         maximum=None if online else max((ctx['rooms'][rid]['capacity'] for rid in allowed),default=0)
-        lower=1 if online else math.ceil(demand/maximum) if maximum else None
+        cap = section_limit(ctx['data'], pool[0])
+        lower = math.ceil(demand / cap) if online else math.ceil(demand / min(cap, maximum)) if maximum else None
         requirements.append(dict(course_code=pool[0],delivery=pool[1],room_requirement=pool[2],
                                  weekly_minutes=pool[3],students=demand,maximum_room_capacity=maximum,
                                  minimum_sections=lower,eligible_room_ids=allowed))

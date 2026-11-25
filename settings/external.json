@@ -1,0 +1,70 @@
+{
+  "courses": {
+    "0202100": [
+      "languages",
+      false
+    ],
+    "0302106": [
+      "science",
+      false
+    ],
+    "0302131": [
+      "science",
+      false
+    ],
+    "0302241": [
+      "science",
+      false
+    ],
+    "0303106": [
+      "science",
+      false
+    ],
+    "0511231": [
+      "engineering",
+      false
+    ],
+    "0511233": [
+      "engineering",
+      false
+    ],
+    "0511234": [
+      "engineering",
+      true
+    ],
+    "0511336": [
+      "engineering",
+      true
+    ],
+    "0512443": [
+      "engineering",
+      true
+    ]
+  },
+  "rooms": [
+    {
+      "id": "EXT_LANG_1",
+      "name_ar": "خارج الكلية — قاعة لغات تقديرية",
+      "type": "external_languages_classroom",
+      "capacity": 100
+    },
+    {
+      "id": "EXT_SCIENCE_1",
+      "name_ar": "خارج الكلية — قاعة علوم تقديرية",
+      "type": "external_science_classroom",
+      "capacity": 100
+    },
+    {
+      "id": "EXT_ENG_1",
+      "name_ar": "خارج الكلية — قاعة هندسة تقديرية",
+      "type": "external_engineering_classroom",
+      "capacity": 100
+    },
+    {
+      "id": "EXT_ENG_LAB_1",
+      "name_ar": "خارج الكلية — مختبر هندسة تقديري",
+      "type": "external_engineering_lab",
+      "capacity": 40
+    }
+  ]
+}

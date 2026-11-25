@@ -1,0 +1,36 @@
+"""Attach the editable teacher settings to every teaching section."""
+import copy
+
+from masar.validation import need, prepare
+
+
+def with_teachers(data, staff):
+    """Enable teacher constraints using the active teachers and their qualified courses.
+
+    Courses taught outside IT need no IT teacher. A course with no qualification row
+    may be taught by any active teacher; such courses are listed in the result.
+    """
+    output = copy.deepcopy(data)
+    active = sorted(t['id'] for t in staff['teachers'])
+    need(bool(active), 'No active teachers.')
+    any_teacher, outside = set(), set()
+    for section in output['sections']:
+        code = section['course_code']
+        if section.get('teaching_location') == 'outside_it':
+            section.update(teacher_ids=[], teacher_required=False)
+            outside.add(code)
+            continue
+        qualified = sorted(staff['qualifications'].get(code, []))
+        need(qualified or code not in staff['qualifications'],
+             f'{code}: every qualified teacher is inactive.')
+        if not qualified:
+            qualified = active
+            any_teacher.add(code)
+        section.update(teacher_ids=qualified, teacher_required=True)
+    output.update(teachers_enabled=True, teachers=copy.deepcopy(staff['teachers']),
+                  teacher_assignment=dict(
+                      source=staff['source'], active_teachers=len(active),
+                      courses_any_teacher=sorted(any_teacher), courses_outside_it=sorted(outside),
+                      basis='Qualifications and limits are editable settings, not verified department assignments.'))
+    prepare(output)
+    return output
