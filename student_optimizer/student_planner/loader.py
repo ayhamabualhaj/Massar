@@ -1,0 +1,192 @@
+"""Read a validated Masar publication and its department's reference files."""
+import csv
+import hashlib
+import json
+import os
+from collections import defaultdict
+from dataclasses import dataclass, field
+from pathlib import Path
+
+DEFAULT_COLLEGE = Path(__file__).resolve().parents[2] / "college_optimizer"
+UNTIMED_KINDS = {"graduation_project", "field_training"}
+
+
+@dataclass(frozen=True, order=True)
+class Meeting:
+    day: int
+    start: int
+    end: int
+
+
+@dataclass(frozen=True)
+class Section:
+    id: str
+    code: str
+    name: str
+    number: int
+    kind: str
+    delivery: str
+    meetings: tuple[Meeting, ...]
+    building: str | None
+    room_id: str | None
+    room_name: str | None
+    teacher_id: str | None
+    teacher_name: str | None
+    planned_size: int
+
+
+@dataclass
+class Timetable:
+    sections: dict[str, tuple[Section, ...]]
+    credits: dict[str, int]
+    names: dict[str, str]
+    travel: dict[tuple[str, str], int]
+    # Offered activities without class times (graduation project, field training).
+    activities: dict[str, Section] = field(default_factory=dict)
+
+
+def integer(value, low, high=None):
+    """Exclude booleans and accept only integers within the given bounds."""
+    return type(value) is int and value >= low and (high is None or value <= high)
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def _rows(path, key):
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        return {row[key]: row for row in csv.DictReader(stream)}
+
+
+def default_run(college=DEFAULT_COLLEGE):
+    """Find the active publication that the college optimizer wrote for this checkout.
+
+    Mirrors Masar's default store: $MASAR_STATE_DIR, or
+    $XDG_STATE_HOME/masar/<sha256(college path)[:16]>, preferring an official release.
+    """
+    if configured := os.environ.get("MASAR_STUDENT_RUN"):
+        return Path(configured).expanduser()
+    state_home = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
+    checkout = hashlib.sha256(os.fsencode(Path(college).resolve())).hexdigest()[:16]
+    private = Path(os.environ.get("MASAR_STATE_DIR", state_home / "masar" / checkout))
+    for name in ("masar_official_output", "masar_v2_output"):
+        candidate = private.expanduser().resolve() / name
+        if (candidate / "PUBLISHED_RUN.txt").is_file():
+            return candidate
+    raise ValueError("لم يُعثر على جدول منشور للكلية. شغّل college_optimizer/main.py "
+                     "أولاً، أو حدّد المسار باستخدام --run.")
+
+
+def _result_path(path):
+    if path.is_dir():
+        marker = path / "PUBLISHED_RUN.txt"
+        if marker.exists():
+            name = marker.read_text(encoding="utf-8").strip()
+            if not name or name in {".", ".."} or Path(name).name != name:
+                raise ValueError("معرّف النسخة المنشورة غير صالح.")
+            path = path / "runs" / name
+        return path / "result.json"
+    return path
+
+
+def _meetings(rows):
+    meetings = []
+    for row in rows:
+        day, start, end = (row[k] for k in ("day", "start", "end"))
+        if not (integer(day, 1, 7) and integer(start, 0, 1439) and integer(end, start + 1, 1440)):
+            raise ValueError("وقت لقاء غير صالح في الجدول المنشور.")
+        meetings.append(Meeting(day, start, end))
+    meetings.sort()
+    if not meetings or any(a.day == b.day and a.end > b.start
+                           for a, b in zip(meetings, meetings[1:])):
+        raise ValueError("الشعبة بلا مواعيد صالحة أو تتداخل مواعيدها.")
+    return tuple(meetings)
+
+
+def _catalog(college):
+    catalog = read_json(college / "course_requirements/five_majors_degree_plans.json")
+    names, credits = {}, {}
+    for row in catalog["records"]:
+        code, hours = row["course_code"], row["credit_hours"]
+        if not integer(hours, 0) or credits.get(code, hours) != hours:
+            raise ValueError("الساعات المعتمدة غير متسقة في الخطة.")
+        names[code], credits[code] = row["course_name"], hours
+    return names, credits
+
+
+def _section(row, assignment, rooms, teachers, kinds, rules):
+    code = row["course_code"]
+    delivery = row["delivery"]
+    if delivery not in {"online", "in_person"}:
+        raise ValueError("طريقة تدريس غير معروفة.")
+    room_id = assignment["room_id"]
+    room = rooms.get(room_id, {})
+    teacher = assignment.get("teacher_id")
+    building = None
+    if delivery == "in_person":
+        if not room_id:
+            raise ValueError("شعبة حضورية بلا قاعة.")
+        building = (room.get("building") or rules.get(code, {}).get("building")
+                    or row.get("teaching_location") or "it_college")
+    return Section(row["id"], code, row["name_ar"], row["section_number"],
+                   kinds.get(code, "lecture"), delivery, _meetings(assignment["meetings"]),
+                   building, room_id, room.get("room_name", room_id), teacher,
+                   teachers.get(teacher, {}).get("teacher_name", teacher), row["students"])
+
+
+def load_timetable(run, college=DEFAULT_COLLEGE):
+    """Accept a publication directory, immutable run directory, or result.json."""
+    result = read_json(_result_path(Path(run)))
+    if (result.get("validation") or {}).get("valid") is not True:
+        raise ValueError("لم يجتز الجدول المنشور التحقق.")
+    college = Path(college)
+    settings = college / "settings"
+    names, credits = _catalog(college)
+    rooms = _rows(settings / "rooms.csv", "room_id")
+    teachers = _rows(settings / "teachers/teachers.csv", "teacher_id")
+    kinds = read_json(settings / "course_types.json")
+    operations = read_json(settings / "operations.json")
+    travel = {(a, b): gap for a, routes in operations["travel_minutes"].items()
+              for b, gap in routes.items()}
+    if any(not integer(gap, 0) for gap in travel.values()):
+        raise ValueError("وقت التنقل غير صالح.")
+    assignments = {}
+    for event in result["assignments"]:
+        for sid in event.get("source_ids") or [event["event_id"]]:
+            if sid in assignments:
+                raise ValueError("يوجد أكثر من موعد معتمد للشعبة نفسها.")
+            assignments[sid] = event
+    groups = defaultdict(list)
+    seen = set()
+    for row in result["planned_sections"]:
+        if row["status"] != "scheduled":
+            continue
+        sid = row["id"]
+        if sid in seen or sid not in assignments or row["course_code"] not in credits:
+            raise ValueError("تعذّر ربط الشعبة بموعدها أو بخطتها الدراسية.")
+        seen.add(sid)
+        section = _section(row, assignments[sid], rooms, teachers, kinds,
+                           operations.get("course_rules", {}))
+        groups[section.code].append(section)
+    activities = _activities(result, kinds, names, groups)
+    return Timetable({c: tuple(v) for c, v in groups.items()}, credits, names, travel, activities)
+
+
+def _activities(result, kinds, names, timed):
+    """Offered room-free activities: listed in the plan as untimed sections of an activity kind."""
+    unplanned = (result.get("section_plan") or {}).get("unplanned_section_ids") or []
+    activities = {}
+    for code, kind in kinds.items():
+        if kind not in UNTIMED_KINDS or code in timed or code not in names:
+            continue
+        if any(sid == f"{code}_room_free" or sid.startswith(f"{code}_room_free_")
+               for sid in unplanned):
+            activities[code] = untimed_section(code, names[code], kind)
+    return activities
+
+
+def untimed_section(code, name, kind):
+    """A placeholder section with no meetings, room or campus day."""
+    return Section(f"{code}_activity", code, name, 1, kind, "untimed", (), None,
+                   None, None, None, None, 0)

@@ -1,0 +1,4 @@
+{
+  "extra_only_after_every_base_load_is_full": false,
+  "extra_hours_shared_evenly": false
+}

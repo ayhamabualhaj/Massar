@@ -1,0 +1,9 @@
+{
+  "courses": ["0302131", "0612112", "0612222", "0612312"],
+  "demanding": ["0302131", "0612312"],
+  "credit_limits": {"min": 12, "max": 18},
+  "preferences": [
+    {"kind": "fewest_campus_days"},
+    {"kind": "spread_demanding"}
+  ]
+}
