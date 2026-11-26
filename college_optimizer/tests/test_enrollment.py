@@ -112,8 +112,8 @@ class FourYearEnrollmentTests(unittest.TestCase):
 
     def test_pattern_options_are_preserved_without_duplicating_demand(self):
         data=fixture((30,))
-        data['patterns']['Q']=dict(days=[1,3],duration=60,starts=[510,570])
-        data['rooms'][0]['blackouts']=[dict(day=7,start=0,end=1440)]
+        data['patterns']['Q']=dict(days=[2,4],duration=60,starts=[510,570])
+        data['rooms'][0]['blackouts']=[dict(day=1,start=0,end=1440)]
         data['section_pattern_options']={'C_1':['P','Q']}
         result=solve(data,seconds=2)
         self.assertTrue(result['has_solution'],result['diagnostics'])

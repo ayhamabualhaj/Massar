@@ -8,13 +8,13 @@
   "units": {
     "time": "minutes after midnight",
     "weekdays": {
-      "1": "Monday",
-      "2": "Tuesday",
-      "3": "Wednesday",
-      "4": "Thursday",
-      "5": "Friday",
-      "6": "Saturday",
-      "7": "Sunday"
+      "1": "Sunday",
+      "2": "Monday",
+      "3": "Tuesday",
+      "4": "Wednesday",
+      "5": "Thursday",
+      "6": "Friday",
+      "7": "Saturday"
     }
   },
   "rooms": [
@@ -235,9 +235,9 @@
   "patterns": {
     "UTT60": {
       "days": [
-        7,
-        2,
-        4
+        1,
+        3,
+        5
       ],
       "duration": 60,
       "starts": [
@@ -252,8 +252,8 @@
     },
     "MW90": {
       "days": [
-        1,
-        3
+        2,
+        4
       ],
       "duration": 90,
       "starts": [
@@ -266,8 +266,8 @@
     },
     "UT60": {
       "days": [
-        7,
-        2
+        1,
+        3
       ],
       "duration": 60,
       "starts": [
@@ -282,7 +282,7 @@
     },
     "TH60": {
       "days": [
-        4
+        5
       ],
       "duration": 60,
       "starts": [
@@ -297,9 +297,9 @@
     },
     "UTT60_EVENING_1080": {
       "days": [
-        7,
-        2,
-        4
+        1,
+        3,
+        5
       ],
       "duration": 60,
       "starts": [
@@ -308,9 +308,9 @@
     },
     "UTT60_EVENING_1170": {
       "days": [
-        7,
-        2,
-        4
+        1,
+        3,
+        5
       ],
       "duration": 60,
       "starts": [
@@ -319,27 +319,12 @@
     },
     "MW90_EVENING_1050": {
       "days": [
-        1,
-        3
+        2,
+        4
       ],
       "duration": 90,
       "starts": [
         1050
-      ]
-    },
-    "ESTIMATED_SINGLE60_D7": {
-      "days": [
-        7
-      ],
-      "duration": 60,
-      "starts": [
-        510,
-        570,
-        630,
-        690,
-        750,
-        810,
-        870
       ]
     },
     "ESTIMATED_SINGLE60_D1": {
@@ -390,6 +375,21 @@
     "ESTIMATED_SINGLE60_D4": {
       "days": [
         4
+      ],
+      "duration": 60,
+      "starts": [
+        510,
+        570,
+        630,
+        690,
+        750,
+        810,
+        870
+      ]
+    },
+    "ESTIMATED_SINGLE60_D5": {
+      "days": [
+        5
       ],
       "duration": 60,
       "starts": [
@@ -587,7 +587,7 @@
       "name_ar": "مختبر تصميم الدارات المنطقية",
       "section_number": 1,
       "status": "scheduled",
-      "pattern_id": "ESTIMATED_SINGLE60_D7",
+      "pattern_id": "ESTIMATED_SINGLE60_D1",
       "delivery": "in_person",
       "room_requirement": "external_engineering_lab",
       "students": 14,
@@ -618,7 +618,7 @@
       "name_ar": "مختبر شبكات الحاسوب",
       "section_number": 1,
       "status": "scheduled",
-      "pattern_id": "ESTIMATED_SINGLE60_D7",
+      "pattern_id": "ESTIMATED_SINGLE60_D1",
       "delivery": "in_person",
       "room_requirement": "external_engineering_lab",
       "students": 16,
@@ -649,7 +649,7 @@
       "name_ar": "مختبر أمن الشبكات",
       "section_number": 1,
       "status": "scheduled",
-      "pattern_id": "ESTIMATED_SINGLE60_D7",
+      "pattern_id": "ESTIMATED_SINGLE60_D1",
       "delivery": "in_person",
       "room_requirement": "external_engineering_lab",
       "students": 16,
@@ -1108,7 +1108,7 @@
       "name_ar": "مختبر البرمجة بلغة مرئية (1)",
       "section_number": 1,
       "status": "scheduled",
-      "pattern_id": "ESTIMATED_SINGLE60_D7",
+      "pattern_id": "ESTIMATED_SINGLE60_D1",
       "delivery": "in_person",
       "room_requirement": "computers",
       "students": 62,
@@ -1244,7 +1244,7 @@
       "name_ar": "مختبر البرمجة الشيئية (2)",
       "section_number": 1,
       "status": "scheduled",
-      "pattern_id": "ESTIMATED_SINGLE60_D7",
+      "pattern_id": "ESTIMATED_SINGLE60_D1",
       "delivery": "in_person",
       "room_requirement": "computers",
       "students": 16,
@@ -1391,7 +1391,7 @@
       "name_ar": "مختبر خوارزميات الحاسوب",
       "section_number": 1,
       "status": "scheduled",
-      "pattern_id": "ESTIMATED_SINGLE60_D7",
+      "pattern_id": "ESTIMATED_SINGLE60_D1",
       "delivery": "in_person",
       "room_requirement": "computers",
       "students": 94,
@@ -1458,7 +1458,7 @@
       "name_ar": "مختبر برمجة الإنترنت",
       "section_number": 1,
       "status": "scheduled",
-      "pattern_id": "ESTIMATED_SINGLE60_D7",
+      "pattern_id": "ESTIMATED_SINGLE60_D1",
       "delivery": "in_person",
       "room_requirement": "computers",
       "students": 103,
@@ -1553,7 +1553,7 @@
       "name_ar": "مختبر البرمجة بلغة مرئية (2)",
       "section_number": 1,
       "status": "scheduled",
-      "pattern_id": "ESTIMATED_SINGLE60_D7",
+      "pattern_id": "ESTIMATED_SINGLE60_D1",
       "delivery": "in_person",
       "room_requirement": "computers",
       "students": 15,
@@ -2421,7 +2421,7 @@
       "name_ar": "مختبر أساسيات علم البيانات",
       "section_number": 1,
       "status": "scheduled",
-      "pattern_id": "ESTIMATED_SINGLE60_D7",
+      "pattern_id": "ESTIMATED_SINGLE60_D1",
       "delivery": "in_person",
       "room_requirement": "computers",
       "students": 14,
@@ -2477,7 +2477,7 @@
       "name_ar": "مختبر هندسة البيانات",
       "section_number": 1,
       "status": "scheduled",
-      "pattern_id": "ESTIMATED_SINGLE60_D7",
+      "pattern_id": "ESTIMATED_SINGLE60_D1",
       "delivery": "in_person",
       "room_requirement": "computers",
       "students": 21,
@@ -2755,7 +2755,7 @@
       "name_ar": "مختبر إنترنت الأشياء",
       "section_number": 1,
       "status": "scheduled",
-      "pattern_id": "ESTIMATED_SINGLE60_D7",
+      "pattern_id": "ESTIMATED_SINGLE60_D1",
       "delivery": "in_person",
       "room_requirement": "computers",
       "students": 7,
@@ -16319,11 +16319,11 @@
       "credits": 1,
       "room_requirement": "computers",
       "pattern_ids": [
-        "ESTIMATED_SINGLE60_D7",
         "ESTIMATED_SINGLE60_D1",
         "ESTIMATED_SINGLE60_D2",
         "ESTIMATED_SINGLE60_D3",
-        "ESTIMATED_SINGLE60_D4"
+        "ESTIMATED_SINGLE60_D4",
+        "ESTIMATED_SINGLE60_D5"
       ],
       "status": "estimated_user_approved"
     },
@@ -16333,11 +16333,11 @@
       "credits": 1,
       "room_requirement": "computers",
       "pattern_ids": [
-        "ESTIMATED_SINGLE60_D7",
         "ESTIMATED_SINGLE60_D1",
         "ESTIMATED_SINGLE60_D2",
         "ESTIMATED_SINGLE60_D3",
-        "ESTIMATED_SINGLE60_D4"
+        "ESTIMATED_SINGLE60_D4",
+        "ESTIMATED_SINGLE60_D5"
       ],
       "status": "estimated_user_approved"
     },
@@ -16347,11 +16347,11 @@
       "credits": 1,
       "room_requirement": "computers",
       "pattern_ids": [
-        "ESTIMATED_SINGLE60_D7",
         "ESTIMATED_SINGLE60_D1",
         "ESTIMATED_SINGLE60_D2",
         "ESTIMATED_SINGLE60_D3",
-        "ESTIMATED_SINGLE60_D4"
+        "ESTIMATED_SINGLE60_D4",
+        "ESTIMATED_SINGLE60_D5"
       ],
       "status": "estimated_user_approved"
     },
@@ -16382,11 +16382,11 @@
       "credits": 1,
       "room_requirement": "computers",
       "pattern_ids": [
-        "ESTIMATED_SINGLE60_D7",
         "ESTIMATED_SINGLE60_D1",
         "ESTIMATED_SINGLE60_D2",
         "ESTIMATED_SINGLE60_D3",
-        "ESTIMATED_SINGLE60_D4"
+        "ESTIMATED_SINGLE60_D4",
+        "ESTIMATED_SINGLE60_D5"
       ],
       "status": "estimated_user_approved"
     },
@@ -16406,11 +16406,11 @@
       "credits": 1,
       "room_requirement": "computers",
       "pattern_ids": [
-        "ESTIMATED_SINGLE60_D7",
         "ESTIMATED_SINGLE60_D1",
         "ESTIMATED_SINGLE60_D2",
         "ESTIMATED_SINGLE60_D3",
-        "ESTIMATED_SINGLE60_D4"
+        "ESTIMATED_SINGLE60_D4",
+        "ESTIMATED_SINGLE60_D5"
       ],
       "status": "estimated_user_approved"
     },
@@ -16420,11 +16420,11 @@
       "credits": 1,
       "room_requirement": "computers",
       "pattern_ids": [
-        "ESTIMATED_SINGLE60_D7",
         "ESTIMATED_SINGLE60_D1",
         "ESTIMATED_SINGLE60_D2",
         "ESTIMATED_SINGLE60_D3",
-        "ESTIMATED_SINGLE60_D4"
+        "ESTIMATED_SINGLE60_D4",
+        "ESTIMATED_SINGLE60_D5"
       ],
       "status": "estimated_user_approved"
     },
@@ -16434,11 +16434,11 @@
       "credits": 1,
       "room_requirement": "computers",
       "pattern_ids": [
-        "ESTIMATED_SINGLE60_D7",
         "ESTIMATED_SINGLE60_D1",
         "ESTIMATED_SINGLE60_D2",
         "ESTIMATED_SINGLE60_D3",
-        "ESTIMATED_SINGLE60_D4"
+        "ESTIMATED_SINGLE60_D4",
+        "ESTIMATED_SINGLE60_D5"
       ],
       "status": "estimated_user_approved"
     },
@@ -16458,11 +16458,11 @@
       "credits": 1,
       "room_requirement": "computers",
       "pattern_ids": [
-        "ESTIMATED_SINGLE60_D7",
         "ESTIMATED_SINGLE60_D1",
         "ESTIMATED_SINGLE60_D2",
         "ESTIMATED_SINGLE60_D3",
-        "ESTIMATED_SINGLE60_D4"
+        "ESTIMATED_SINGLE60_D4",
+        "ESTIMATED_SINGLE60_D5"
       ],
       "status": "estimated_user_approved"
     },
@@ -16482,11 +16482,11 @@
       "credits": 1,
       "room_requirement": "computers",
       "pattern_ids": [
-        "ESTIMATED_SINGLE60_D7",
         "ESTIMATED_SINGLE60_D1",
         "ESTIMATED_SINGLE60_D2",
         "ESTIMATED_SINGLE60_D3",
-        "ESTIMATED_SINGLE60_D4"
+        "ESTIMATED_SINGLE60_D4",
+        "ESTIMATED_SINGLE60_D5"
       ],
       "status": "estimated_user_approved"
     },
@@ -16506,11 +16506,11 @@
       "credits": 1,
       "room_requirement": "computers",
       "pattern_ids": [
-        "ESTIMATED_SINGLE60_D7",
         "ESTIMATED_SINGLE60_D1",
         "ESTIMATED_SINGLE60_D2",
         "ESTIMATED_SINGLE60_D3",
-        "ESTIMATED_SINGLE60_D4"
+        "ESTIMATED_SINGLE60_D4",
+        "ESTIMATED_SINGLE60_D5"
       ],
       "status": "estimated_user_approved"
     },
@@ -16531,11 +16531,11 @@
       "credits": 1,
       "room_requirement": "computers",
       "pattern_ids": [
-        "ESTIMATED_SINGLE60_D7",
         "ESTIMATED_SINGLE60_D1",
         "ESTIMATED_SINGLE60_D2",
         "ESTIMATED_SINGLE60_D3",
-        "ESTIMATED_SINGLE60_D4"
+        "ESTIMATED_SINGLE60_D4",
+        "ESTIMATED_SINGLE60_D5"
       ],
       "status": "estimated_user_approved"
     },
@@ -22365,11 +22365,11 @@
   },
   "section_pattern_options": {
     "0612333_demand_28": [
-      "ESTIMATED_SINGLE60_D1",
       "ESTIMATED_SINGLE60_D2",
       "ESTIMATED_SINGLE60_D3",
       "ESTIMATED_SINGLE60_D4",
-      "ESTIMATED_SINGLE60_D7"
+      "ESTIMATED_SINGLE60_D5",
+      "ESTIMATED_SINGLE60_D1"
     ],
     "0615204_demand_55": [
       "TH60"
@@ -22394,11 +22394,11 @@
       "UTT60"
     ],
     "0615208_demand_59": [
-      "ESTIMATED_SINGLE60_D1",
       "ESTIMATED_SINGLE60_D2",
       "ESTIMATED_SINGLE60_D3",
       "ESTIMATED_SINGLE60_D4",
-      "ESTIMATED_SINGLE60_D7"
+      "ESTIMATED_SINGLE60_D5",
+      "ESTIMATED_SINGLE60_D1"
     ],
     "0615345_demand_63": [
       "MW90"
@@ -22421,21 +22421,21 @@
       "UTT60"
     ],
     "0615206_demand_57": [
-      "ESTIMATED_SINGLE60_D1",
       "ESTIMATED_SINGLE60_D2",
       "ESTIMATED_SINGLE60_D3",
       "ESTIMATED_SINGLE60_D4",
-      "ESTIMATED_SINGLE60_D7"
+      "ESTIMATED_SINGLE60_D5",
+      "ESTIMATED_SINGLE60_D1"
     ],
     "0615344_demand_62": [
       "UTT60"
     ],
     "0615435_demand_67": [
-      "ESTIMATED_SINGLE60_D1",
       "ESTIMATED_SINGLE60_D2",
       "ESTIMATED_SINGLE60_D3",
       "ESTIMATED_SINGLE60_D4",
-      "ESTIMATED_SINGLE60_D7"
+      "ESTIMATED_SINGLE60_D5",
+      "ESTIMATED_SINGLE60_D1"
     ],
     "0303106_demand_4": [
       "MW90",
@@ -22522,21 +22522,21 @@
       "UTT60"
     ],
     "0612317_demand_20": [
-      "ESTIMATED_SINGLE60_D1",
       "ESTIMATED_SINGLE60_D2",
       "ESTIMATED_SINGLE60_D3",
       "ESTIMATED_SINGLE60_D4",
-      "ESTIMATED_SINGLE60_D7"
+      "ESTIMATED_SINGLE60_D5",
+      "ESTIMATED_SINGLE60_D1"
     ],
     "0615334_demand_60": [
       "UTT60"
     ],
     "0612347_demand_30": [
-      "ESTIMATED_SINGLE60_D1",
       "ESTIMATED_SINGLE60_D2",
       "ESTIMATED_SINGLE60_D3",
       "ESTIMATED_SINGLE60_D4",
-      "ESTIMATED_SINGLE60_D7"
+      "ESTIMATED_SINGLE60_D5",
+      "ESTIMATED_SINGLE60_D1"
     ],
     "0613491_demand_43": [
       "UTT60"
@@ -22558,21 +22558,21 @@
       "UTT60"
     ],
     "0612329_demand_24": [
-      "ESTIMATED_SINGLE60_D1",
       "ESTIMATED_SINGLE60_D2",
       "ESTIMATED_SINGLE60_D3",
       "ESTIMATED_SINGLE60_D4",
-      "ESTIMATED_SINGLE60_D7"
+      "ESTIMATED_SINGLE60_D5",
+      "ESTIMATED_SINGLE60_D1"
     ],
     "0612413_demand_32": [
       "UT60"
     ],
     "0612414_demand_33": [
-      "ESTIMATED_SINGLE60_D1",
       "ESTIMATED_SINGLE60_D2",
       "ESTIMATED_SINGLE60_D3",
       "ESTIMATED_SINGLE60_D4",
-      "ESTIMATED_SINGLE60_D7"
+      "ESTIMATED_SINGLE60_D5",
+      "ESTIMATED_SINGLE60_D1"
     ],
     "0613458_demand_42": [
       "UTT60"
@@ -22594,18 +22594,18 @@
       "UTT60"
     ],
     "0511336_demand_7": [
-      "ESTIMATED_SINGLE60_D1",
       "ESTIMATED_SINGLE60_D2",
       "ESTIMATED_SINGLE60_D3",
       "ESTIMATED_SINGLE60_D4",
-      "ESTIMATED_SINGLE60_D7"
+      "ESTIMATED_SINGLE60_D5",
+      "ESTIMATED_SINGLE60_D1"
     ],
     "0512443_demand_8": [
-      "ESTIMATED_SINGLE60_D1",
       "ESTIMATED_SINGLE60_D2",
       "ESTIMATED_SINGLE60_D3",
       "ESTIMATED_SINGLE60_D4",
-      "ESTIMATED_SINGLE60_D7"
+      "ESTIMATED_SINGLE60_D5",
+      "ESTIMATED_SINGLE60_D1"
     ],
     "0616454_demand_75": [
       "MW90",
@@ -22648,11 +22648,11 @@
       "MW90"
     ],
     "0511234_demand_6": [
-      "ESTIMATED_SINGLE60_D1",
       "ESTIMATED_SINGLE60_D2",
       "ESTIMATED_SINGLE60_D3",
       "ESTIMATED_SINGLE60_D4",
-      "ESTIMATED_SINGLE60_D7"
+      "ESTIMATED_SINGLE60_D5",
+      "ESTIMATED_SINGLE60_D1"
     ],
     "0614422_demand_50": [
       "UTT60"
@@ -33059,5 +33059,6 @@
       "Prerequisite-valid paths per major: {'AI': 6, 'CIS': 5, 'CS': 6, 'CYBER': 5, 'SE': 5}. Each intake is divided equally using integer remainders. Extra coverage paths ensure every IT course has positive current-semester demand. These are scenario estimates, not observed shares.",
       "Students of the same major/year can have different completed courses, current course bundles and major electives. Every path still completes 132 degree credits and 9 major-elective credits; credits are not reduced to force room feasibility."
     ]
-  }
+  },
+  "day_numbering": "sunday_first"
 }

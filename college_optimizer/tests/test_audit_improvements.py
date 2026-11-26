@@ -32,7 +32,7 @@ class SectioningRegressionTests(unittest.TestCase):
         # Two 100-seat rooms and a 10-seat room. Three sections appear sufficient
         # at the largest capacity, but 250 students cannot fit the 210 seats.
         data=fixture((250,),capacity=100)
-        data['patterns']['P']=dict(days=[7],duration=60,starts=[510])
+        data['patterns']['P']=dict(days=[1],duration=60,starts=[510])
         data['rooms'] += [dict(data['rooms'][0],id='BIG2'),dict(data['rooms'][0],id='SMALL',capacity=10)]
         result=solve(data,seconds=2)
         self.assertEqual(result['status'],'INFEASIBLE')
@@ -83,14 +83,14 @@ class SectioningRegressionTests(unittest.TestCase):
         data=fixture((40,),capacity=20)
         data['groups']=[dict(id='G',students=40,section_ids=['C_1'],splittable=True)]
         data['rooms'].append(dict(data['rooms'][0],id='BIG',capacity=40,
-                                 blackouts=[dict(day=7,start=0,end=1440)]))
+                                 blackouts=[dict(day=1,start=0,end=1440)]))
         result=solve(data,seconds=5,optimize=False)
         self.assertTrue(result['has_solution'],result['diagnostics'])
         self.assertEqual(result['section_plan']['opened_sections'],2)
 
     def test_pattern_options_validated_before_infeasibility_certificate(self):
         data=fixture((1000,),capacity=30)
-        data['patterns']['BAD']=dict(days=[7],duration=60,starts=[510])
+        data['patterns']['BAD']=dict(days=[1],duration=60,starts=[510])
         data['section_pattern_options']={'C_1':['BAD']}
         with self.assertRaisesRegex(InputError,'weekly teaching hours'):solve(data,seconds=1)
 
@@ -124,7 +124,7 @@ class StaffingTests(unittest.TestCase):
             data['teachers'][0]['max_weekly_minutes']=120
             self.assertEqual(solve(data,seconds=2,plan_sections=planning)['status'],'INFEASIBLE')
             data['teachers'][0]['max_weekly_minutes']=240
-            data['teachers'][0]['blackouts']=[dict(day=7,start=0,end=1440)]
+            data['teachers'][0]['blackouts']=[dict(day=1,start=0,end=1440)]
             self.assertEqual(solve(data,seconds=2,plan_sections=planning)['status'],'INFEASIBLE')
 
     def test_missing_teacher_mapping_rejected_when_enabled(self):

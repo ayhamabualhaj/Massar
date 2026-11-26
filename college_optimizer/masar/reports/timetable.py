@@ -3,20 +3,10 @@ from masar.validation import prepare
 from masar.operations import section_limit
 from masar.sections import activity_type, planned_data, section_pool
 from collections import defaultdict
+from masar.weekdays import DAY_NAMES, saved_pair
 
 TABLE_COLUMNS = ["رقم المادة", "اسم المادة", "الشعبة", "عدد الطلبة", "الحد الأقصى للطلبة",
                  "من", "إلى", "الأيام", "القاعة", "مكان التدريس", "المدرس", "ملاحظات", "الفئة"]
-
-
-DAY_NAMES = {
-    7: "أحد",
-    1: "إثنين",
-    2: "ثلاثاء",
-    3: "أربعاء",
-    4: "خميس",
-    5: "جمعة",
-    6: "سبت",
-}
 
 
 def _format_time(minutes):
@@ -134,6 +124,7 @@ def _proposed_section_rows(data):
 
 def table_rows(data, result, *, include_teacher_ids=False):
     """Export scheduled rows, or explicit demand proposals for failed intake runs."""
+    data, result = saved_pair(data, result)
     if not result.get("has_solution") and result.get("mode", "").startswith("minimum_sections"):
         if data.get("enrollment_projection") or data.get("request_provenance"):
             return _proposed_section_rows(data)

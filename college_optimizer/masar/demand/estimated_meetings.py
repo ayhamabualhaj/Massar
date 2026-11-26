@@ -5,11 +5,12 @@ from pathlib import Path
 
 from masar.sections import course_types
 from masar.validation import need, prepare
+from masar.weekdays import sunday_input
 
 
 def with_estimated_meetings(reference, curriculum, course_codes):
     """Add approved meeting patterns for courses missing from the teaching reference."""
-    output = copy.deepcopy(reference)
+    output = copy.deepcopy(sunday_input(reference))
     records = curriculum['records']
     index = {}
     for row in records:

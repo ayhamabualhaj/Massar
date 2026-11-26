@@ -1,4 +1,4 @@
-"""Nonnegative week penalties. Only the two requested objectives are built."""
+"""Nonnegative week penalties for the configured priorities."""
 from itertools import combinations
 
 
@@ -51,14 +51,12 @@ class Week:
         return sum(self._both(a, b) for a, b in combinations(present, 2))
 
     def penalty(self, pref, demanding):
-        """Return a penalty and a safe bound for lexicographic objective weighting."""
+        """Return the soft penalty to minimize at this priority."""
         kind = pref.kind
         if kind == "fewest_campus_days":
-            return sum(self.campus.values()), 7
+            return sum(self.campus.values())
         costs = []
-        event_count = 0
         for day, events in self.selection.days.items():
-            event_count += len(events)
             if kind in {"preferred_days", "days_off"}:
                 if (day in pref.days) == (kind == "days_off"):
                     costs.append(self._maximum([self.choices[e.section.id] for e in events]))
@@ -71,7 +69,7 @@ class Week:
                 taught = sum((e.meeting.end - e.meeting.start) * self.choices[e.section.id]
                              for e in events)
                 costs.append(self._span(events) - taught)
-            elif kind == "lighter_days":
+            elif kind in {"lighter_days", "max_day_span"}:
                 costs.append(self._span(events))
             elif kind == "lunch_break":
                 costs.append(self._lunch(events, pref))
@@ -84,14 +82,7 @@ class Week:
             else:
                 raise ValueError("نوع التفضيل غير معروف.")
         if kind == "lighter_days":
-            return self._maximum(costs, 1440), 1440
-        upper = max(7 * 1440, event_count, 7 * len(demanding) ** 2)
-        return sum(costs), upper
-
-
-def exclude_similar(week, selected):
-    """If the campus days match, require changes in at least two chosen sections."""
-    days = {m.day for s in selected if s.building for m in s.meetings}
-    same_days = [flag if d in days else flag.Not() for d, flag in week.campus.items()]
-    unchanged = sum(week.choices[s.id] for s in selected)
-    week.model.add(unchanged <= len(selected) - 2).only_enforce_if(same_days)
+            return self._maximum(costs, 1440)
+        if kind == "max_day_span":
+            return self._maximum([0, self._maximum(costs, 1440) - pref.minutes], 1440)
+        return sum(costs)

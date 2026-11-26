@@ -19,6 +19,9 @@ Set `time_limit_minutes` in [solver settings](settings/solver.json) to choose ho
 
 ## Inputs and rules
 
+- **Weekdays.** Use Sunday = 1 through Saturday = 7 in settings and schedule JSON.
+  Sunday, Tuesday and Thursday are `[1, 3, 5]`. New snapshots and results declare
+  `"day_numbering": "sunday_first"`. Archived Masar runs retain their original encoding.
 - **Forecast.** Edit `settings/forecast.json`, the intake and room CSVs, course switches, staff settings and department rules. The bundled `data/masar_data_v2.json` supplies a reference snapshot and validated study-plan cache. New runs save their derived inputs separately.
 - **Registrations.** Supply `--requests requests.json`. Each record has a unique opaque `id`, a positive `students` count and a list of `course_codes` strings. Preserve leading zeros. For example, `[{"id":"group-a","students":4,"course_codes":["0612102"]}]`. Field training occupies its own semester. Graduation projects can accompany other courses.
 - **Section lists.** Supply `--input input.json --fixed-sections` for an approved list, including explicitly shared classes. Fixed and planning modes accept `--workers`. Use the input's own operational settings with a standalone section list.

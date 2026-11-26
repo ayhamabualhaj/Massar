@@ -473,6 +473,14 @@ def _restaff_previous(data, hints, result, seconds, workers, optimize):
 
 def solve_sections(data, optimize=True, seconds=30, hints=None):
     """Search for a feasible timetable using as few sections as possible."""
+    from masar.weekdays import SUNDAY_FIRST, sunday_input, sunday_result
+
+    result = _solve_sections(sunday_input(data), optimize, seconds,
+                             sunday_result(hints) if isinstance(hints, dict) else hints)
+    return dict(result, day_numbering=SUNDAY_FIRST)
+
+
+def _solve_sections(data, optimize, seconds, hints):
     from .solver import _group_coverage, _solve_fixed
 
     need(type(optimize) is bool, 'optimize must be Boolean.')

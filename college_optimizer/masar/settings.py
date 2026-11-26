@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from .validation import need
+from .weekdays import DAY_NUMBERS
 
 
 def _rows(path, columns):
@@ -202,8 +203,6 @@ RANK_BASE_HOURS = {'مدرس': 15, 'دكتور': 12, 'أستاذ دكتور': 9}
 DEFAULT_MAX_EXTRA_HOURS = 6
 QUALIFICATION_COLUMNS = ['course_code', 'course_name', 'teacher_id', 'teacher_name', 'source']
 UNAVAILABLE_COLUMNS = ['teacher_id', 'day', 'from', 'to']
-DAY_NUMBERS = {'أحد': 7, 'احد': 7, 'إثنين': 1, 'اثنين': 1, 'ثلاثاء': 2, 'أربعاء': 3, 'اربعاء': 3,
-               'خميس': 4, 'جمعة': 5, 'سبت': 6}
 
 
 def _optional_rows(path, columns):

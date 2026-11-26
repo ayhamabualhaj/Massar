@@ -2,6 +2,7 @@
 from collections import defaultdict
 
 from masar.sections import activity_type, minimum_enrollment, section_pool
+from masar.weekdays import sunday_input
 
 
 OBJECTIVE_KEYS = {
@@ -309,6 +310,7 @@ def prepare(data):
         isinstance(data, dict) and data.get("schema_version") == "2.0",
         "Expected schema_version 2.0.",
     )
+    data = sunday_input(data)
     need(type(data.get('teachers_enabled')) is bool, 'teachers_enabled must be Boolean.')
     need(type(data.get('teacher_extra_after_base', True)) is bool, 'teacher_extra_after_base must be Boolean.')
     need(type(data.get('teacher_extra_shared_evenly', True)) is bool, 'teacher_extra_shared_evenly must be Boolean.')

@@ -65,7 +65,7 @@ class DepartmentTests(unittest.TestCase):
 
     def test_confirmed_external_sections_and_class_cap(self):
         data = fixture((24,))
-        locks = [dict(section_id=f'outside-{i}', course_code='C', room_id='R', days=[1,3],
+        locks = [dict(section_id=f'outside-{i}', course_code='C', room_id='R', days=[2,4],
                       duration=60, start=start) for i,start in enumerate((500,600))]
         apply_controls(data, dict(commitments=locks,course_rules={'C':dict(external_fixed=True,section_cap=12)}))
         result = solve(data, seconds=5)
@@ -82,7 +82,7 @@ class DepartmentTests(unittest.TestCase):
         data['groups'] = [dict(id='cohort', students=240, section_ids=['C_1'], splittable=True)]
         apply_controls(data, dict(course_rules={'C':dict(external_fixed=True,section_cap=120)},
             commitments=[dict(section_id=f'EXT{i}',course_code='C',start=start,room_id='R',
-                              days=[1,3],duration=60) for i,start in enumerate((480,600))]))
+                              days=[2,4],duration=60) for i,start in enumerate((480,600))]))
         result = solve(data, seconds=4)
         self.assertTrue(result['has_solution'],result['diagnostics'])
         self.assertEqual({a['event_id']:a['start'] for a in result['assignments']},{'EXT0':480,'EXT1':600})

@@ -16,7 +16,7 @@ def fixture(counts=(15, 15), capacity=40):
     return {
         'schema_version': '2.0', 'teachers_enabled': False,
         'rooms': [dict(id='R', name_ar='قاعة', type='classroom', capacity=capacity, blackouts=[])],
-        'patterns': {'P': dict(days=[7, 2], duration=60, starts=[510, 570, 630])},
+        'patterns': {'P': dict(days=[1, 3], duration=60, starts=[510, 570, 630])},
         'compatibility': {'lecture': ['classroom'], 'computers': ['computer_lab'], 'online': []},
         'sections': [dict(id=f'C_{i}', course_code='C', name_ar='مادة', section_number=i,
                           status='scheduled', pattern_id='P', delivery='in_person',
@@ -75,7 +75,7 @@ class SectionPlanningTests(unittest.TestCase):
     def test_closed_large_room_uses_two_smaller_sections(self):
         data = fixture((20, 20), capacity=25)
         data['rooms'].append(dict(id='BIG', name_ar='كبيرة', type='classroom', capacity=40,
-                                  blackouts=[dict(day=7, start=0, end=1440)]))
+                                  blackouts=[dict(day=1, start=0, end=1440)]))
         result = self.check_plan(data, 2)
         self.assertTrue(all(a['room_id'] == 'R' for a in result['assignments']))
 
@@ -96,7 +96,7 @@ class SectionPlanningTests(unittest.TestCase):
 
     def test_different_weekly_teaching_hours_remain_separate(self):
         data = fixture()
-        data['patterns']['Q'] = dict(days=[7], duration=60, starts=[510, 570])
+        data['patterns']['Q'] = dict(days=[1], duration=60, starts=[510, 570])
         data['sections'][1]['pattern_id'] = 'Q'
         self.check_plan(data, 2)
 
@@ -113,17 +113,17 @@ class SectionPlanningTests(unittest.TestCase):
 
     def test_alternative_days_can_be_selected(self):
         data = fixture()
-        data['patterns']['Q'] = dict(days=[1, 3], duration=60, starts=[510])
+        data['patterns']['Q'] = dict(days=[2, 4], duration=60, starts=[510])
         data['sections'][1]['pattern_id'] = 'Q'
-        data['rooms'][0]['blackouts'] = [dict(day=7, start=0, end=1440)]
+        data['rooms'][0]['blackouts'] = [dict(day=1, start=0, end=1440)]
         result = self.check_plan(data, 1)
         self.assertEqual(result['planned_sections'][0]['pattern_id'], 'Q')
 
     def test_available_pattern_can_supply_multiple_required_sections(self):
         data = fixture((30, 30), capacity=30)
-        data['patterns']['Q'] = dict(days=[1, 3], duration=60, starts=[510, 570])
+        data['patterns']['Q'] = dict(days=[2, 4], duration=60, starts=[510, 570])
         data['sections'][1]['pattern_id'] = 'Q'
-        data['rooms'][0]['blackouts'] = [dict(day=7, start=0, end=1440)]
+        data['rooms'][0]['blackouts'] = [dict(day=1, start=0, end=1440)]
         result = self.check_plan(data, 2)
         self.assertTrue(all(s['pattern_id'] == 'Q' for s in result['planned_sections']))
 
@@ -139,8 +139,8 @@ class SectionPlanningTests(unittest.TestCase):
             with self.subTest(online=online):
                 data = fixture((20,))
                 data['patterns']['P']['starts'] = [510, 570]
-                data['patterns']['D'] = dict(days=[7, 2], duration=60, starts=[510])
-                data['patterns']['E'] = dict(days=[7, 2], duration=60, starts=[570])
+                data['patterns']['D'] = dict(days=[1, 3], duration=60, starts=[510])
+                data['patterns']['E'] = dict(days=[1, 3], duration=60, starts=[570])
                 for code in ('D', 'E'):
                     data['sections'].append(dict(data['sections'][0], id=code,
                                                  course_code=code, pattern_id=code, students=10))

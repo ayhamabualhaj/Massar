@@ -43,6 +43,8 @@ class Timetable:
     travel: dict[tuple[str, str], int]
     # Offered activities without class times (graduation project, field training).
     activities: dict[str, Section] = field(default_factory=dict)
+    programs: dict[str, dict] = field(default_factory=dict)
+    scheduling_scope: tuple[str, ...] = ()
 
 
 def integer(value, low, high=None):
@@ -90,13 +92,15 @@ def _result_path(path):
     return path
 
 
-def _meetings(rows):
+def _meetings(rows, day_numbering):
     meetings = []
     for row in rows:
         day, start, end = (row[k] for k in ("day", "start", "end"))
         if not (integer(day, 1, 7) and integer(start, 0, 1439) and integer(end, start + 1, 1440)):
             raise ValueError("وقت لقاء غير صالح في الجدول المنشور.")
-        meetings.append(Meeting(day, start, end))
+        # Older college publications number the week from Monday. Normalize once at import.
+        student_day = day % 7 + 1 if day_numbering == "monday_first" else day
+        meetings.append(Meeting(student_day, start, end))
     meetings.sort()
     if not meetings or any(a.day == b.day and a.end > b.start
                            for a, b in zip(meetings, meetings[1:])):
@@ -106,16 +110,21 @@ def _meetings(rows):
 
 def _catalog(college):
     catalog = read_json(college / "course_requirements/five_majors_degree_plans.json")
-    names, credits = {}, {}
+    names, credits, programs = {}, {}, {}
     for row in catalog["records"]:
         code, hours = row["course_code"], row["credit_hours"]
         if not integer(hours, 0) or credits.get(code, hours) != hours:
             raise ValueError("الساعات المعتمدة غير متسقة في الخطة.")
         names[code], credits[code] = row["course_name"], hours
-    return names, credits
+        if "program_id" in row:
+            program = programs.setdefault(row["program_id"], {})
+            if code in program:
+                raise ValueError(f"تكررت المادة {code} في خطة التخصص.")
+            program[code] = row
+    return names, credits, programs, tuple(catalog.get("scheduling_scope", ()))
 
 
-def _section(row, assignment, rooms, teachers, kinds, rules):
+def _section(row, assignment, rooms, teachers, kinds, rules, day_numbering):
     code = row["course_code"]
     delivery = row["delivery"]
     if delivery not in {"online", "in_person"}:
@@ -129,8 +138,9 @@ def _section(row, assignment, rooms, teachers, kinds, rules):
             raise ValueError("شعبة حضورية بلا قاعة.")
         building = (room.get("building") or rules.get(code, {}).get("building")
                     or row.get("teaching_location") or "it_college")
+    meetings = _meetings(assignment["meetings"], day_numbering)
     return Section(row["id"], code, row["name_ar"], row["section_number"],
-                   kinds.get(code, "lecture"), delivery, _meetings(assignment["meetings"]),
+                   kinds.get(code, "lecture"), delivery, meetings,
                    building, room_id, room.get("room_name", room_id), teacher,
                    teachers.get(teacher, {}).get("teacher_name", teacher), row["students"])
 
@@ -140,9 +150,12 @@ def load_timetable(run, college=DEFAULT_COLLEGE):
     result = read_json(_result_path(Path(run)))
     if (result.get("validation") or {}).get("valid") is not True:
         raise ValueError("لم يجتز الجدول المنشور التحقق.")
+    day_numbering = result.get("day_numbering", "monday_first")
+    if day_numbering not in ("monday_first", "sunday_first"):
+        raise ValueError("نظام ترقيم الأيام في جدول الكلية غير معروف.")
     college = Path(college)
     settings = college / "settings"
-    names, credits = _catalog(college)
+    names, credits, programs, scope = _catalog(college)
     rooms = _rows(settings / "rooms.csv", "room_id")
     teachers = _rows(settings / "teachers/teachers.csv", "teacher_id")
     kinds = read_json(settings / "course_types.json")
@@ -167,10 +180,11 @@ def load_timetable(run, college=DEFAULT_COLLEGE):
             raise ValueError("تعذّر ربط الشعبة بموعدها أو بخطتها الدراسية.")
         seen.add(sid)
         section = _section(row, assignments[sid], rooms, teachers, kinds,
-                           operations.get("course_rules", {}))
+                           operations.get("course_rules", {}), day_numbering)
         groups[section.code].append(section)
     activities = _activities(result, kinds, names, groups)
-    return Timetable({c: tuple(v) for c, v in groups.items()}, credits, names, travel, activities)
+    return Timetable({c: tuple(v) for c, v in groups.items()}, credits, names, travel,
+                     activities, programs, scope)
 
 
 def _activities(result, kinds, names, timed):

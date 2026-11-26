@@ -1,12 +1,29 @@
 """Verify returned section IDs and the weekly itinerary independently of CP-SAT."""
+from dataclasses import replace
+
+from .eligibility import assess
 from .request import check_credits
 
 
 def verify(table, request, sections):
     """Raise on any credit, membership, overlap, or directional travel violation."""
-    check_credits(table, request)
-    if sorted(s.code for s in sections) != sorted(request.courses):
+    codes = tuple(s.code for s in sections)
+    eligible = request.eligible_courses
+    if request.program_id is not None:
+        academic = assess(table, request)
+        eligible = academic.offered
+        for code in codes:
+            missing = set(academic.concurrent.get(code, ())) - set(codes)
+            if missing:
+                needs = "، ".join(sorted(missing))
+                raise ValueError(f"{code}: يلزم تسجيل المتطلب المتزامن {needs}")
+    if eligible is not None:
+        if (not codes or len(set(codes)) != len(codes) or set(request.courses) - set(codes)
+                or set(codes) - set(eligible)):
+            raise ValueError("يجب احترام أهلية الطالب وجميع مواده المطلوبة.")
+    elif sorted(codes) != sorted(request.courses):
         raise ValueError("يجب اختيار شعبة واحدة لكل مادة مطلوبة.")
+    credits = check_credits(table, replace(request, courses=codes))
     events = []
     for section in sections:
         activity = table.activities.get(section.code)
@@ -27,3 +44,4 @@ def verify(table, request, sections):
                         raise ValueError("الوقت بين القاعتين لا يكفي للتنقل.")
                 last_building, departure = building, meeting.end
             previous = meeting
+    return credits

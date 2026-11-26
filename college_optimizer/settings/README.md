@@ -50,7 +50,7 @@ Edit `operations.json` for the default scenario. For a standalone `--input`, put
   },
   "commitments": [
     {"section_id": "CALC-A", "course_code": "0302106", "section_number": 1,
-     "days": [1, 3], "duration": 90, "start": 510, "room_id": "EXT_SCIENCE_1"},
+     "days": [2, 4], "duration": 90, "start": 510, "room_id": "EXT_SCIENCE_1"},
     {"section_id": "DM-A", "course_code": "0612102", "teacher_id": "T01"}
   ],
   "travel_minutes": {"Science": {"it_college": 15}, "it_college": {"Science": 15}},
@@ -62,7 +62,13 @@ Edit `operations.json` for the default scenario. For a standalone `--input`, put
 }
 ```
 
-- Times are minutes from midnight. Day 1 is Monday and day 7 is Sunday. External fixed courses need one complete commitment per offered section. Commitments may provide `pattern_id` in place of `days` and `duration`. A fixed-list commitment identifies an existing section. In planning mode a commitment reserves an opened section whenever its course has demand. A room or instructor lock must be compatible with the source course.
+- Times are minutes from midnight. Sunday is 1, Monday 2, Tuesday 3, Wednesday 4, Thursday 5,
+  Friday 6, and Saturday 7. Sunday/Tuesday/Thursday uses `[1, 3, 5]`. The numbering applies
+  to patterns, commitments, room closures, instructor availability and exported meetings.
+  New snapshots and results carry `"day_numbering": "sunday_first"`. Older Masar snapshots
+  declare their calendar in `units.weekdays`. For an older standalone input without that
+  calendar, set `"day_numbering": "monday_first"` before using it. Masar converts it on read.
+- External fixed courses need one complete commitment per offered section. Commitments may provide `pattern_id` in place of `days` and `duration`. A fixed-list commitment identifies an existing section. In planning mode a commitment reserves an opened section whenever its course has demand. A room or instructor lock must be compatible with the source course.
 - To bind rooms to buildings, append the optional `building` column to `rooms.csv` and set `building` in external room records. The optional `capacity_status` column records a verified seat count. Sections use rooms in their assigned building.
 - Courses without a `building` rule are in `it_college` (IT courses) or `outside_it` (other departments). Travel times must use these names or a `building` named in `course_rules` or `rooms.csv`; an unknown name stops the run.
 - Travel entries are directional. They apply to in-person meetings in the configured course buildings. Set both directions where required. An unspecified route has a zero-minute buffer. Online meetings carry no building travel requirement.

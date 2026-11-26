@@ -9,6 +9,7 @@ from masar.operations import enforce_commitments, section_limit
 from .checker import inspect_solution
 from .constraints import add_group_constraints, add_objective, add_room_constraints
 from masar.validation import need, prepare
+from masar.weekdays import SUNDAY_FIRST, sunday_input
 from .staffing import add_teacher_constraints, add_teacher_day_rules
 from .memory import DEFAULT_MEMORY_MB, solve_with_memory_limit
 
@@ -177,7 +178,9 @@ def solve(data, optimize=True, seconds=30, plan_sections=True, hints=None):
     Set plan_sections=False to schedule an explicitly fixed section list.
     """
     need(type(plan_sections) is bool, "plan_sections must be Boolean.")
-    commitments = data.get('commitments', []) if isinstance(data, dict) else []
+    need(isinstance(data, dict), "Scheduling input must be an object.")
+    data = sunday_input(data)
+    commitments = data.get('commitments', [])
     need(isinstance(commitments,list) and all(isinstance(lock,dict) for lock in commitments),
          'commitments must be a list of objects.')
     if any('days' in lock or 'duration' in lock for lock in commitments):
@@ -192,9 +195,10 @@ def solve(data, optimize=True, seconds=30, plan_sections=True, hints=None):
             if section.get('teacher_ids'):
                 need(row['teacher_id'] in section['teacher_ids'], f"{section['id']}: unqualified supervisor.")
     if not plan_sections:
-        return _solve_fixed(data, optimize=optimize, seconds=seconds,
-                            workers=data.get('solver_workers', 1),
-                            hints=hints.get('assignments') if isinstance(hints, dict) else hints)
+        result = _solve_fixed(data, optimize=optimize, seconds=seconds,
+                              workers=data.get('solver_workers', 1),
+                              hints=hints.get('assignments') if isinstance(hints, dict) else hints)
+        return dict(result, day_numbering=SUNDAY_FIRST)
     from .planning import solve_sections
 
     result = solve_sections(data, optimize=optimize, seconds=seconds, hints=hints)

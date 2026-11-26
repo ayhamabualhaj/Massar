@@ -1,0 +1,29 @@
+{
+  "program_id": "CS",
+  "previously_enrolled": [
+    {
+      "course_code": "0613101",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612102",
+      "status": "failed"
+    },
+    {
+      "course_code": "0612112",
+      "status": "passed"
+    },
+    {
+      "course_code": "0302106",
+      "status": "passed"
+    },
+    {
+      "course_code": "0303106",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612118",
+      "status": "failed"
+    }
+  ]
+}

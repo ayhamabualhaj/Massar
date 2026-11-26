@@ -1,5 +1,5 @@
 {
   "credit_patterns": {"3": ["UTT60", "MW90"], "2": ["UT60"]},
   "single_day_start_pattern": "TH60",
-  "single_days": [7, 1, 2, 3, 4]
+  "single_days": [1, 2, 3, 4, 5]
 }

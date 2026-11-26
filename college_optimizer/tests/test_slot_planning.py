@@ -114,9 +114,9 @@ class CompactSlotTests(unittest.TestCase):
 
     def test_alternative_patterns_respect_blackouts(self):
         data=self.data()
-        data['patterns']['Q']=dict(days=[1,3],duration=60,starts=[510,570,630])
+        data['patterns']['Q']=dict(days=[2,4],duration=60,starts=[510,570,630])
         data['section_pattern_options']={'C_1':['P','Q']}
-        data['rooms'][0]['blackouts']=[dict(day=7,start=0,end=1440)]
+        data['rooms'][0]['blackouts']=[dict(day=1,start=0,end=1440)]
         _,effective=self.check(data,2)
         self.assertTrue(all(s['pattern_id']=='Q' for s in effective['sections']))
 
@@ -210,7 +210,7 @@ class CompactSlotTests(unittest.TestCase):
         data=fixture((94,),capacity=80)
         data['rooms'].append(dict(data['rooms'][0],id='SMALL2'))
         data['rooms'].append(dict(data['rooms'][0],id='BIG',capacity=100,
-                                 blackouts=[dict(day=day,start=0,end=1440) for day in (7,2)]))
+                                 blackouts=[dict(day=day,start=0,end=1440) for day in (1,3)]))
         data['groups']=[dict(id='G',students=94,section_ids=['C_1'],splittable=True)]
         result=solve_slot_sections(data,seconds=3,route_limit=2)
         self.assertTrue(result['has_solution'],result['diagnostics'])

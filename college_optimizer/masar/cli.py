@@ -143,6 +143,7 @@ def _run(root, args, out, state, run_dir):
     else:
         result = solve(data, optimize=not args.no_optimize, seconds=remaining(args.seconds),
                    plan_sections=not args.fixed_sections, hints=hint)
+    result['day_numbering'] = data['day_numbering']
     result['run_metadata'] = dict(
         generated_at=datetime.now(timezone.utc).isoformat(), python_version=platform.python_version(),
         ortools_version=ortools.__version__, time_budget_seconds=None if args.deterministic_work else args.seconds,

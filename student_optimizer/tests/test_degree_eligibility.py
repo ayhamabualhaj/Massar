@@ -1,0 +1,82 @@
+"""Registration decisions against the actual five degree plans."""
+import unittest
+
+from student_planner import load_timetable, parse_request, plan
+from student_planner.checker import verify
+from student_planner.eligibility import assess
+
+from test_io import published_run
+
+
+def record(program="CS", passed=(), **fields):
+    return parse_request(dict(program_id=program, passed_courses=list(passed), **fields),
+                         dict(credit_limits={"min": 0, "max": 18}))
+
+
+class DegreeEligibility(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.table = load_timetable(published_run())
+
+    def test_program_specific_rules_for_shared_lab(self):
+        for major in ("CS", "AI", "CYBER", "CIS", "SE"):
+            with self.subTest(major=major):
+                eligibility = assess(self.table, record(major, ["0612117"]))
+                self.assertEqual("0612118" in eligibility.eligible, major == "CS")
+
+    def test_completed_courses_hours_and_repeated_attempts(self):
+        req = record(previously_enrolled=[
+            {"course_code": "0612112", "status": "failed"},
+            {"course_code": "0612112", "status": "passed"},
+            {"course_code": "0202099", "status": "passed"},
+            {"course_code": "0303106", "status": "withdrawn"},
+            "0612102"])
+        info = assess(self.table, req)
+        self.assertEqual(info.completed_hours, 3)
+        self.assertNotIn("0612112", info.eligible)
+        self.assertIn("0612117", info.eligible)
+        self.assertIn("0202100", info.eligible)  # Zero-credit university prerequisite passed.
+        self.assertNotIn("0612102", info.eligible)
+        self.assertNotIn("0302131", info.eligible)
+        self.assertIn("0303106", info.eligible)
+
+    def test_credit_threshold_uses_earned_hours_before_term(self):
+        for hours in (89, 90):
+            info = assess(self.table, record(completed_hours=hours))
+            self.assertEqual("0612390" in info.eligible, hours >= 90)
+            self.assertEqual("0612490" in info.eligible, hours >= 90)
+
+    def test_lab_requires_concurrent_lecture_and_checker_enforces_it(self):
+        req = record(passed=["0612112"], requested_courses=["0612118"], target_credits=3)
+        result = plan(self.table, req)
+        sections = result["options"][0]["sections"]
+        self.assertEqual({s["code"] for s in sections}, {"0612118", "0612117"})
+        with self.assertRaisesRegex(ValueError, "0612117"):
+            verify(self.table, req, [self.table.sections["0612118"][0]])
+        passed = record(passed=["0612112", "0612117"], requested_courses=["0612118"],
+                        target_credits=1)
+        result = plan(self.table, passed)
+        self.assertEqual([s["code"] for s in result["options"][0]["sections"]], ["0612118"])
+
+    def test_unoffered_concurrent_course_and_missing_strict_prerequisite(self):
+        from dataclasses import replace
+        sections = dict(self.table.sections)
+        sections.pop("0612117")
+        table = replace(self.table, sections=sections)
+        req = record(passed=["0612112"], requested_courses=["0612118"])
+        result = plan(table, req)
+        self.assertIn("0612118", result["enrollment"]["eligible_courses"])
+        self.assertNotIn("0612118", result["enrollment"]["offered_eligible_courses"])
+        self.assertIn("0612117", result["conflict"]["explanation"])
+        blocked = plan(self.table, record(requested_courses=["0612117"]))
+        self.assertIn("0612112", blocked["conflict"]["explanation"])
+
+    def test_new_student_and_invalid_profile(self):
+        result = plan(self.table, parse_request({"program_id": "CS", "previously_enrolled": []}))
+        self.assertEqual(result["status"], "ok")
+        self.assertNotIn("0612117", result["enrollment"]["eligible_courses"])
+        self.assertNotIn("0202098", result["enrollment"]["eligible_courses"])
+        with self.assertRaisesRegex(ValueError, "XYZ"):
+            plan(self.table, record("XYZ"))
+        with self.assertRaises(ValueError):
+            record(eligible_courses=["0612117"])

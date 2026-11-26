@@ -1,4 +1,4 @@
-"""Untimed activities, comparisons with option 1, duration wording and default discovery."""
+"""Untimed activities, duration wording and default discovery."""
 import hashlib
 import json
 import os
@@ -32,7 +32,6 @@ class UntimedActivities(unittest.TestCase):
             project, = [s for s in opt["sections"] if s["code"] == "GP"]
             self.assertFalse(project["meetings"])
             self.assertEqual(len(opt["campus_days"]), 1)
-        # Swapping nothing but the project never makes a "different" option.
         self.assertEqual(len(result["options"]), 1)
 
     def test_activity_is_never_part_of_a_conflict(self):
@@ -82,39 +81,24 @@ class UntimedActivities(unittest.TestCase):
         self.assertEqual(missing["conflict"]["courses"], ["OFF"])
 
 
-class ComparedWithOptionOne(unittest.TestCase):
-    def assessments(self, table, courses, first, second):
-        options = plan(table, request(courses, first, second, demanding=["A", "B"]))["options"]
-        return options, [{p["kind"]: p for p in opt["preferences"]} for opt in options]
+class PaceSettings(unittest.TestCase):
+    def test_request_overrides_settings_and_cli_overrides_request(self):
+        settings = {"difficulty": "easy", "preferences": [{"kind": "days_off", "days": [1]}]}
+        row = {"courses": ["A"], "difficulty": "hard", "preferences": []}
+        req = parse_request(row, settings)
+        self.assertEqual(req.difficulty, "hard")
+        self.assertEqual(req.preferences[0].kind, "fewest_campus_days")
+        req = parse_request(row, settings, difficulty="medium")
+        self.assertEqual(req.preferences[0].kind, "max_day_span")
+        self.assertEqual(parse_request({"courses": ["A"]}, settings).preferences[0].days, (1,))
 
-    def test_tie_and_worse_on_second_preference(self):
-        # One campus day forces A and B together on Monday; A on Tuesday would split them.
-        table = timetable(section("A", 1, 1, 480, 540), section("A", 2, 1, 600, 660),
-                          section("A", 3, 2, 480, 540),
-                          section("B", 1, 1, 540, 600), section("B", 2, 1, 720, 780))
-        options, prefs = self.assessments(table, "AB", "fewest_campus_days", "spread_demanding")
-        self.assertGreater(len(options), 1)
-        second = prefs[1]["spread_demanding"]
-        self.assertEqual(second["compared_to_option_1"], "same")
-        self.assertIn("مماثل للخيار 1", second["explanation"])
-        self.assertNotIn("يتوافر اختيار آخر", second["explanation"])
-        self.assertIn("يتطلب التنازل", prefs[0]["spread_demanding"]["explanation"])
-
-        options, prefs = self.assessments(table, "AB", "fewest_campus_days", "short_gaps")
-        gaps = prefs[1]["short_gaps"]
-        self.assertEqual(gaps["compared_to_option_1"], "worse")
-        self.assertIn("الخيار 1 أفضل", gaps["explanation"])
-
-    def test_option_worse_on_first_preference_is_flagged(self):
-        # Only one schedule fits a single day; the alternative needs two.
-        table = timetable(section("A", 1, 1, 480, 540), section("A", 2, 2, 480, 540),
-                          section("B", 1, 1, 600, 660), section("B", 2, 2, 700, 760))
-        options = plan(table, request("AB", "fewest_campus_days", "short_gaps"))["options"]
-        self.assertFalse(options[0]["worse_on_first_preference"])
-        flagged = [o for o in options[1:] if o["worse_on_first_preference"]]
-        self.assertTrue(flagged)
-        self.assertTrue(flagged[0]["title"].startswith("أقل توافقاً مع تفضيلك الأول"))
-        self.assertIn("بدلاً من يوم واحد", flagged[0]["title"])
+    def test_turned_off_custom_preferences_and_custom_span(self):
+        req = parse_request({"courses": ["A"], "difficulty": "medium", "preferences": [
+            {"kind": "time_window", "start": 540, "enabled": False},
+            {"kind": "max_day_span", "minutes": 240}]})
+        self.assertEqual(req.preferences[0].minutes, 240)
+        self.assertEqual([p.kind for p in req.preferences].count("max_day_span"), 1)
+        self.assertNotIn("time_window", [p.kind for p in req.preferences])
 
 
 class Wording(unittest.TestCase):

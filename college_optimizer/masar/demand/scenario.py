@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from masar.operations import CONTROL_FIELDS, apply_controls
+from masar.weekdays import sunday_input
 from masar.settings import (
     apply_major_totals, apply_room_capacities, apply_student_counts,
     read_course_switches, read_major_totals, read_settings, read_teachers,
@@ -103,6 +104,7 @@ def prepare_scenario(root: Path, input_path=None, requests_path=None, *,
     data = _read_json(input_path or root / 'data/masar_data_v2.json')
     if not isinstance(data, dict):
         raise ScenarioOptionError('Scheduling input must be a JSON object.')
+    data = sunday_input(data)
     controls = (_read_json(root / 'settings/operations.json') if input_path is None else
                 {key:data.pop(key) for key in CONTROL_FIELDS if key in data})
     forecast = data.get('enrollment_generation', {})
@@ -127,7 +129,7 @@ def prepare_scenario(root: Path, input_path=None, requests_path=None, *,
                                        {r['course_code'] for r in curriculum['records']})
         forecast = dict(forecast, enabled_course_codes=sorted(code for code in switches if switches[code]))
         data['enrollment_generation'] = forecast
-        historical = _read_json(root / forecast['reference_source'])
+        historical = sunday_input(_read_json(root / forecast['reference_source']))
         if fixed_sections:
             raise ScenarioOptionError('--fixed-sections requires a fixed section input, not an intake-demand snapshot.')
         reference = _teaching_reference(historical, curriculum, forecast, room_capacities)

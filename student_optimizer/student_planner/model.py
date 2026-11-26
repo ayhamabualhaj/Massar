@@ -16,25 +16,30 @@ class Event:
 class Selection:
     """A course assumption activates exactly one of its published sections."""
 
-    def __init__(self, table, courses):
+    def __init__(self, table, courses, required=None):
         self.model = cp_model.CpModel()
         self.choices = {}
         self.sections = []
         self.days = {d: [] for d in range(1, 8)}
         self.assumptions = {}
+        self.enrolled = {}
         for code in courses:
-            required = self.model.new_bool_var(f"required_{code}")
-            self.assumptions[required.index] = code
-            self.model.add_assumption(required)
+            enrolled = self.model.new_bool_var(f"enrolled_{code}")
+            self.enrolled[code] = enrolled
+            if required is None or code in required:
+                self.assumptions[enrolled.index] = code
+                self.model.add_assumption(enrolled)
             choices = []
-            for section in table.sections.get(code, ()):
+            sections = ((table.activities[code],) if code in table.activities
+                        else table.sections.get(code, ()))
+            for section in sections:
                 chosen = self.model.new_bool_var(section.id)
                 self.choices[section.id] = chosen
                 choices.append(chosen)
                 self.sections.append(section)
                 for meeting in section.meetings:
                     self.days[meeting.day].append(Event(meeting, section))
-            self.model.add(sum(choices) == required)
+            self.model.add(sum(choices) == enrolled)
         for events in self.days.values():
             events.sort(key=lambda event: event.meeting)
             self._day_rules(events, table.travel)
@@ -55,6 +60,36 @@ class Selection:
 
     def selected(self, solver):
         return [s for s in self.sections if solver.value(self.choices[s.id])]
+
+    def term_load(self, table, request):
+        """Constrain the term load and return its distance from the preferred credit total."""
+        count = sum(self.enrolled.values())
+        total = sum(table.credits[c] * take for c, take in self.enrolled.items())
+        self.model.add(count >= 1)
+        self.model.add(total <= request.max_credits)
+        training = [self.enrolled[c] for c, s in table.activities.items()
+                    if c in self.enrolled and s.kind == "field_training"]
+        for take in training:
+            self.model.add(count == 1).only_enforce_if(take)
+        self.model.add(total >= request.min_credits).only_enforce_if([v.Not() for v in training])
+        target = request.target_credits
+        if target is None:
+            target = (request.min_credits + request.max_credits) // 2
+        distance = self.model.new_int_var(0, request.max_credits, "credit_distance")
+        self.model.add_abs_equality(distance, total - target)
+        return distance
+
+    def conflicting_requests(self, solver):
+        """Find the fewest pins that prevent any otherwise valid automatic term."""
+        core = [self.assumptions[i] for i in solver.sufficient_assumptions_for_infeasibility()]
+        for size in range(len(core)):
+            for subset in combinations(self.assumptions.values(), size):
+                self.model.clear_assumptions()
+                self.model.add_assumptions([self.enrolled[c] for c in subset])
+                _, feasible = solve(self.model)
+                if not feasible:
+                    return list(subset)
+        return core
 
 
 def solve(model):

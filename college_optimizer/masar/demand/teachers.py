@@ -2,6 +2,7 @@
 import copy
 
 from masar.validation import need, prepare
+from masar.weekdays import sunday_input
 
 
 def with_teachers(data, staff):
@@ -10,7 +11,7 @@ def with_teachers(data, staff):
     Courses taught outside IT need no IT teacher. A course with no qualification row
     may be taught by any active teacher; such courses are listed in the result.
     """
-    output = copy.deepcopy(data)
+    output = copy.deepcopy(sunday_input(data))
     active = sorted(t['id'] for t in staff['teachers'])
     need(bool(active), 'No active teachers.')
     any_teacher, outside = set(), set()

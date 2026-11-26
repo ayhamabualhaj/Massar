@@ -18,7 +18,7 @@ data = json.loads((Path(__file__).resolve().parents[1] / "data" / "masar_section
 def fixture(starts=None,online=False):
     return {'schema_version':'2.0','teachers_enabled':False,
             'rooms':[{'id':'R','name_ar':'قاعة','type':'classroom','capacity':30,'blackouts':[]}],
-            'patterns':{'P':{'days':[7,2,4],'duration':60,'starts':starts if starts is not None else [510,570,810]}},
+            'patterns':{'P':{'days':[1,3,5],'duration':60,'starts':starts if starts is not None else [510,570,810]}},
             'compatibility':{'lecture':['classroom'],'computers':['computer_lab'],'online':[]},
             'sections':[{'id':f'S{i}','course_code':f'00{i}','name_ar':f'مادة {i}','section_number':1,
                          'status':'scheduled','pattern_id':'P','delivery':'online' if online else 'in_person',
@@ -60,7 +60,7 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(solve(d)['has_solution'])
 
     def test_blackout_and_union(self):
-        d=fixture();d['rooms'][0]['blackouts']=[{'day':7,'start':510,'end':550},{'day':7,'start':540,'end':570}]
+        d=fixture();d['rooms'][0]['blackouts']=[{'day':1,'start':510,'end':550},{'day':1,'start':540,'end':570}]
         r=solve(d);self.assertTrue(r['has_solution'])
         self.assertNotIn(510,[a['start'] for a in r['assignments']])
         self.assertEqual(len(prepare(d)['rooms']['R']['blackouts']),1)
@@ -78,7 +78,7 @@ class EngineTests(unittest.TestCase):
         d=fixture([510,570]);r=solve(d)
         self.assertTrue(r['has_solution']);self.assertEqual({a['start'] for a in r['assignments']},{510,570})
         for a in r['assignments']:
-            self.assertEqual([m['day'] for m in a['meetings']],[7,2,4])
+            self.assertEqual([m['day'] for m in a['meetings']],[1,3,5])
             self.assertEqual(len({m['start'] for m in a['meetings']}),1)
 
     def test_group_counts_cannot_exceed_enrollment(self):
@@ -88,7 +88,7 @@ class EngineTests(unittest.TestCase):
     def test_unknown_rule_and_bad_inputs_rejected(self):
         mutations=[lambda d:d['objective_weights'].update(unknown=1),lambda d:d.update(teachers_enabled=True),
                    lambda d:d['groups'][0]['section_ids'].append('MISSING'),lambda d:d['rooms'][0].update(capacity=True),
-                   lambda d:d['patterns']['P']['days'].append(7),lambda d:d['sections'].append(d['sections'][0])]
+                   lambda d:d['patterns']['P']['days'].append(1),lambda d:d['sections'].append(d['sections'][0])]
         for change in mutations:
             with self.subTest(change=change):
                 d=fixture();change(d)

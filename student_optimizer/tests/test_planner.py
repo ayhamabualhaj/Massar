@@ -1,7 +1,6 @@
 """Check solver decisions against small timetables with known alternatives."""
 import unittest
 from dataclasses import replace
-from itertools import combinations
 from unittest.mock import Mock
 
 from student_planner import parse_request, plan
@@ -153,7 +152,7 @@ class Preferences(unittest.TestCase):
         result = plan(table, request("AB", {"kind": "days_off", "days": [1]}, "short_gaps"))
         item = result["options"][0]
         self.assertEqual(item["sections"][1]["number"], 2)
-        self.assertIn("الاثنين", item["preferences"][0]["explanation"])
+        self.assertIn("الأحد", item["preferences"][0]["explanation"])
         self.assertIn("الشعبة الوحيدة", item["preferences"][0]["explanation"])
 
     def test_lunch_must_be_contiguous(self):
@@ -163,16 +162,32 @@ class Preferences(unittest.TestCase):
         self.assertEqual(pref["penalty"], 1)
         self.assertIn("استراحة", pref["explanation"])
 
-    def test_diversity_pairwise_and_rank_order(self):
-        table = timetable(section("A", 1, 1, 500, 550), section("A", 2, 1, 510, 560),
-                          section("B", 1, 1, 600, 650), section("B", 2, 1, 620, 670),
-                          section("B", 3, 2, 620, 670))
-        options = plan(table, request("AB"))["options"]
-        self.assertEqual(len(options), 3)
-        costs = [tuple(p["penalty"] for p in opt["preferences"]) for opt in options]
-        self.assertEqual(costs, sorted(costs))
-        for a, b in combinations(options, 2):
-            changes = sum(x["id"] != y["id"] for x, y in zip(a["sections"], b["sections"]))
-            self.assertTrue(a["campus_days"] != b["campus_days"] or changes >= 2)
-        only = plan(table, request("A"))["options"]
-        self.assertEqual(len(only), 1)
+    def test_pace_selects_one_schedule_with_the_same_courses(self):
+        table = timetable(section("A", 1, 1, 540, 660),
+                          section("B", 1, 1, 660, 780), section("B", 2, 2, 540, 660),
+                          section("C", 1, 1, 780, 900), section("C", 2, 2, 660, 780),
+                          section("C", 3, 3, 540, 660))
+        row = dict(courses=list("ABC"), credit_limits={"min": 0, "max": 18})
+        for level, days in [("easy", 3), ("medium", 2), ("hard", 1)]:
+            with self.subTest(level=level):
+                req = parse_request(row, {"difficulty": level})
+                result = plan(table, req)
+                item, = result["options"]
+                self.assertEqual(result["difficulty"], level)
+                self.assertEqual(len(item["campus_days"]), days)
+                self.assertEqual([s["code"] for s in item["sections"]], list("ABC"))
+
+    def test_personal_priorities_take_precedence_over_pace(self):
+        table = timetable(section("A", 1, 1, 540, 600),
+                          section("B", 1, 1, 600, 660), section("B", 2, 2, 540, 600))
+        row = dict(courses=["A", "B"], demanding=["A", "B"],
+                   preferences=[{"kind": "lunch_break", "start": 720, "end": 780},
+                                {"kind": "time_window", "start": 480},
+                                {"kind": "spread_demanding"}])
+        req = parse_request(row, {"difficulty": "hard", "credit_limits": {"min": 0, "max": 18}})
+        schedule, = plan(table, req)["options"]
+        self.assertEqual(schedule["campus_days"], [1, 2])
+        prefs = schedule["preferences"]
+        self.assertTrue(all(p["met"] for p in prefs[:3]))
+        self.assertFalse(prefs[3]["met"])
+        self.assertIn("أولوية", prefs[3]["explanation"])

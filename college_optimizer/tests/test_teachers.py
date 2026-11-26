@@ -79,7 +79,7 @@ class TeacherSettingsTests(unittest.TestCase):
                                         'A,أحد,08:00,10:00\n'), CATALOG)
         self.assertEqual([t['id'] for t in staff['teachers']], ['A'])
         self.assertEqual(staff['teachers'][0]['max_weekly_minutes'], 720)  # doctor: 12 h base, no extra
-        self.assertEqual(staff['teachers'][0]['blackouts'], [dict(day=7, start=480, end=600)])
+        self.assertEqual(staff['teachers'][0]['blackouts'], [dict(day=1, start=480, end=600)])
         self.assertEqual(staff['qualifications'], {'0612102': ['A']})
 
     def test_invalid_rows_are_rejected(self):
@@ -171,7 +171,7 @@ class TeacherAssignmentTests(unittest.TestCase):
         # Built while the 100-seat room was closed: four 60-seat sections, too many for A.
         loose = copy.deepcopy(strict)
         loose['teachers'][0]['max_weekly_minutes'] = None
-        loose['rooms'][0]['blackouts'] = [dict(day=day, start=0, end=1439) for day in (7, 2)]
+        loose['rooms'][0]['blackouts'] = [dict(day=day, start=0, end=1439) for day in (1, 3)]
         first = solve_sections(loose, seconds=10)
         self.assertTrue(first['has_solution'], first['diagnostics'])
         self.assertEqual(len(first['planned_sections']), 4)

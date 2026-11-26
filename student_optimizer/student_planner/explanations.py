@@ -2,20 +2,13 @@
 from dataclasses import asdict
 from itertools import combinations, product
 
-DAYS = ("", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")
+DAYS = ("", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
 LABELS = {
     "preferred_days": "الأيام المفضلة", "days_off": "أيام الراحة",
     "fewest_campus_days": "أيام حضور أقل", "lighter_days": "أيام أقصر",
     "time_window": "وقت الدوام", "short_gaps": "انتظار أقل",
     "lunch_break": "استراحة الغداء", "fewer_back_to_back": "محاضرات متتالية أقل",
-    "spread_demanding": "توزيع المواد الصعبة",
-}
-
-
-COMPARED = {
-    "same": " مماثل للخيار 1.",
-    "worse": " الخيار 1 أفضل في هذا التفضيل.",
-    "better": " أفضل من الخيار 1 في هذا التفضيل.",
+    "spread_demanding": "توزيع المواد الصعبة", "max_day_span": "مدة اليوم الدراسي",
 }
 
 
@@ -54,26 +47,6 @@ def days_count(number):
     return _counted(number, "يوم واحد", "يومان", "أيام", "يوماً") if number else "لا أيام"
 
 
-# How to state a preference penalty in words, for comparing an option with option 1.
-_AMOUNT = {
-    "preferred_days": ("أيام خارج أيامك المفضلة", days_count),
-    "days_off": ("أيام راحة فيها محاضرات", days_count),
-    "fewest_campus_days": ("أيام الحضور", days_count),
-    "lighter_days": ("أطول يوم", duration),
-    "time_window": ("الوقت خارج الفترة المفضلة", duration),
-    "short_gaps": ("مجموع الانتظار", duration),
-    "lunch_break": ("أيام بلا استراحة غداء", days_count),
-    "fewer_back_to_back": ("المحاضرات المتتالية", str),
-    "spread_demanding": ("اجتماع المواد الصعبة في اليوم نفسه", str),
-}
-
-
-def difference(kind, score, reference):
-    """E.g. أيام الحضور: 5 أيام بدلاً من 3 أيام."""
-    label, words = _AMOUNT[kind]
-    return f"{label}: {words(score)} بدلاً من {words(reference)}"
-
-
 def _occupied(day_rows, start, end, minutes):
     """Whether the selected classes leave no contiguous lunch break in the window."""
     cursor = start
@@ -106,7 +79,7 @@ def _reason(pref, agenda, table, request):
         examples = [f"{DAYS[d]} ({physical[0].name})" for d, rows in agenda.items()
                     if (physical := [s for _, s in rows if s.building])]
         return "تحتاج إلى الحضور في " + "، ".join(examples) + "."
-    if kind == "lighter_days":
+    if kind in {"lighter_days", "max_day_span"}:
         day, rows = max(agenda.items(), key=lambda item: item[1][-1][0].end - item[1][0][0].start)
         first, last = rows[0], rows[-1]
         return (f"أطول يوم هو {DAYS[day]}، من {clock(first[0].start)} ({first[1].name}) "
@@ -133,48 +106,35 @@ def _reason(pref, agenda, table, request):
     return ""
 
 
-def _assess(pref, score, ideal, reference, agenda, table, request):
-    """Score one preference and explain it, comparing with option 1 when given."""
+def _assess(pref, score, ideal, agenda, table, request):
+    """Explain any compromise against the best feasible score for this preference."""
     relative = pref.kind in {"fewest_campus_days", "lighter_days"}
     met = score == (ideal if relative else 0)
     entry = dict(kind=pref.kind, label=LABELS[pref.kind], penalty=score,
                  best_possible=ideal, met=met)
-    if reference is not None:
-        entry["option_1_penalty"] = reference
-        entry["compared_to_option_1"] = ("same" if score == reference
-                                         else "better" if score < reference else "worse")
     if met:
         reason = "تحقق التفضيل."
     else:
         reason = _reason(pref, agenda, table, request)
         if score == ideal:
             reason += " هذا أفضل ما تسمح به الشعب المتاحة مع جميع المواد المطلوبة."
-        elif reference is None:
-            # Option 1 is the lexicographic optimum, so a better score here would
-            # require a worse score for the first preference.
-            reason += " تحسين هذا التفضيل يتطلب التنازل عن التفضيل الأول."
         else:
-            reason += COMPARED[entry["compared_to_option_1"]]
+            reason += " تحسين هذا التفضيل يتطلب التنازل عن تفضيل أعلى أولوية."
     entry["explanation"] = reason.strip()
     return entry
 
 
-def option(table, request, sections, scores, best, credits, rank, reference=None):
-    """Attach a weekly itinerary, objective scores, and reasons for unmet preferences.
-
-    ``reference`` holds option 1's two scores; it is None for option 1 itself.
-    """
+def option(table, request, sections, scores, best, credits):
+    """Describe the student's single timetable and its preference tradeoffs."""
     agenda = {}
     for section in sections:
         for meeting in section.meetings:
             agenda.setdefault(meeting.day, []).append((meeting, section))
-    agenda = {d: sorted(agenda[d], key=lambda pair: pair[0]) for d in (7, 1, 2, 3, 4, 5, 6)
-              if d in agenda}
+    agenda = {d: sorted(agenda[d], key=lambda pair: pair[0]) for d in sorted(agenda)}
     campus = [d for d, rows in agenda.items() if any(s.building for _, s in rows)]
     assessments = [
-        _assess(pref, score, ideal, None if reference is None else reference[index],
-                agenda, table, request)
-        for index, (pref, score, ideal) in enumerate(zip(request.preferences, scores, best))
+        _assess(pref, score, ideal, agenda, table, request)
+        for pref, score, ideal in zip(request.preferences, scores, best)
     ]
     if not agenda:
         title = "لا توجد محاضرات بمواعيد في هذا الفصل"
@@ -183,16 +143,14 @@ def option(table, request, sections, scores, best, credits, rank, reference=None
         attendance = ("الحضور " + "، ".join(DAYS[d] for d in campus) if campus
                       else "دراسة عن بُعد")
         title = f"{attendance}، وأطول يوم يمتد {duration(span)}"
-    worse = reference is not None and scores[0] > reference[0]
-    if worse:
-        first = request.preferences[0].kind
-        title = (f"أقل توافقاً مع تفضيلك الأول ({difference(first, scores[0], reference[0])}): "
-                 + title)
     weekly = [dict(day=d, start=m.start, end=m.end, section_id=s.id, course_code=s.code)
               for d, rows in agenda.items() for m, s in rows]
-    return dict(rank=rank, title=title, worse_on_first_preference=worse,
-                explanation=f"يشمل هذا الخيار جميع المواد المطلوبة "
-                f"بمجموع {_credit_words(credits)}. {title}.", campus_days=campus,
+    inclusion = ("اختيرت مواد جدولك من قائمة المواد المؤهلة"
+                 if request.program_id or request.eligible_courses is not None
+                 else "يشمل جدولك جميع المواد المطلوبة")
+    return dict(rank=1, title=title,
+                explanation=f"{inclusion} بمجموع {_credit_words(credits)}. {title}.",
+                campus_days=campus,
                 sections=[asdict(s) for s in sections], week=weekly, preferences=assessments)
 
 
@@ -205,6 +163,14 @@ def _pair_reason(table, a, b):
         if x.day == y.day and src != dst and y.start - x.end < table.travel.get((src, dst), 0):
             return "travel"
     return "other"
+
+
+def all_sections_overlap(table, codes):
+    """Whether two courses have a time clash for every pair of offered sections."""
+    if len(codes) != 2 or not all(table.sections.get(c) for c in codes):
+        return False
+    return all(_pair_reason(table, a, b) == "overlap"
+               for a, b in product(table.sections[codes[0]], table.sections[codes[1]]))
 
 
 def conflict(table, codes):
