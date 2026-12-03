@@ -48,6 +48,15 @@ def validate_operations(data, rooms, patterns, teachers):
              and data['teachers_enabled'] and row['teacher_id'] in teachers and whole(row['weekly_minutes'], 1, 10080)
              and isinstance(row['section_id'], str) and row['section_id'] not in ids, 'Invalid supervision assignment.')
         ids.add(row['section_id'])
+    from .demand.room_free import PROJECT_TEAMS_PER_TEACHER
+    from .sections import activity_type
+    projects = {s['id'] for s in data['sections'] if activity_type(s) == 'graduation_project'}
+    teams = defaultdict(int)
+    for row in supervision:
+        teams[row['teacher_id']] += row['section_id'] in projects
+    for tid, count in sorted(teams.items()):
+        need(count <= PROJECT_TEAMS_PER_TEACHER,
+             f'{tid}: supervises {count} graduation project teams; the limit is {PROJECT_TEAMS_PER_TEACHER}.')
     unrestricted = data.get('approved_unrestricted_courses', [])
     need(isinstance(unrestricted,list) and all(isinstance(code,str) for code in unrestricted),
          'approved_unrestricted_courses must contain course codes.')

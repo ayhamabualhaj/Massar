@@ -3,6 +3,9 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+
+from masar.demand.supervision import assign_project_supervision
+from masar.scheduling.checker import check_saved_timetable
 from unittest.mock import patch
 
 from masar.cli import main
@@ -124,6 +127,43 @@ class DepartmentTests(unittest.TestCase):
         data['teachers'][0]['max_weekly_minutes']=300
         data['teacher_policies']['A']['max_daily_minutes']=60
         self.assertFalse(solve(data,plan_sections=False)['has_solution'])
+
+    def test_project_supervisors_are_added_after_solving_and_checked(self):
+        data = fixture((10, 10))
+        data.update(teachers_enabled=True, supervision=[], teachers=[
+            dict(id='A', base_weekly_minutes=300, max_extra_minutes=0),
+            dict(id='B', base_weekly_minutes=60, max_extra_minutes=60)])
+        for s in data['sections']:
+            s['teacher_ids'] = ['A']
+        for n in (1, 2):
+            data['sections'].append(dict(id=f'project_{n}', name_ar='Project', course_code='P',
+                section_number=n, status='no_meeting_days', room_free_activity=True,
+                activity_type='graduation_project', students=5, teacher_ids=['A', 'B']))
+        result = solve(data, plan_sections=False)
+        self.assertTrue(result['has_solution'])
+        assign_project_supervision(data, result)
+        self.assertTrue(result['has_solution'] and result['validation']['valid'])
+        self.assertEqual(len(result['supervision']), 2)
+        self.assertEqual(data['supervision'], [])
+        check_saved_timetable(data, result)
+        result['supervision'] = [dict(r, teacher_id='A') for r in result['supervision']]
+        with self.assertRaises(InputError):
+            check_saved_timetable(data, result)  # A would exceed the weekly limit.
+
+    def test_a_teacher_supervises_at_most_three_project_teams(self):
+        data = fixture((10,))
+        data.update(teachers_enabled=True, teachers=[dict(id='A')], supervision=[])
+        for s in data['sections']:
+            s['teacher_ids'] = ['A']
+        for n in range(1, 5):
+            data['sections'].append(dict(id=f'project_{n}', name_ar='Project', course_code='P',
+                section_number=n, status='no_meeting_days', room_free_activity=True,
+                activity_type='graduation_project', students=5))
+            data['supervision'].append(dict(section_id=f'project_{n}', teacher_id='A', weekly_minutes=60))
+        with self.assertRaisesRegex(InputError, 'A: supervises 4 graduation project teams; the limit is 3'):
+            prepare(data)
+        data['supervision'].pop()
+        prepare(data)
 
     def test_verified_fixed_input_publishes_officially(self):
         data = fixture((10,))

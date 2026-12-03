@@ -1,5 +1,7 @@
 """Registration decisions against the actual five degree plans."""
+import json
 import unittest
+from pathlib import Path
 
 from student_planner import load_timetable, parse_request, plan
 from student_planner.checker import verify
@@ -80,3 +82,29 @@ class DegreeEligibility(unittest.TestCase):
             plan(self.table, record("XYZ"))
         with self.assertRaises(ValueError):
             record(eligible_courses=["0612117"])
+
+
+class RetakePriority(unittest.TestCase):
+    """Failed or withdrawn courses are scheduled before the credit target and layout."""
+
+    def test_retake_set_ignores_later_passes_and_unconfirmed_attempts(self):
+        req = record(previously_enrolled=[
+            {"course_code": "A", "status": "failed"},
+            {"course_code": "A", "status": "passed"},
+            {"course_code": "B", "status": "withdrawn"},
+            {"course_code": "C", "status": "failed"},
+            {"course_code": "C", "status": "in_progress"},
+            {"course_code": "D", "status": "failed"}])
+        self.assertEqual(req.retake_courses, {"B", "D"})
+
+    def test_every_offered_retake_is_scheduled(self):
+        table = load_timetable(published_run())
+        # Before retakes came first, this profile left three offered failed courses out.
+        profile = Path(__file__).parents[1] / "students" / "07_CYBER_struggling.json"
+        req = parse_request(json.loads(profile.read_text()))
+        result = plan(table, req)
+        chosen = {s["code"] for s in result["options"][0]["sections"]}
+        offered = set(result["enrollment"]["offered_eligible_courses"])
+        self.assertTrue(req.retake_courses & offered)
+        self.assertLessEqual(req.retake_courses & offered, chosen)
+        self.assertEqual(result["enrollment"]["retake_courses"], sorted(req.retake_courses))

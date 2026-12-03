@@ -60,6 +60,8 @@ def _automatic(table, request, offered, academic=None):
                 problem.model.add_implication(
                     problem.enrolled[code], problem.enrolled[prerequisite])
     distance = problem.term_load(table, request)
+    # Failed or withdrawn courses come before the credit target and the weekly layout.
+    retakes = [problem.enrolled[c] for c in offered if c in request.retake_courses]
     solver, feasible = solve(problem.model)
     if not feasible:
         codes = problem.conflicting_requests(solver)
@@ -76,6 +78,10 @@ def _automatic(table, request, offered, academic=None):
             if all_sections_overlap(table, codes):
                 return dict(status="infeasible", options=[], conflict=conflict(table, codes))
         return _infeasible(codes, detail)
+    if retakes:
+        problem.model.maximize(sum(retakes))
+        solver, _ = solve(problem.model)
+        problem.model.add(sum(retakes) == round(solver.objective_value))
     problem.model.minimize(distance)
     solver, _ = solve(problem.model)
     problem.model.add(distance == solver.value(distance))
@@ -91,6 +97,7 @@ def plan(table, request):
             program_id=request.program_id, completed_hours=academic.completed_hours,
             previously_enrolled=list(request.previously_enrolled),
             passed_courses=sorted(request.passed_courses), requested_courses=list(request.courses),
+            retake_courses=sorted(request.retake_courses),
             eligible_courses=list(academic.eligible),
             offered_eligible_courses=list(academic.offered),
             concurrent_requirements={c: list(v) for c, v in academic.concurrent.items() if v},

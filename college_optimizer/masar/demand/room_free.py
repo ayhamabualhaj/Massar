@@ -10,19 +10,23 @@ def is_graduation_project(section):
     return activity_type(section) == 'graduation_project'
 
 
+# Department rule: a team has at most five students. Supervising one team counts as one
+# teaching hour, and a teacher supervises at most three teams (fifteen students).
 PROJECT_GROUP_SIZE = 5
-PROJECT_GROUP_LIMITS = (1, 7)
+PROJECT_GROUP_LIMITS = (1, PROJECT_GROUP_SIZE)
+PROJECT_SUPERVISION_MINUTES = 60
+PROJECT_TEAMS_PER_TEACHER = 3
 
 
 def project_group_sizes(students):
-    """Split project students into groups as close to five as possible, sizes within one."""
-    count = max(1, round(students / PROJECT_GROUP_SIZE))
+    """Split project students into the fewest teams of at most five, sizes within one."""
+    count = max(1, -(-students // PROJECT_GROUP_SIZE))
     base, extra = divmod(students, count)
     return [base + 1] * extra + [base] * (count - extra)
 
 
 def allocate_room_free_activity(section, students):
-    """Open graduation project groups of about five students each."""
+    """Open graduation project teams of at most five students each."""
     need(type(students) is int and students > 0, 'Room-free activity needs positive enrollment.')
     if not is_graduation_project(section):
         return [dict(copy.deepcopy(section), students=students)]
@@ -33,7 +37,7 @@ def allocate_room_free_activity(section, students):
         group.update(id=f"{section['course_code']}_room_free_{number}",
                      section_number=number, students=size)
         group.setdefault('assumptions', []).append(
-            'Graduation project group of about five students; group sizes differ by at most one.')
+            'Graduation project team of at most five students; team sizes differ by at most one.')
         result.append(group)
     return result
 

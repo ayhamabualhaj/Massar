@@ -17,6 +17,7 @@ except ImportError:  # Windows
     fcntl = None
 
 
+from masar.demand.supervision import with_result_supervision
 from .audit import write_audit_reports
 from .enrollment import write_enrollment_reports
 from .external_courses import write_external_reports
@@ -83,6 +84,8 @@ def write_outputs(scenario, result, run_dir):
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / 'input_snapshot.json').write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    # This run's graduation project supervisors live in the result, not the saved input.
+    data = with_result_supervision(data, result)
     result['data_quality'] = write_audit_reports(data, scenario.reference, result, information / 'model_audit')
     historical_audit = write_historical_audit(scenario.historical_reference, information / 'model_audit')
     result['historical_schedule_audit'] = historical_audit

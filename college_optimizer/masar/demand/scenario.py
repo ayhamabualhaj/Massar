@@ -15,6 +15,7 @@ from .external_courses import with_external_courses
 from .requests import with_course_requests
 from .room_free import with_room_free_activities
 from .student_groups import with_plan_groups
+from .supervision import check_project_supervisors
 from .teachers import with_teachers
 
 
@@ -167,4 +168,5 @@ def prepare_scenario(root: Path, input_path=None, requests_path=None, *,
             print(f"Teachers: {len(staff['teachers'])} active; "
                   f"{len(data['teacher_assignment']['courses_any_teacher'])} courses open to any teacher.")
     apply_controls(data, controls, fixed_sections)
+    check_project_supervisors(data)
     return Scenario(data, reference, historical, curriculum, source)

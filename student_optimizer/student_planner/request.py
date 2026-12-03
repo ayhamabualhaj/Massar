@@ -28,6 +28,7 @@ class Request:
     passed_courses: frozenset[str] = frozenset()
     unresolved_courses: frozenset[str] = frozenset()
     completed_hours: int | None = None
+    retake_courses: frozenset[str] = frozenset()
 
 
 SIMPLE = {"fewest_campus_days", "lighter_days", "short_gaps", "fewer_back_to_back",
@@ -64,7 +65,7 @@ def _transcript(row):
     attempts = row.get("previously_enrolled", [])
     if not isinstance(attempts, list):
         raise ValueError("أدخل سجل التسجيل السابق في قائمة.")
-    history, unresolved = {}, set()
+    history, unresolved, unpassed = {}, set(), set()
     for attempt in attempts:
         if isinstance(attempt, str):
             code, status = attempt, "unknown"
@@ -80,9 +81,12 @@ def _transcript(row):
             passed.add(code)
         elif status in ("in_progress", "unknown"):
             unresolved.add(code)
+        else:
+            unpassed.add(code)
     for code in sorted(passed - history.keys()):
         history[code] = None
-    return tuple(history), frozenset(passed), frozenset(unresolved - passed)
+    return (tuple(history), frozenset(passed), frozenset(unresolved - passed),
+            frozenset(unpassed - passed - unresolved))
 
 
 def _minutes(value):
@@ -173,12 +177,12 @@ def parse_request(row, settings=None, *, difficulty=None):
             raise ValueError("أرفق سجل الطالب، أو قائمة فارغة للطالب الجديد.")
         if earned is not None and not integer(earned, 0):
             raise ValueError("أدخل الساعات المنجزة كعدد صحيح غير سالب.")
-        history, passed, unresolved = _transcript(row)
+        history, passed, unresolved, retakes = _transcript(row)
     else:
         if "passed_courses" in row or "completed_hours" in row:
             raise ValueError("أدخل program_id لتطبيق خطة التخصص على سجل الطالب.")
         history = _codes(row.get("previously_enrolled", []))
-        passed = unresolved = frozenset()
+        passed = unresolved = retakes = frozenset()
     requested = _codes(row.get("requested_courses", []))
     if "courses" in row and (eligible is not None or requested):
         raise ValueError("استخدم requested_courses مع ملف الأهلية بدلاً من courses.")
@@ -202,7 +206,8 @@ def parse_request(row, settings=None, *, difficulty=None):
     if target is not None and not integer(target, low, high):
         raise ValueError("يجب أن يقع هدف الساعات ضمن حدود الفصل.")
     return Request(courses, demanding, _priorities(row.get("preferences", []), level),
-                   low, high, level, eligible, history, target, program, passed, unresolved, earned)
+                   low, high, level, eligible, history, target, program, passed, unresolved, earned,
+                   retakes)
 
 
 def check_credits(table, request):

@@ -206,7 +206,9 @@ def check_saved_timetable(data, result):
     from .planning import _check_enrollments
     from masar.weekdays import saved_pair
 
+    from masar.demand.supervision import with_result_supervision
     data, result = saved_pair(data, result)
+    data = with_result_supervision(data, result)
     original = prepare(data)
     effective = prepare(planned_data(data, result))
     if 'planned_sections' in result:

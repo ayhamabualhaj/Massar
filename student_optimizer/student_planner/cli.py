@@ -58,6 +58,13 @@ def _summary(result):
     choices = [f"{s['name']} (شعبة {s['number']})" if s["meetings"]
                else f"{s['name']} (بدون مواعيد محاضرات)" for s in item["sections"]]
     lines.append("  " + "، ".join(choices))
+    chosen = {s["code"] for s in item["sections"]}
+    for code in enrollment.get("retake_courses", []):
+        if code in chosen:
+            lines.append(f"  إعادة مادة سابقة: {code} ضمن الجدول")
+        else:
+            reason = enrollment["unavailable_reasons"].get(code, "لم تتسع لها الساعات أو المواعيد.")
+            lines.append(f"  إعادة مادة سابقة: {code} غير مدرجة — {reason}")
     for pref in item["preferences"]:
         if not pref["met"]:
             lines.append(f"  {pref['label']}: {pref['explanation']}")

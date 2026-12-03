@@ -620,7 +620,7 @@
       "status": "scheduled",
       "pattern_id": "ESTIMATED_SINGLE60_D1",
       "delivery": "in_person",
-      "room_requirement": "external_engineering_lab",
+      "room_requirement": "computers",
       "students": 16,
       "source_start": 510,
       "unmodeled_student_count": 0,
@@ -638,9 +638,7 @@
           "source_image": "sources/plan-04.jpeg"
         }
       ],
-      "teaching_location": "outside_it",
-      "external_department": "engineering",
-      "source_room": null,
+      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -651,7 +649,7 @@
       "status": "scheduled",
       "pattern_id": "ESTIMATED_SINGLE60_D1",
       "delivery": "in_person",
-      "room_requirement": "external_engineering_lab",
+      "room_requirement": "computers",
       "students": 16,
       "source_start": 510,
       "unmodeled_student_count": 0,
@@ -669,9 +667,7 @@
           "source_image": "sources/plan-04.jpeg"
         }
       ],
-      "teaching_location": "outside_it",
-      "external_department": "engineering",
-      "source_room": null,
+      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -3131,13 +3127,13 @@
       "name_ar": "مشروع تخرج - علم الحاسوب",
       "section_number": 1,
       "status": "no_meeting_days",
-      "students": 6,
+      "students": 5,
       "room_free_activity": true,
       "room_requirement": "none",
       "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
-        "Graduation project group of about five students; group sizes differ by at most one."
+        "Graduation project team of at most five students; team sizes differ by at most one."
       ],
       "enrollment_status": "estimated_from_intakes"
     },
@@ -3153,7 +3149,7 @@
       "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
-        "Graduation project group of about five students; group sizes differ by at most one."
+        "Graduation project team of at most five students; team sizes differ by at most one."
       ],
       "enrollment_status": "estimated_from_intakes"
     },
@@ -3169,7 +3165,7 @@
       "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
-        "Graduation project group of about five students; group sizes differ by at most one."
+        "Graduation project team of at most five students; team sizes differ by at most one."
       ],
       "enrollment_status": "estimated_from_intakes"
     },
@@ -3179,13 +3175,13 @@
       "name_ar": "مشروع تخرج - علم الحاسوب",
       "section_number": 4,
       "status": "no_meeting_days",
-      "students": 5,
+      "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
       "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
-        "Graduation project group of about five students; group sizes differ by at most one."
+        "Graduation project team of at most five students; team sizes differ by at most one."
       ],
       "enrollment_status": "estimated_from_intakes"
     },
@@ -3195,13 +3191,13 @@
       "name_ar": "مشروع تخرج - علم الحاسوب",
       "section_number": 5,
       "status": "no_meeting_days",
-      "students": 5,
+      "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
       "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
-        "Graduation project group of about five students; group sizes differ by at most one."
+        "Graduation project team of at most five students; team sizes differ by at most one."
       ],
       "enrollment_status": "estimated_from_intakes"
     },
@@ -3211,13 +3207,29 @@
       "name_ar": "مشروع تخرج - علم الحاسوب",
       "section_number": 6,
       "status": "no_meeting_days",
-      "students": 5,
+      "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
       "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
-        "Graduation project group of about five students; group sizes differ by at most one."
+        "Graduation project team of at most five students; team sizes differ by at most one."
+      ],
+      "enrollment_status": "estimated_from_intakes"
+    },
+    {
+      "id": "0612490_room_free_7",
+      "course_code": "0612490",
+      "name_ar": "مشروع تخرج - علم الحاسوب",
+      "section_number": 7,
+      "status": "no_meeting_days",
+      "students": 4,
+      "room_free_activity": true,
+      "room_requirement": "none",
+      "teaching_location": "it_college",
+      "assumptions": [
+        "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
+        "Graduation project team of at most five students; team sizes differ by at most one."
       ],
       "enrollment_status": "estimated_from_intakes"
     },
@@ -3400,13 +3412,13 @@
       "name_ar": "مشروع تخرج - علم البيانات والذكاء الاصطناعي",
       "section_number": 1,
       "status": "no_meeting_days",
-      "students": 6,
+      "students": 5,
       "room_free_activity": true,
       "room_requirement": "none",
       "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
-        "Graduation project group of about five students; group sizes differ by at most one."
+        "Graduation project team of at most five students; team sizes differ by at most one."
       ],
       "enrollment_status": "estimated_from_intakes"
     },
@@ -3416,13 +3428,13 @@
       "name_ar": "مشروع تخرج - علم البيانات والذكاء الاصطناعي",
       "section_number": 2,
       "status": "no_meeting_days",
-      "students": 6,
+      "students": 5,
       "room_free_activity": true,
       "room_requirement": "none",
       "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
-        "Graduation project group of about five students; group sizes differ by at most one."
+        "Graduation project team of at most five students; team sizes differ by at most one."
       ],
       "enrollment_status": "estimated_from_intakes"
     },
@@ -3432,13 +3444,13 @@
       "name_ar": "مشروع تخرج - علم البيانات والذكاء الاصطناعي",
       "section_number": 3,
       "status": "no_meeting_days",
-      "students": 5,
+      "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
       "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
-        "Graduation project group of about five students; group sizes differ by at most one."
+        "Graduation project team of at most five students; team sizes differ by at most one."
       ],
       "enrollment_status": "estimated_from_intakes"
     },
@@ -3448,13 +3460,29 @@
       "name_ar": "مشروع تخرج - علم البيانات والذكاء الاصطناعي",
       "section_number": 4,
       "status": "no_meeting_days",
-      "students": 5,
+      "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
       "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
-        "Graduation project group of about five students; group sizes differ by at most one."
+        "Graduation project team of at most five students; team sizes differ by at most one."
+      ],
+      "enrollment_status": "estimated_from_intakes"
+    },
+    {
+      "id": "0615490_room_free_5",
+      "course_code": "0615490",
+      "name_ar": "مشروع تخرج - علم البيانات والذكاء الاصطناعي",
+      "section_number": 5,
+      "status": "no_meeting_days",
+      "students": 4,
+      "room_free_activity": true,
+      "room_requirement": "none",
+      "teaching_location": "it_college",
+      "assumptions": [
+        "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
+        "Graduation project team of at most five students; team sizes differ by at most one."
       ],
       "enrollment_status": "estimated_from_intakes"
     },
@@ -3479,13 +3507,13 @@
       "name_ar": "مشروع تخرج - الأمن السيبراني والحوسبة السحابية",
       "section_number": 1,
       "status": "no_meeting_days",
-      "students": 6,
+      "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
       "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
-        "Graduation project group of about five students; group sizes differ by at most one."
+        "Graduation project team of at most five students; team sizes differ by at most one."
       ],
       "enrollment_status": "estimated_from_intakes"
     },
@@ -3495,13 +3523,13 @@
       "name_ar": "مشروع تخرج - الأمن السيبراني والحوسبة السحابية",
       "section_number": 2,
       "status": "no_meeting_days",
-      "students": 5,
+      "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
       "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
-        "Graduation project group of about five students; group sizes differ by at most one."
+        "Graduation project team of at most five students; team sizes differ by at most one."
       ],
       "enrollment_status": "estimated_from_intakes"
     },
@@ -3511,13 +3539,29 @@
       "name_ar": "مشروع تخرج - الأمن السيبراني والحوسبة السحابية",
       "section_number": 3,
       "status": "no_meeting_days",
-      "students": 5,
+      "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
       "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
-        "Graduation project group of about five students; group sizes differ by at most one."
+        "Graduation project team of at most five students; team sizes differ by at most one."
+      ],
+      "enrollment_status": "estimated_from_intakes"
+    },
+    {
+      "id": "0616490_room_free_4",
+      "course_code": "0616490",
+      "name_ar": "مشروع تخرج - الأمن السيبراني والحوسبة السحابية",
+      "section_number": 4,
+      "status": "no_meeting_days",
+      "students": 4,
+      "room_free_activity": true,
+      "room_requirement": "none",
+      "teaching_location": "it_college",
+      "assumptions": [
+        "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
+        "Graduation project team of at most five students; team sizes differ by at most one."
       ],
       "enrollment_status": "estimated_from_intakes"
     }
@@ -16671,14 +16715,6 @@
         "room_requirement": "external_engineering_classroom"
       },
       "0511234": {
-        "department": "engineering",
-        "room_requirement": "external_engineering_lab"
-      },
-      "0511336": {
-        "department": "engineering",
-        "room_requirement": "external_engineering_lab"
-      },
-      "0512443": {
         "department": "engineering",
         "room_requirement": "external_engineering_lab"
       }

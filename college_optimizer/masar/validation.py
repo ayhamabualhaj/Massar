@@ -127,8 +127,8 @@ def _active_sections(sections, patterns, compatibility):
             need("section_number" in section, f"{section_id}: missing section_number.")
         if section["status"] == "no_meeting_days":
             if activity_type(section) == 'graduation_project' and section.get('students') is not None:
-                need(whole(section['students'], 1, 7),
-                     f'{section_id}: graduation project section must have one to seven students.')
+                need(whole(section['students'], 1, 5),
+                     f'{section_id}: a graduation project team must have one to five students.')
             continue
 
         pattern_id = section.get("pattern_id")

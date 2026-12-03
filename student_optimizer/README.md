@@ -93,7 +93,9 @@ of each previous attempt. The planner reads that major's rules from
 - Use `CS`, `CIS`, `AI`, `CYBER` or `SE` for `program_id`. Preserve leading zeros in codes.
   A new student's `previously_enrolled` list is empty.
 - A `passed` course earns its credits once and satisfies prerequisites. A `failed` or
-  `withdrawn` attempt earns zero and can be retaken when eligible. For `in_progress` or
+  `withdrawn` attempt earns zero and can be retaken when eligible. Offered retakes come first:
+  the planner fits as many as possible before the credit target and the weekly preferences, and
+  the Run console says which ones were included or why not. For `in_progress` or
   `unknown` outcomes, the planner waits for confirmation before counting or reselecting
   the course. A confirmed pass takes precedence across multiple attempts.
 - If the source already provides a list of confirmed passes, it can use `passed_courses`

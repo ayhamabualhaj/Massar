@@ -6,6 +6,7 @@ from pathlib import Path
 from collections import Counter
 
 from masar.demand.room_free import with_room_free_activities, allocate_room_free_activity
+from masar.demand.supervision import _solve, check_project_supervisors
 from masar.validation import prepare,InputError
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -66,11 +67,12 @@ class RoomFreeActivityTests(unittest.TestCase):
         curriculum=json.loads((ROOT/'course_requirements/five_majors_degree_plans.json').read_text())
         with self.assertRaises(InputError):with_room_free_activities(self.data,curriculum,['0612117'])
 
-    def test_project_groups_are_about_five_and_differ_by_at_most_one(self):
+    def test_project_teams_are_at_most_five_and_differ_by_at_most_one(self):
         project={'id':'PROJECT_room_free','course_code':'PROJECT',
                  'name_ar':'مشروع تخرج','room_free_activity':True,'assumptions':[]}
-        for total, expected in ((10,[5,5]),(16,[6,5,5]),(19,[5,5,5,4]),(29,[5,5,5,5,5,4]),
-                                (37,[6,6,5,5,5,5,5]),(4,[4]),(7,[7]),(8,[4,4]),(13,[5,4,4])):
+        for total, expected in ((10,[5,5]),(16,[4,4,4,4]),(19,[5,5,5,4]),(29,[5,5,5,5,5,4]),
+                                (37,[5,5,5,5,5,4,4,4]),(4,[4]),(5,[5]),(6,[3,3]),(7,[4,3]),
+                                (8,[4,4]),(13,[5,4,4])):
             groups=allocate_room_free_activity(project,total)
             self.assertEqual([g['students'] for g in groups],expected)
             self.assertEqual([g['section_number'] for g in groups],list(range(1,len(groups)+1)))
@@ -80,9 +82,47 @@ class RoomFreeActivityTests(unittest.TestCase):
     def test_oversized_project_section_is_rejected(self):
         data=copy.deepcopy(self.data)
         project=next(s for s in data['sections'] if 'مشروع تخرج' in s['name_ar'])
-        project['students']=8
-        with self.assertRaisesRegex(InputError,'graduation project section'):
+        project['students']=6
+        with self.assertRaisesRegex(InputError,'graduation project team'):
             prepare(data)
+
+
+
+def team(sid, course, students, teachers):
+    return dict(id=sid, course_code=course, name_ar='مشروع تخرج', status='no_meeting_days',
+                room_free_activity=True, activity_type='graduation_project', students=students,
+                teacher_ids=teachers)
+
+
+class ProjectSupervisionTests(unittest.TestCase):
+    """One hour per team of at most five; at most three teams (fifteen students) per teacher."""
+
+    def test_teams_are_shared_evenly_at_one_hour_each(self):
+        teams = [team(f'P_{n}', 'P', 5, ['A', 'B', 'C']) for n in range(1, 7)]
+        rows = _solve(teams, Counter())
+        self.assertEqual({r['weekly_minutes'] for r in rows}, {60})
+        self.assertEqual(sorted(Counter(r['teacher_id'] for r in rows).values()), [2, 2, 2])
+
+    def test_supervision_fills_base_load_first_and_respects_weekly_room(self):
+        teams = [team(f'P_{n}', 'P', 5, ['A', 'B']) for n in range(1, 4)]
+        # A is two hours below base; B is at base. B has room for one extra hour only.
+        rows = _solve(teams, Counter(), room_minutes={'A': 600, 'B': 60}, base_minutes={'A': 120, 'B': 0})
+        self.assertEqual(Counter(r['teacher_id'] for r in rows), {'A': 2, 'B': 1})
+        self.assertIsNone(_solve(teams, Counter(), room_minutes={'A': 60, 'B': 60}))
+
+    def test_manual_rows_count_toward_the_three_team_limit(self):
+        teams = [team(f'P_{n}', 'P', 5, ['A', 'B']) for n in range(1, 3)]
+        self.assertEqual({r['teacher_id'] for r in _solve(teams, Counter(A=3))}, {'B'})
+
+    def test_more_than_fifteen_students_for_one_supervisor_is_reported(self):
+        sizes = [4, 4, 4, 4]  # Sixteen students form four teams.
+        data = dict(teachers_enabled=True, supervision=[], sections=[
+            team(f'CY_{n}', '0616490', size, ['T22']) for n, size in enumerate(sizes, 1)])
+        with self.assertRaisesRegex(InputError, '0616490: 16 students form 4 teams.*T22.*only 3'):
+            check_project_supervisors(data)
+        data['sections'].pop()
+        check_project_supervisors(data)
+        self.assertEqual(data['supervision'], [])  # The check never edits the input.
 
 
 if __name__=='__main__':unittest.main()

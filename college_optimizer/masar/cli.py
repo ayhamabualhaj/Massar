@@ -11,6 +11,7 @@ import time
 from masar.budget import run_budget, remaining
 from masar.validation import InputError, need
 from masar.reports.audit import official_issues
+from masar.demand.supervision import assign_project_supervision, with_result_supervision
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -143,6 +144,7 @@ def _run(root, args, out, state, run_dir):
     else:
         result = solve(data, optimize=not args.no_optimize, seconds=remaining(args.seconds),
                    plan_sections=not args.fixed_sections, hints=hint)
+        assign_project_supervision(data, result)
     result['day_numbering'] = data['day_numbering']
     result['run_metadata'] = dict(
         generated_at=datetime.now(timezone.utc).isoformat(), python_version=platform.python_version(),
@@ -158,7 +160,7 @@ def _run(root, args, out, state, run_dir):
         print(f"Opened sections: {plan['opened_sections']}; minimum proven: {plan['minimum_proven']}")
     if result['validation']:
         print(f"Validation: {result['validation']['hard_rule_violations']} hard constraint violations.")
-    result['release_issues'] = official_issues(data, result) if args.official and result['has_solution'] else []
+    result['release_issues'] = official_issues(with_result_supervision(data, result), result) if args.official and result['has_solution'] else []
     write_outputs(scenario, result, run_dir)
     print(f"Run saved in {run_dir}", flush=True)
     if not result.get('publishable'):

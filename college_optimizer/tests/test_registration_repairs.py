@@ -67,7 +67,7 @@ class RegistrationRepairTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             directory=Path(tmp)
             request=directory/'requests.json'
-            request.write_text(json.dumps([dict(id='R',students=2,course_codes=['0302106','0612490'])]))
+            request.write_text(json.dumps([dict(id='R',students=2,course_codes=['0511336','0612490'])]))
             proc=subprocess.run([sys.executable,'-B',str(ROOT/'main.py'),'--requests',str(request),
                 '--output',str(directory/'out'),'--seconds','3','--no-optimize'],capture_output=True,text=True)
             self.assertEqual(proc.returncode,0,proc.stdout+proc.stderr)
@@ -75,8 +75,9 @@ class RegistrationRepairTests(unittest.TestCase):
             self.assertTrue(output['has_solution'],output['diagnostics'])
             self.assertEqual(output['run_metadata']['demand_source'],'supplied_course_requests')
             snapshot=json.loads((directory/'extra information/out/input_snapshot.json').read_text())
-            self.assertEqual(next(s for s in snapshot['sections'] if s['course_code']=='0302106')['room_requirement'],
-                             'external_science_classroom')
+            # The network labs are taught in IT computer labs, not outside rooms.
+            lab = next(s for s in snapshot['sections'] if s['course_code']=='0511336')
+            self.assertEqual((lab['room_requirement'], lab['teaching_location']), ('computers', 'it_college'))
             self.assertEqual(output['timetable_export']['room_free_activity_rows'],1)
             self.assertEqual(snapshot['room_free_course_codes'],['0612490'])
             self.assertEqual(len(snapshot['estimated_meeting_patterns']),1)
