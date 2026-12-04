@@ -9,6 +9,8 @@ class Eligibility:
     offered: tuple[str, ...]
     concurrent: dict[str, tuple[str, ...]]
     blocked: dict[str, str]
+    # Eligible courses outside the college timetable: code -> "related" or "university".
+    outside: dict[str, str]
 
 
 def _available_together(candidates, concurrent, blocked):
@@ -40,33 +42,42 @@ def assess(table, request):
     hours = request.completed_hours
     if hours is None:
         hours = sum(program[c]["credit_hours"] for c in passed if c in program)
-    concurrent, blocked = {}, {}
+    concurrent, blocked, outside = {}, {}, {}
     for code, row in program.items():
-        if row["category"] not in table.scheduling_scope:
-            continue
+        kind = table.course_types.get(code, "college")
+        # College and related courses can be scheduled; university courses never are.
+        college = kind != "university" and row["category"] in table.scheduling_scope
+        # Reasons are reported for college courses only; outside courses are just listed.
+        reasons = blocked if college else {}
         if code in passed:
-            blocked[code] = "اجتاز الطالب المادة سابقاً."
+            reasons[code] = "اجتاز الطالب المادة سابقاً."
             continue
         if code in request.unresolved_courses:
-            blocked[code] = "يلزم تأكيد نتيجة التسجيل السابق."
+            reasons[code] = "يلزم تأكيد نتيجة التسجيل السابق."
             continue
         threshold = row["minimum_completed_hours"] or 0
         if hours < threshold:
-            blocked[code] = f"تتطلب {threshold} ساعة منجزة، والمنجز {hours}."
+            reasons[code] = f"تتطلب {threshold} ساعة منجزة، والمنجز {hours}."
             continue
         outstanding = [r for r in row["requirements"] if r["course_code"] not in passed]
         strict = [r["course_code"] for r in outstanding if not r["concurrent_allowed"]]
         if strict:
-            blocked[code] = "يجب اجتياز المتطلب السابق: " + "، ".join(strict)
+            reasons[code] = "يجب اجتياز المتطلب السابق: " + "، ".join(strict)
             continue
-        concurrent[code] = tuple(r["course_code"] for r in outstanding)
+        if college:
+            concurrent[code] = tuple(r["course_code"] for r in outstanding)
+        else:
+            outside[code] = kind
 
     eligible = _available_together(concurrent, concurrent, blocked)
     published = []
     for code in eligible:
         if table.sections.get(code) or code in table.activities:
             published.append(code)
+        elif table.course_types.get(code) == "related":
+            outside[code] = "related"  # Registered with its own department, no times here.
         else:
             blocked[code] = "لا توجد شعبة منشورة هذا الفصل."
     offered = _available_together(published, concurrent, blocked)
-    return Eligibility(hours, eligible, offered, {c: concurrent[c] for c in eligible}, blocked)
+    return Eligibility(hours, eligible, offered, {c: concurrent[c] for c in eligible}, blocked,
+                       outside)

@@ -124,6 +124,11 @@ def _assess(pref, score, ideal, agenda, table, request):
     return entry
 
 
+def _category(table, request, code):
+    """The course's requirement type in the student's plan, e.g. تخصص إجباري."""
+    return table.programs.get(request.program_id, {}).get(code, {}).get("category", "")
+
+
 def option(table, request, sections, scores, best, credits):
     """Describe the student's single timetable and its preference tradeoffs."""
     agenda = {}
@@ -151,7 +156,9 @@ def option(table, request, sections, scores, best, credits):
     return dict(rank=1, title=title,
                 explanation=f"{inclusion} بمجموع {_credit_words(credits)}. {title}.",
                 campus_days=campus,
-                sections=[asdict(s) for s in sections], week=weekly, preferences=assessments)
+                sections=[dict(asdict(s), credits=table.credits[s.code],
+                               category=_category(table, request, s.code)) for s in sections],
+                week=weekly, preferences=assessments)
 
 
 def _pair_reason(table, a, b):

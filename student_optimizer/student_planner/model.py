@@ -72,11 +72,22 @@ class Selection:
         for take in training:
             self.model.add(count == 1).only_enforce_if(take)
         self.model.add(total >= request.min_credits).only_enforce_if([v.Not() for v in training])
+        measured = total
+        if request.college_limits:
+            # First year: college (IT) courses alone have their own range and target.
+            types = table.course_types
+            measured = sum(table.credits[c] * take for c, take in self.enrolled.items()
+                           if types.get(c, "college") == "college")
+            low, high = request.college_limits
+            self.model.add(measured <= high)
+            self.model.add(measured >= low).only_enforce_if([v.Not() for v in training])
+            if not request.college_target:
+                measured = total
         target = request.target_credits
         if target is None:
             target = (request.min_credits + request.max_credits) // 2
         distance = self.model.new_int_var(0, request.max_credits, "credit_distance")
-        self.model.add_abs_equality(distance, total - target)
+        self.model.add_abs_equality(distance, measured - target)
         return distance
 
     def conflicting_requests(self, solver):

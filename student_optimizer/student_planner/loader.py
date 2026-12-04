@@ -9,6 +9,10 @@ from pathlib import Path
 
 DEFAULT_COLLEGE = Path(__file__).resolve().parents[2] / "college_optimizer"
 UNTIMED_KINDS = {"graduation_project", "field_training"}
+# Three course types: taught by the college, taught by another faculty for the
+# program (calculus, physics, English for IT), or a university requirement/elective.
+COURSE_TYPES = {"college": "مادة كلية", "related": "مادة مساندة من خارج الكلية",
+                "university": "متطلب جامعة"}
 
 
 @dataclass(frozen=True, order=True)
@@ -45,6 +49,8 @@ class Timetable:
     activities: dict[str, Section] = field(default_factory=dict)
     programs: dict[str, dict] = field(default_factory=dict)
     scheduling_scope: tuple[str, ...] = ()
+    # Course code -> key of COURSE_TYPES. Codes missing here are college courses.
+    course_types: dict[str, str] = field(default_factory=dict)
 
 
 def integer(value, low, high=None):
@@ -124,6 +130,20 @@ def _catalog(college):
     return names, credits, programs, tuple(catalog.get("scheduling_scope", ()))
 
 
+def classify(programs, scope, external):
+    """Type each plan course: university category, outside department, or college."""
+    types = {}
+    for program in programs.values():
+        for code, row in program.items():
+            if row["category"] not in scope:
+                types[code] = "university"
+            elif code in external:
+                types[code] = "related"
+            else:
+                types[code] = "college"
+    return types
+
+
 def _section(row, assignment, rooms, teachers, kinds, rules, day_numbering):
     code = row["course_code"]
     delivery = row["delivery"]
@@ -183,8 +203,10 @@ def load_timetable(run, college=DEFAULT_COLLEGE):
                            operations.get("course_rules", {}), day_numbering)
         groups[section.code].append(section)
     activities = _activities(result, kinds, names, groups)
+    external_path = settings / "external.json"
+    external = read_json(external_path).get("courses", {}) if external_path.exists() else {}
     return Timetable({c: tuple(v) for c, v in groups.items()}, credits, names, travel,
-                     activities, programs, scope)
+                     activities, programs, scope, classify(programs, scope, external))
 
 
 def _activities(result, kinds, names, timed):

@@ -31,16 +31,32 @@ class DegreeEligibility(unittest.TestCase):
             {"course_code": "0612112", "status": "failed"},
             {"course_code": "0612112", "status": "passed"},
             {"course_code": "0202099", "status": "passed"},
-            {"course_code": "0303106", "status": "withdrawn"},
+            {"course_code": "0303106", "status": "failed"},
             "0612102"])
         info = assess(self.table, req)
         self.assertEqual(info.completed_hours, 3)
         self.assertNotIn("0612112", info.eligible)
         self.assertIn("0612117", info.eligible)
-        self.assertIn("0202100", info.eligible)  # Zero-credit university prerequisite passed.
+        # Zero-credit university prerequisite passed; English for IT is taught outside IT.
+        self.assertEqual(info.outside.get("0202100"), "related")
         self.assertNotIn("0612102", info.eligible)
         self.assertNotIn("0302131", info.eligible)
-        self.assertIn("0303106", info.eligible)
+        self.assertNotIn("0302131", info.outside)
+        self.assertEqual(info.outside.get("0303106"), "related")  # Failed: retake.
+
+    def test_three_course_types(self):
+        types = self.table.course_types
+        for code in ("0612117", "0613101", "0511336", "0512443"):
+            self.assertEqual(types[code], "college", code)
+        for code in ("0302106", "0303106", "0202100", "0511231"):
+            self.assertEqual(types[code], "related", code)
+        for code in ("0201101", "0250100", "0100106"):
+            self.assertEqual(types[code], "university", code)
+        info = assess(self.table, record())
+        # The publication has no related sections, so related courses register outside.
+        self.assertFalse(set(info.outside) & set(info.offered))
+        self.assertEqual(info.outside["0302106"], "related")
+        self.assertEqual(info.outside["0250100"], "university")
 
     def test_credit_threshold_uses_earned_hours_before_term(self):
         for hours in (89, 90):
@@ -76,6 +92,15 @@ class DegreeEligibility(unittest.TestCase):
     def test_new_student_and_invalid_profile(self):
         result = plan(self.table, parse_request({"program_id": "CS", "previously_enrolled": []}))
         self.assertEqual(result["status"], "ok")
+        rule = result["credit_rule"]
+        self.assertEqual(rule["rule"], "first_year")
+        self.assertEqual(rule["term"], dict(min=9, max=12, target=12))
+        self.assertLessEqual(result["total_credits"], 9)
+        self.assertEqual(rule["university_hours"], 12 - result["total_credits"])
+        related = {c["code"] for c in result["enrollment"]["outside_eligible_courses"]}
+        self.assertIn("0302106", related)
+        self.assertNotIn("0250100", related)  # University courses are counted, not named.
+        self.assertGreater(result["enrollment"]["university_hours_available"], 0)
         self.assertNotIn("0612117", result["enrollment"]["eligible_courses"])
         self.assertNotIn("0202098", result["enrollment"]["eligible_courses"])
         with self.assertRaisesRegex(ValueError, "XYZ"):
@@ -85,13 +110,13 @@ class DegreeEligibility(unittest.TestCase):
 
 
 class RetakePriority(unittest.TestCase):
-    """Failed or withdrawn courses are scheduled before the credit target and layout."""
+    """Failed courses are scheduled before the credit target and layout."""
 
     def test_retake_set_ignores_later_passes_and_unconfirmed_attempts(self):
         req = record(previously_enrolled=[
             {"course_code": "A", "status": "failed"},
             {"course_code": "A", "status": "passed"},
-            {"course_code": "B", "status": "withdrawn"},
+            {"course_code": "B", "status": "failed"},
             {"course_code": "C", "status": "failed"},
             {"course_code": "C", "status": "in_progress"},
             {"course_code": "D", "status": "failed"}])

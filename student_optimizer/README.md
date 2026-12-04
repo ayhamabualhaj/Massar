@@ -7,8 +7,8 @@ It runs locally using the repository's Python 3.11+ environment and OR-Tools.
 
 ## Run
 
-Run the college optimizer first (`college_optimizer/main.py`) so a timetable is published.
-Then, from this folder:
+Run the college optimizer first (`college_optimizer/main.py`) so
+`college_optimizer/masar_v2_output/timetable.csv` is published. Then, from this folder:
 
 ```bash
 ../.venv/bin/python main.py
@@ -30,9 +30,35 @@ Open [settings.json](settings.json) if you want to customize the schedule.
 
 - Leave `requested_courses` empty for automatic selection. To require a particular eligible
   course, add its code here. The planner keeps it and fills the rest of the load automatically.
-- The default credit range is 12–18. With `target_credits: null`, the planner aims for the
-  midpoint (15 credits by default, rounded down for an odd sum). You can enter a target
-  inside the range. It selects the closest feasible credit total before optimizing the week.
+- Courses come in three types. **College** courses are taught by IT, including the two network
+  labs. **Related** courses are taught by another faculty for the major: calculus, statistics,
+  linear algebra, physics, English for IT and the engineering logic-design courses
+  (`college_optimizer/settings/external.json`). **University** courses are the university
+  requirements and electives. College and related courses have sections in the
+  [university timetable](#university-timetable), and the planner fits them into the week.
+  University courses are free choices: the planner only says how many of their hours to add,
+  without a time or a course name.
+- With `credit_limits: null` (the default), the planner sets the load from the student's
+  progress. The term limits count every course. The scheduled part is college plus related
+  courses; university hours make up the rest.
+
+  | Situation | Whole term (min–max, target) | Scheduled part |
+  |---|---|---|
+  | First year (under 24 completed hours) | 9–12, 12 | college courses 3–9, target 6; related courses such as calculus only when requested |
+  | Regular term | 9–18, 15 | same as the term |
+  | Final term (`remaining_hours` ≤ 21), `medium` or `hard` | min(9, remaining)–remaining, all remaining | same as the term |
+  | Final term, `easy` | 9–12, 12 (fewer if fewer remain) | same as the term |
+
+  The minimum of 9 does not apply when fewer than 9 hours remain. After scheduling, the
+  planner says how many university hours bring the term to its target, rounded to whole
+  3-hour courses (6 for a typical first year). If the student already knows that number, set
+  `outside_hours`, for example `3` for one university course, and the scheduled part becomes
+  the rest of the term. To take calculus in the first year, add `"0302106"` to
+  `requested_courses`; the college hours stay at their target and the university hours shrink.
+  Set `credit_limits` to `{"min": …, "max": …}` to bound the scheduled hours directly instead.
+  You can enter a `target_credits` inside the scheduled range (the college range in the first
+  year). The planner selects the closest feasible credit total before optimizing the week, and
+  the Run console shows the ranges and the rule.
 - Optionally list eligible courses under `demanding` and choose a `difficulty` level.
 
 The level describes how the chosen courses fit into the week.
@@ -53,7 +79,9 @@ Remove `start` if mornings are unrestricted. The planner satisfies the enabled p
 in order as far as the published sections allow, then applies the selected pace to break ties.
 All these choices are soft. Course inclusion, clashes, travel and credit checks still apply.
 
-`main.py` finds the active publication automatically, preferring an official release. It saves the Arabic timetable in `student_optimizer/output/schedules.csv` and prints
+By default, `main.py` rebuilds the [university timetable](#university-timetable) and plans from
+it. It saves the chosen student's Arabic timetable in
+`student_optimizer/output/student schedule/schedule.csv` and prints
 the full path. Both the command line and the PyCharm run configuration use this location.
 
 | Option | Purpose |
@@ -62,13 +90,27 @@ the full path. Both the command line and the PyCharm run configuration use this 
 | `--request FILE` | A student profile stored somewhere else |
 | `--settings FILE` | Use a different settings file for this run |
 | `--difficulty LEVEL` | Override the level for this run, e.g. `--difficulty easy` |
-| `--run PATH` | A specific publication directory, archived `runs/<id>/` directory or `result.json` |
+| `--run PATH` | Plan from a college publication (directory, archived `runs/<id>/` or `result.json`) instead; it has college courses only |
 | `--college PATH` | Degree plans and settings matching that run (default: `../college_optimizer`) |
 | `--output FILE` | Export to another CSV, or use a `.json` filename for full option details |
 
-The publication is found in `$MASAR_STUDENT_RUN` if set; otherwise in Masar's private store,
-`$MASAR_STATE_DIR` or `~/.local/state/masar/<checkout key>/`. `python -m student_planner`
-is equivalent to `main.py`.
+`python -m student_planner` is equivalent to `main.py`.
+
+## University timetable
+
+[university_timetable/university_timetable.csv](university_timetable/university_timetable.csv)
+is the IT students' timetable for the whole university. Each Run rebuilds it from:
+
+1. **College courses**: every row of `college_optimizer/masar_v2_output/timetable.csv`.
+2. **Related courses**: [university_timetable/outside_sections.csv](university_timetable/outside_sections.csv),
+   with the same columns. Its times are estimates, marked in the notes column. Replace them
+   with the sections the science, languages and engineering faculties publish; add or remove
+   rows for more or fewer sections. `مكان التدريس` names the building used for travel times.
+3. **University courses**: one row each for `متطلب جامعة إجباري` and `متطلب جامعة اختياري`,
+   with no code, time or course name. Students choose these at registration.
+
+A related course with no section in `outside_sections.csv` is listed in the Run console as
+registered with its own department.
 
 ## Request format
 
@@ -92,12 +134,14 @@ of each previous attempt. The planner reads that major's rules from
 
 - Use `CS`, `CIS`, `AI`, `CYBER` or `SE` for `program_id`. Preserve leading zeros in codes.
   A new student's `previously_enrolled` list is empty.
-- A `passed` course earns its credits once and satisfies prerequisites. A `failed` or
-  `withdrawn` attempt earns zero and can be retaken when eligible. Offered retakes come first:
+- A `passed` course earns its credits once and satisfies prerequisites. A `failed` attempt,
+  including a course the student withdrew from, earns zero and can be retaken when eligible. Offered retakes come first:
   the planner fits as many as possible before the credit target and the weekly preferences, and
   the Run console says which ones were included or why not. For `in_progress` or
   `unknown` outcomes, the planner waits for confirmation before counting or reselecting
   the course. A confirmed pass takes precedence across multiple attempts.
+- Add `remaining_hours` (hours left to graduate, from the registrar) when the student may be
+  in their final term. With 21 or fewer remaining, the final-term rule above applies.
 - If the source already provides a list of confirmed passes, it can use `passed_courses`
   as a shorthand. For minimum-hour rules the default total is the sum of passed courses
   in this degree plan, including university courses. Supply the registrar's `completed_hours`
@@ -146,20 +190,40 @@ The current college travel table is empty.
 
 ## Results
 
-Open `output/schedules.csv` in Excel or LibreOffice to see the selected schedule.
-Beside it, `output/eligible_courses.csv` lists every academically eligible course offered
-this term, with its name, code, credits, required concurrent courses and whether it appears
-in the proposed schedule. The default run refreshes both files. If no full schedule fits,
+The default output folder holds one student only, the one chosen for the run:
+
+```
+output/
+├── student schedule/
+│   └── schedule.csv        the weekly schedule
+└── eligible_courses.csv    the student's eligible courses
+```
+
+Each run replaces both files, so switching students never leaves another student's files
+behind. Open `output/student schedule/schedule.csv` in Excel or LibreOffice to see the selected
+schedule. `output/eligible_courses.csv` lists every academically eligible course offered
+this term, with its name, code, credits, course type, required concurrent courses and whether it appears
+in the proposed schedule. Related courses without sections and one nameless row for the remaining
+university hours follow. In `schedule.csv`, the suggested university hours appear as one
+row with no time or course name. The default run refreshes both files. If no full schedule fits,
 the eligibility table still lists the individual offerings. A custom `--output` path exports
 only the requested schedule file.
 
-Each meeting has its own row, with the day, start and end times, course code and
-name, section, delivery type, room and teacher. Untimed activities appear after the meetings.
+The schedule uses the university's layout: رقم المادة، المادة، الشعبة، المدرس، من، الى،
+الايام، القاعة، نوع المتطلب. Each section is one row, with all its days at the same time in
+one cell (for example `إثنين،أربعاء`); a section that meets at different times gets one row
+per time. `نوع المتطلب` is the course's type in the student's plan, such as `تخصص إجباري`.
+Untimed activities come after the timed rows with `-` for times, followed by one row per
+3-hour university course (no time or course name) and a closing row with the term's total hours.
 When importing the CSV, set **رقم المادة** to text to preserve leading zeros in course codes.
 An invalid or infeasible request produces a table with the reason.
 
 Each run atomically replaces its output file. Use `--output output/options.json` for the
-full JSON result, including preference explanations and scores. For a registration profile, its `enrollment`
+full JSON result, including preference explanations and scores. A `credit_rule` object records the load rule,
+the whole-term, scheduled and first-year college ranges and the suggested `university_hours`.
+`enrollment.course_types` gives each offered course's type, `outside_eligible_courses` lists
+related courses without sections, and `university_hours_available` counts the university hours
+the student can still take. For a registration profile, its `enrollment`
 object lists academic eligibility, eligible courses offered this term, concurrent requirements,
 earned hours and the reasons other IT courses are unavailable. The Run console also lists
 offered eligible courses and any courses that must accompany them. The scheduled courses are in `options[0].sections`. Output files have owner-only

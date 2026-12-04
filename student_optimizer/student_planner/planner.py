@@ -4,7 +4,8 @@ from .eligibility import assess
 from .explanations import all_sections_overlap, conflict, option
 from .model import Selection, smallest_conflict, solve
 from .preferences import Week
-from .request import check_credits
+from .loader import COURSE_TYPES
+from .request import LOAD_RULES, check_credits, outside_suggestion, resolve_load
 
 
 def _schedule(table, request, problem):
@@ -42,6 +43,9 @@ def _automatic(table, request, offered, academic=None):
         detail = f"المادة المطلوبة {code} ليس لها شعبة منشورة هذا الفصل."
         if academic:
             reason = academic.blocked.get(code, "المادة خارج نطاق خطة التخصص.")
+            if code in academic.outside:
+                reason = (f"{COURSE_TYPES[academic.outside[code]]}، تُسجَّل خارج جدول الكلية؛ "
+                          "احذفها من requested_courses وأضف ساعاتها إلى outside_hours.")
             detail = f"{code}: {reason}"
         return _infeasible([code], detail)
     if not offered:
@@ -60,7 +64,7 @@ def _automatic(table, request, offered, academic=None):
                 problem.model.add_implication(
                     problem.enrolled[code], problem.enrolled[prerequisite])
     distance = problem.term_load(table, request)
-    # Failed or withdrawn courses come before the credit target and the weekly layout.
+    # Failed courses (including withdrawals) come before the credit target and the weekly layout.
     retakes = [problem.enrolled[c] for c in offered if c in request.retake_courses]
     solver, feasible = solve(problem.model)
     if not feasible:
@@ -88,10 +92,44 @@ def _automatic(table, request, offered, academic=None):
     return _schedule(table, request, problem)
 
 
+def _credit_rule(result, request):
+    """Record the load rule, the scheduled share and the university hours to add."""
+    if not request.load_rule:
+        return
+    low, high, target = request.term_limits
+    rule = dict(rule=request.load_rule, explanation=LOAD_RULES[request.load_rule],
+                term=dict(min=low, max=high, target=target),
+                scheduled=dict(min=request.min_credits, max=request.max_credits,
+                               target=request.target_credits),
+                remaining_hours=request.remaining_hours)
+    if request.college_limits:
+        rule["college"] = dict(min=request.college_limits[0], max=request.college_limits[1])
+        if request.college_target:
+            rule["college"]["target"] = request.target_credits
+    if result["status"] == "ok":
+        hours = outside_suggestion(request, result["total_credits"])
+        if request.outside_hours is None:
+            # Never suggest more university hours than the student can still take.
+            hours = min(hours, result.get("enrollment", {}).get("university_hours_available", 0))
+        rule["university_hours"] = hours
+    result["credit_rule"] = rule
+
+
+def _outside(table, academic):
+    """Related courses without sections here (by name) and open university hours (no names)."""
+    related = [dict(code=c, name=table.names[c], credits=table.credits[c], type=kind,
+                    type_name=COURSE_TYPES[kind])
+               for c, kind in sorted(academic.outside.items()) if kind == "related"]
+    university = sum(table.credits[c] for c, kind in academic.outside.items()
+                     if kind == "university")
+    return related, university
+
+
 def plan(table, request):
     """Build one timetable from a registration profile or an older fixed course list."""
     if request.program_id is not None:
         academic = assess(table, request)
+        request = resolve_load(request, academic.completed_hours)
         result = _automatic(table, request, academic.offered, academic)
         result["enrollment"] = dict(
             program_id=request.program_id, completed_hours=academic.completed_hours,
@@ -101,8 +139,15 @@ def plan(table, request):
             eligible_courses=list(academic.eligible),
             offered_eligible_courses=list(academic.offered),
             concurrent_requirements={c: list(v) for c, v in academic.concurrent.items() if v},
-            unavailable_reasons=academic.blocked)
+            unavailable_reasons=academic.blocked,
+            course_types={c: table.course_types.get(c, "college")
+                          for c in (*academic.offered, *sorted(request.retake_courses))})
+        related, university = _outside(table, academic)
+        result["enrollment"].update(outside_eligible_courses=related,
+                                    university_hours_available=university)
+        _credit_rule(result, request)
         return result
+    request = resolve_load(request)
     if request.eligible_courses is None:
         check_credits(table, request)
         problem = Selection(table, request.courses)
@@ -115,6 +160,7 @@ def plan(table, request):
     offered = tuple(c for c in request.eligible_courses if table.sections.get(c)
                     or c in table.activities)
     result = _automatic(table, request, offered)
+    _credit_rule(result, request)
     result["enrollment"] = dict(eligible_courses=list(request.eligible_courses),
                                 previously_enrolled=list(request.previously_enrolled),
                                 offered_eligible_courses=list(offered),

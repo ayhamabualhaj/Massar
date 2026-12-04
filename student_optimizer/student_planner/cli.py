@@ -2,18 +2,24 @@
 import argparse
 import json
 import os
+import shutil
 import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
 from . import load_timetable, parse_request, plan
-from .loader import DEFAULT_COLLEGE, default_run, read_json
+from .loader import DEFAULT_COLLEGE, read_json
+from .university import load_university_timetable, write_university_timetable
 from .request import LEVEL_NAMES
 from .table import write_eligible_courses, write_table
 
 STUDENT_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_SETTINGS = STUDENT_DIR / "settings.json"
+# The default output holds one student: the one chosen for this run.
+SCHEDULE_DIR = "student schedule"
+# Files earlier versions wrote into output/, removed so they are not mistaken for this run.
+LEGACY_OUTPUTS = ("schedules.csv", "students")
 STUDENTS = STUDENT_DIR / "students"
 
 
@@ -51,6 +57,15 @@ def _summary(result):
         offerings = [code + (" (مع " + "، ".join(concurrent[code]) + ")" if code in concurrent
                              else "") for code in enrollment["offered_eligible_courses"]]
         lines.append("المواد المؤهلة المطروحة: " + ("، ".join(offerings) or "لا توجد"))
+    if rule := result.get("credit_rule"):
+        term, timed = rule["term"], rule["scheduled"]
+        text = (f"ساعات الفصل {term['min']}–{term['max']} (الهدف {term['target']})، "
+                f"منها في الجدول {timed['min']}–{timed['max']}")
+        if college := rule.get("college"):
+            text += f"، ومواد الكلية وحدها {college['min']}–{college['max']}"
+            if "target" in college:
+                text += f" (الهدف {college['target']})"
+        lines.append(text + ". " + rule["explanation"])
     if result["status"] == "infeasible":
         return "\n".join([*lines, result["conflict"]["explanation"]])
     item, = result["options"]
@@ -59,22 +74,50 @@ def _summary(result):
                else f"{s['name']} (بدون مواعيد محاضرات)" for s in item["sections"]]
     lines.append("  " + "، ".join(choices))
     chosen = {s["code"] for s in item["sections"]}
+    outside = enrollment.get("outside_eligible_courses", [])
+    types = enrollment.get("course_types", {})
     for code in enrollment.get("retake_courses", []):
         if code in chosen:
             lines.append(f"  إعادة مادة سابقة: {code} ضمن الجدول")
+        elif types.get(code) == "university":
+            lines.append(f"  إعادة مادة سابقة: {code} متطلب جامعة — ضمن ساعات متطلبات الجامعة")
+        elif any(c["code"] == code for c in outside):
+            lines.append(f"  إعادة مادة سابقة: {code} تُسجَّل من قسمها خارج الكلية")
         else:
             reason = enrollment["unavailable_reasons"].get(code, "لم تتسع لها الساعات أو المواعيد.")
             lines.append(f"  إعادة مادة سابقة: {code} غير مدرجة — {reason}")
+    related = [s["name"] for s in item["sections"] if types.get(s["code"]) == "related"]
+    if related:
+        lines.append("  مواد مساندة من خارج الكلية ضمن الجدول: " + "، ".join(related))
+    if rule and rule.get("university_hours"):
+        lines.append(f"  أضف {rule['university_hours']} ساعات من متطلبات الجامعة "
+                     "(تُختار عند التسجيل، بدون موعد هنا).")
+    if outside:
+        lines.append("  مواد مساندة مؤهلة تُسجَّل من قسمها: "
+                     + "، ".join(f"{c['name']} ({c['code']})" for c in outside))
     for pref in item["preferences"]:
         if not pref["met"]:
             lines.append(f"  {pref['label']}: {pref['explanation']}")
     return "\n".join(lines)
 
 
+def _remove_other_students(output_dir, keep):
+    """Leave only this run's student in the default output folder."""
+    for name in LEGACY_OUTPUTS:
+        stale = output_dir / name
+        if stale.is_dir() and not stale.is_symlink():
+            shutil.rmtree(stale)
+        elif stale.exists() or stale.is_symlink():
+            stale.unlink()
+    for stale in keep.parent.iterdir():
+        if stale != keep and stale.is_file() and not stale.name.startswith("."):
+            stale.unlink()
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="خطّط أسبوعك من جدول الكلية المنشور.")
     parser.add_argument("--run", type=Path,
-                        help="مسار الجدول المنشور (افتراضياً: آخر جدول نشرته الكلية)")
+                        help="جدول الكلية المنشور فقط (result.json) بدلاً من الجدول الجامعي")
     parser.add_argument("--student",
                         help="اسم الطالب من مجلد students (افتراضياً: student في settings.json)")
     parser.add_argument("--request", type=Path, help="ملف طلب طالب من أي مسار آخر")
@@ -83,9 +126,10 @@ def main(argv=None):
     parser.add_argument("--difficulty", choices=LEVEL_NAMES,
                         help="مستوى الجدول لهذه المرة: سهل، متوسط أو مكثف")
     parser.add_argument("--college", type=Path, default=DEFAULT_COLLEGE, help="مجلد بيانات الكلية")
-    default_output = STUDENT_DIR / "output" / "schedules.csv"
+    output_dir = STUDENT_DIR / "output"
+    default_output = output_dir / SCHEDULE_DIR / "schedule.csv"
     parser.add_argument("--output", type=Path, default=default_output,
-                        help="مسار ملف CSV أو JSON (افتراضياً: output/schedules.csv)")
+                        help=f"مسار ملف CSV أو JSON (افتراضياً: output/{SCHEDULE_DIR}/schedule.csv)")
     args = parser.parse_args(argv)
     try:
         settings = read_json(args.settings)
@@ -108,7 +152,7 @@ def main(argv=None):
     print(f"الطالب: {args.request.stem}", file=sys.stderr)
     output = args.output.resolve()
     destinations = [output]
-    eligibility_path = default_output.with_name("eligible_courses.csv")
+    eligibility_path = output_dir / "eligible_courses.csv"
     if output == default_output.resolve():
         destinations.append(eligibility_path.resolve())
     inputs = {p.resolve() for p in (args.request, args.run, args.settings) if p is not None}
@@ -120,12 +164,16 @@ def main(argv=None):
         return 2
     table = None
     try:
-        if args.run is None:
-            args.run = default_run(args.college)
-            print(f"الجدول المنشور: {args.run}", file=sys.stderr)
         request = parse_request(read_json(args.request), settings,
                                 difficulty=args.difficulty)
-        table = load_timetable(args.run, args.college)
+        if args.run is None:
+            # Default: the university timetable (college + outside-college courses).
+            source = args.college / "masar_v2_output" / "timetable.csv"
+            university = write_university_timetable(college_timetable=source)
+            print(f"الجدول الجامعي: {university}", file=sys.stderr)
+            table = load_university_timetable(university, args.college)
+        else:
+            table = load_timetable(args.run, args.college)
         result = plan(table, request)
     except (OSError, KeyError, TypeError, AttributeError, json.JSONDecodeError, UnicodeError):
         result = dict(status="invalid", options=[], message="تعذّرت قراءة بيانات الطلب أو الكلية.")
@@ -142,6 +190,7 @@ def main(argv=None):
             with _output_file(eligibility_path) as stream:
                 write_eligible_courses(stream, result, table)
             print(f"ملف المواد المؤهلة: {eligibility_path}", file=sys.stderr)
+            _remove_other_students(output_dir, output)
     except OSError:
         print("تعذّر حفظ ملف الخيارات.", file=sys.stderr)
         return 2

@@ -1,5 +1,5 @@
 """Parse a student's anonymous, ordered preferences and required course codes."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .loader import integer
 
@@ -29,6 +29,17 @@ class Request:
     unresolved_courses: frozenset[str] = frozenset()
     completed_hours: int | None = None
     retake_courses: frozenset[str] = frozenset()
+    remaining_hours: int | None = None
+    # True when the term load follows the year rules instead of fixed credit_limits.
+    automatic_load: bool = False
+    load_rule: str | None = None
+    # Hours from related/university courses the student already plans this term.
+    outside_hours: int | None = None
+    # (min, max, target) for the whole term when a load rule applies.
+    term_limits: tuple[int, int, int] | None = None
+    # (min, max) on college courses alone, and whether the target counts only them.
+    college_limits: tuple[int, int] | None = None
+    college_target: bool = False
 
 
 SIMPLE = {"fewest_campus_days", "lighter_days", "short_gaps", "fewer_back_to_back",
@@ -44,6 +55,100 @@ PRESETS = {
              Preference("lighter_days")),
 }
 LEVEL_NAMES = {"easy": "سهل", "medium": "متوسط", "hard": "مكثف"}
+
+
+# Term-load rules used when credit_limits is not set. Each rule bounds the whole term:
+# college courses and related courses (calculus, physics, ...) are scheduled from the
+# university timetable; university courses fill the rest without a time or a name.
+FIRST_YEAR_HOURS = 24
+FIRST_YEAR_TERM = (9, 12, 12)
+# A first-year student usually takes 6 college (IT) hours, sometimes 3 or 9, and fills
+# the rest with easy university courses or a related course such as calculus.
+FIRST_YEAR_COLLEGE = (3, 9, 6)
+REGULAR_TERM = (9, 18, 15)
+FINAL_TERM_MAX = 21
+EASY_FINAL_TERM = (9, 12, 12)
+UNIVERSITY_COURSE_HOURS = 3
+LOAD_RULES = {
+    "first_year": "سنة أولى: 9–12 ساعة للفصل، منها عادة 6 ساعات من مواد الكلية "
+                  "والباقي من متطلبات الجامعة أو المواد المساندة مثل التفاضل والتكامل.",
+    "final_term": "الفصل الأخير: تسجيل الساعات المتبقية كلها هو الخيار الأمثل.",
+    "final_term_easy": "الفصل الأخير بجدول سهل: 9–12 ساعة، ويؤجَّل الباقي.",
+    "regular": "فصل عادي: 9–18 ساعة.",
+}
+
+
+@dataclass(frozen=True)
+class Load:
+    term: tuple[int, int, int]       # (min, max, target) for every course this term
+    scheduled: tuple[int, int, int]  # the same for college + related (timed) courses
+    college: tuple[int, int] | None  # extra (min, max) on college courses alone
+    college_target: bool            # measure the target on college hours instead
+    rule: str
+
+
+def load_limits(difficulty, completed=None, remaining=None, outside=None):
+    """Return the term's Load from progress and any chosen university hours (`outside`)."""
+    if remaining is not None and remaining <= FINAL_TERM_MAX:
+        low = min(REGULAR_TERM[0], remaining)
+        if difficulty == "easy":
+            term = tuple(min(x, remaining) for x in EASY_FINAL_TERM)
+            rule = "final_term_easy"
+        else:
+            term, rule = (low, remaining, remaining), "final_term"
+    elif completed is not None and completed < FIRST_YEAR_HOURS:
+        term, rule = FIRST_YEAR_TERM, "first_year"
+    else:
+        term, rule = REGULAR_TERM, "regular"
+    low, high, target = term
+    college = FIRST_YEAR_COLLEGE[:2] if rule == "first_year" else None
+    if outside is None:
+        if rule == "first_year":
+            # Aim for 6 college hours; related courses join only when requested.
+            low, c_high, c_target = FIRST_YEAR_COLLEGE
+            return Load(term, (low, high, c_target), college, True, rule)
+        return Load(term, term, None, False, rule)
+    if outside >= high:
+        raise ValueError(f"ساعات متطلبات الجامعة ({outside}) تملأ الفصل كله "
+                         f"(الحد الأقصى {high}).")
+    scheduled = (max(college[0] if college else 0, low - outside), high - outside,
+                 max(0, target - outside))
+    if college:
+        scheduled = (scheduled[0], scheduled[1], max(scheduled[0], scheduled[2]))
+    return Load(term, scheduled, college, False, rule)
+
+
+def resolve_load(request, completed=None):
+    """Apply the term rules once the student's completed hours are known."""
+    if not request.automatic_load:
+        return request
+    if completed is None:
+        completed = request.completed_hours
+    load = load_limits(request.difficulty, completed, request.remaining_hours,
+                       request.outside_hours)
+    low, high, target = load.scheduled
+    if request.target_credits is not None:
+        bounds = load.college if load.college_target else (low, high)
+        if not bounds[0] <= request.target_credits <= bounds[1]:
+            raise ValueError(f"هدف الساعات {request.target_credits} خارج نطاق هذا الفصل "
+                             f"({bounds[0]}–{bounds[1]}).")
+        target = request.target_credits
+    return replace(request, min_credits=low, max_credits=high, target_credits=target,
+                   load_rule=load.rule, term_limits=load.term, college_limits=load.college,
+                   college_target=load.college_target)
+
+
+def outside_suggestion(request, scheduled_hours):
+    """University hours that bring the term to its target, within its limits."""
+    if request.outside_hours is not None:
+        return request.outside_hours
+    low, high, target = request.term_limits
+    hours = max(0, min(high - scheduled_hours, max(target, low) - scheduled_hours))
+    # University courses are 3 hours: round to whole courses, up when the term allows it.
+    whole = -(-hours // UNIVERSITY_COURSE_HOURS) * UNIVERSITY_COURSE_HOURS
+    if scheduled_hours + whole > high:
+        whole -= UNIVERSITY_COURSE_HOURS
+    return max(0, whole)
 
 
 def _keys(row, allowed):
@@ -74,7 +179,7 @@ def _transcript(row):
             code, status = attempt.get("course_code"), attempt.get("status")
         if not isinstance(code, str) or not code.strip():
             raise ValueError("أدخل رمز المادة في سجل الطالب.")
-        if status not in ("passed", "failed", "withdrawn", "in_progress", "unknown"):
+        if status not in ("passed", "failed", "in_progress", "unknown"):
             raise ValueError(f"حدّد نتيجة التسجيل السابق للمادة {code}.")
         history[code] = None
         if status == "passed":
@@ -156,10 +261,11 @@ def parse_request(row, settings=None, *, difficulty=None):
     """Apply shared defaults, then student choices and an optional one-run pace."""
     defaults = {} if settings is None else settings
     configurable = {"difficulty", "preferences", "credit_limits", "target_credits",
-                    "requested_courses", "demanding"}
+                    "requested_courses", "demanding", "outside_hours"}
     _keys(defaults, configurable)
     _keys(row, configurable | {"courses", "eligible_courses", "previously_enrolled",
-                               "program_id", "passed_courses", "completed_hours"})
+                               "program_id", "passed_courses", "completed_hours",
+                               "remaining_hours"})
     row = {**defaults, **row}
     level = row.get("difficulty", "medium") if difficulty is None else difficulty
     if not isinstance(level, str) or level not in PRESETS:
@@ -197,17 +303,32 @@ def parse_request(row, settings=None, *, difficulty=None):
     demanding = frozenset(_codes(row.get("demanding", [])))
     if program is None and ((eligible is None and not courses) or demanding.difference(pool)):
         raise ValueError("حدّد المواد الصعبة من قائمة مواد الطالب.")
-    limits = row.get("credit_limits", {"min": 12, "max": 18})
-    _keys(limits, {"min", "max"})
-    low, high = limits.get("min"), limits.get("max")
-    if not integer(low, 0) or not integer(high, low):
-        raise ValueError("حدود الساعات المعتمدة غير صالحة.")
+    remaining = row.get("remaining_hours")
+    if remaining is not None and not integer(remaining, 1):
+        raise ValueError("أدخل الساعات المتبقية للتخرج كعدد صحيح موجب.")
+    outside = row.get("outside_hours")
+    if outside is not None and not integer(outside, 0):
+        raise ValueError("أدخل ساعات متطلبات الجامعة كعدد صحيح غير سالب.")
+    limits = row.get("credit_limits")
+    automatic = limits is None
+    if outside is not None and not automatic:
+        raise ValueError("استخدم outside_hours مع الحدود التلقائية (credit_limits: null).")
     target = row.get("target_credits")
-    if target is not None and not integer(target, low, high):
-        raise ValueError("يجب أن يقع هدف الساعات ضمن حدود الفصل.")
+    if automatic:
+        # Provisional until plan() knows the earned hours; see resolve_load.
+        low, high, _ = load_limits(level, earned, remaining, outside).scheduled
+        if target is not None and not integer(target, 0):
+            raise ValueError("يجب أن يكون هدف الساعات عدداً صحيحاً.")
+    else:
+        _keys(limits, {"min", "max"})
+        low, high = limits.get("min"), limits.get("max")
+        if not integer(low, 0) or not integer(high, low):
+            raise ValueError("حدود الساعات المعتمدة غير صالحة.")
+        if target is not None and not integer(target, low, high):
+            raise ValueError("يجب أن يقع هدف الساعات ضمن حدود الفصل.")
     return Request(courses, demanding, _priorities(row.get("preferences", []), level),
                    low, high, level, eligible, history, target, program, passed, unresolved, earned,
-                   retakes)
+                   retakes, remaining, automatic, None, outside)
 
 
 def check_credits(table, request):

@@ -94,7 +94,7 @@ class InputAndOutput(unittest.TestCase):
     def test_all_seven_weekdays_across_publications_preferences_and_exports(self):
         from student_planner.table import write_table
 
-        expected = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
+        expected = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"]
         request = parse_request(dict(self.row, preferences=[{"kind": "days_off", "days": [1]}]))
         for numbering, source_days in [(None, [7, 1, 2, 3, 4, 5, 6]),
                                        ("sunday_first", range(1, 8))]:
@@ -115,7 +115,10 @@ class InputAndOutput(unittest.TestCase):
             stream = io.StringIO()
             write_table(stream, result)
             stream.seek(0)
-            self.assertEqual([r["اليوم"] for r in csv.DictReader(stream)], expected)
+            *rows, total = csv.DictReader(stream)
+            # One section meeting at seven different times: one row per time.
+            self.assertEqual([r["الايام"] for r in rows], expected)
+            self.assertIn("مجموع ساعات الفصل", total["المادة"])
 
     def test_refuse_invalid_validation_missing_assignments_or_malformed_meetings(self):
         for valid in [False, "true", 1]:
@@ -175,7 +178,13 @@ class InputAndOutput(unittest.TestCase):
         row = dict(self.row, courses=["001", "002"])
         source = self.work / "request.json"
         args = ["--run", str(self.public), "--request", str(source), "--college", str(self.college)]
-        path = self.work / "output/schedules.csv"
+        path = self.work / "output/student schedule/schedule.csv"
+        # Leftovers from other students or older layouts are removed by a default run.
+        (self.work / "output/students").mkdir(parents=True)
+        (self.work / "output/students/other.csv").write_text("x")
+        (self.work / "output/schedules.csv").write_text("x")
+        path.parent.mkdir(parents=True)
+        (path.parent / "other_student.csv").write_text("x")
         for request, expected in [(row, 0), ({}, 2), (row, 1)]:
             if expected == 1:
                 write(self.run / "result.json", dict(self.result, planned_sections=[]))
@@ -184,6 +193,9 @@ class InputAndOutput(unittest.TestCase):
                 with redirect_stderr(io.StringIO()):
                     self.assertEqual(main(args), expected)
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            self.assertEqual(sorted(p.name for p in (self.work / "output").iterdir()),
+                             ["eligible_courses.csv", "student schedule"])
+            self.assertEqual([p.name for p in path.parent.iterdir()], ["schedule.csv"])
             with path.open(encoding="utf-8-sig", newline="") as stream:
                 rows = list(csv.DictReader(stream))
             if expected:
@@ -191,10 +203,11 @@ class InputAndOutput(unittest.TestCase):
                 self.assertTrue(rows[0]["التفاصيل"])
                 continue
             self.assertNotIn("الخيار", rows[0])
+            self.assertIn("2", rows.pop()["المادة"])  # Closing total row.
             self.assertEqual([r["رقم المادة"] for r in rows], ["001", "002"])
-            self.assertEqual((rows[0]["اليوم"], rows[0]["طريقة التدريس"]), ("الأحد", "عن بُعد"))
-            self.assertEqual((rows[0]["من"], rows[0]["إلى"]), ("10:00", "11:00"))
-            self.assertEqual((rows[1]["اليوم"], rows[1]["طريقة التدريس"]), ("", "بدون مواعيد"))
+            self.assertEqual((rows[0]["الايام"], rows[0]["القاعة"]), ("أحد", "Online"))
+            self.assertEqual((rows[0]["من"], rows[0]["الى"]), ("10:00", "11:00"))
+            self.assertEqual((rows[1]["الايام"], rows[1]["من"]), ("-", "-"))
 
     def test_eligibility_csv_with_and_without_a_feasible_schedule(self):
         base = dict(program_id="CS", category="IT", credit_hours=1,
