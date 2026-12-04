@@ -141,7 +141,8 @@ of each previous attempt. The planner reads that major's rules from
   `unknown` outcomes, the planner waits for confirmation before counting or reselecting
   the course. A confirmed pass takes precedence across multiple attempts.
 - Add `remaining_hours` (hours left to graduate, from the registrar) when the student may be
-  in their final term. With 21 or fewer remaining, the final-term rule above applies.
+  in their final term. With 21 or fewer remaining, the final-term rule above applies. The
+  fictional [11_CIS_last_semester.json](students/11_CIS_last_semester.json) has 21 hours left.
 - If the source already provides a list of confirmed passes, it can use `passed_courses`
   as a shorthand. For minimum-hour rules the default total is the sum of passed courses
   in this degree plan, including university courses. Supply the registrar's `completed_hours`
