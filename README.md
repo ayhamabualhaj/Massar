@@ -10,8 +10,15 @@ The student planner only reads the college optimizer's published output and sett
 Both projects use the virtual environment at `.venv/` in this folder. Each has a `main.py`. Run either one from this folder:
 
 ```bash
-cd college_optimizer && ../.venv/bin/python main.py   # build and publish the college timetable
-cd student_optimizer && ../.venv/bin/python main.py   # plan a student's week from it
+.venv/bin/python main.py                              # both: publish the timetable, then plan the student
+cd college_optimizer && ../.venv/bin/python main.py   # only build and publish the college timetable
+cd student_optimizer && ../.venv/bin/python main.py   # only plan a student's week from it
 ```
 
-In PyCharm, use the **College optimizer** and **Student planner** run configurations.
+The root `main.py` runs the college optimizer and, when it succeeds, the student planner for
+the student chosen in `student_optimizer/settings.json`. The college solver can take up to
+the time limit in `college_optimizer/settings/solver.json`. To try another student without
+re-solving the college timetable, run the student planner alone.
+
+In PyCharm, use the **Massar (college + student)** run configuration for both, or
+**College optimizer** and **Student planner** for one step.
