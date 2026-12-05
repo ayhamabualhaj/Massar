@@ -44,8 +44,8 @@ def _rows(path, delimiter=','):
 
 def _demand():
     """Students per course in the latest run, so courses with students are covered first."""
-    state = Path.home() / '.local/state/masar'
-    snapshots = sorted(state.glob('*/masar_v2_output/runs/*/input_snapshot.json'))
+    state = Path.home() / '.local/state/massar'
+    snapshots = sorted(state.glob('*/massar_v2_output/runs/*/input_snapshot.json'))
     if not snapshots:
         return Counter()
     demand = Counter()

@@ -1,4 +1,4 @@
-# Masar
+# Massar
 
 This repository holds two separate projects:
 

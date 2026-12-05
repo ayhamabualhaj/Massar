@@ -7,12 +7,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from masar.demand.teachers import with_teachers
-from masar.scheduling.solver import solve
-from masar.settings import read_teachers
-from masar.validation import InputError, prepare
-from masar.sections import planned_data
-from masar.scheduling.checker import inspect_solution
+from massar.demand.teachers import with_teachers
+from massar.scheduling.solver import solve
+from massar.settings import read_teachers
+from massar.validation import InputError, prepare
+from massar.sections import planned_data
+from massar.scheduling.checker import inspect_solution
 
 from test_planning import fixture
 
@@ -162,7 +162,7 @@ class TeacherAssignmentTests(unittest.TestCase):
         self.assertTrue(result['has_solution'], result['diagnostics'])
 
     def test_plan_from_looser_teacher_limits_is_only_a_starting_point(self):
-        from masar.scheduling.planning import solve_sections
+        from massar.scheduling.planning import solve_sections
         data = self._large()
         data['rooms'].append(dict(id='SMALL', name_ar='قاعة', type='classroom', capacity=60, blackouts=[]))
         data['patterns']['P']['starts'] = [510, 570, 630, 690]
@@ -182,7 +182,7 @@ class TeacherAssignmentTests(unittest.TestCase):
 
 
     def test_previous_sections_are_restaffed_when_no_new_plan_is_found(self):
-        from masar.scheduling.planning import _restaff_previous
+        from massar.scheduling.planning import _restaff_previous
         data = self._large()
         previous = solve(data, seconds=10)  # A plan made before teachers were set.
         self.assertTrue(previous['has_solution'], previous['diagnostics'])

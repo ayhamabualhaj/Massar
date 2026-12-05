@@ -5,10 +5,10 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from masar.demand.student_groups import with_plan_groups, prerequisite_levels
-from masar.reports.groups import write_group_reports
-from masar.scheduling.solver import solve
-from masar.validation import InputError, prepare
+from massar.demand.student_groups import with_plan_groups, prerequisite_levels
+from massar.reports.groups import write_group_reports
+from massar.scheduling.solver import solve
+from massar.validation import InputError, prepare
 from test_planning import fixture
 
 

@@ -1,9 +1,9 @@
-"""Masar command-line entry point."""
+"""Massar command-line entry point."""
 import sys
 
 
 def main(argv=None):
-    from masar.cli import main as run
+    from massar.cli import main as run
     return run(argv)
 
 

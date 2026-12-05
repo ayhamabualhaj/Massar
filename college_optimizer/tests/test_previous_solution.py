@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from masar.cli import _previous_solution
+from massar.cli import _previous_solution
 
 
 def _run(folder, name, valid=True, sha='old'):

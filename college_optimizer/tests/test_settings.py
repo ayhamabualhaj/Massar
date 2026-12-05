@@ -4,10 +4,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from masar.demand.enrollment import read_intakes
-from masar.settings import (read_settings, read_course_switches, read_major_totals,
-                            apply_room_capacities, apply_student_counts, apply_major_totals)
-from masar.validation import InputError
+from massar.demand.enrollment import read_intakes
+from massar.settings import (read_settings, read_course_switches, read_major_totals,
+                             apply_room_capacities, apply_student_counts, apply_major_totals)
+from massar.validation import InputError
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,7 +48,7 @@ class SettingsTests(unittest.TestCase):
 
     def test_current_settings_preserve_source_counts_and_capacities(self):
         rooms, students = read_settings(ROOT/'settings')
-        data = json.loads((ROOT/'data/masar_section_templates.json').read_text())
+        data = json.loads((ROOT/'data/massar_section_templates.json').read_text())
         adjusted = apply_room_capacities(data, rooms)
         self.assertEqual({r['id']: r['capacity'] for r in adjusted['rooms']}, rooms)
         self.assertEqual(data, adjusted)
@@ -60,7 +60,7 @@ class SettingsTests(unittest.TestCase):
 
     def test_edits_change_inputs_without_mutating_sources(self):
         rooms, students = read_settings(ROOT/'settings')
-        data = json.loads((ROOT/'data/masar_section_templates.json').read_text())
+        data = json.loads((ROOT/'data/massar_section_templates.json').read_text())
         source = read_intakes(ROOT/'extra information/student_numbers/student_expected_number_for_each_semester.csv')
         names = {'SE':'هندسة البرمجيات', 'CS':'علم الحاسوب',
                  'AI':'علم البيانات والذكاء الاصطناعي', 'CYBER':'الأمن السيبراني',

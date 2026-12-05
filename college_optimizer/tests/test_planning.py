@@ -5,11 +5,11 @@ import json
 import unittest
 from pathlib import Path
 
-from masar.scheduling.checker import inspect_solution
-from masar.sections import planned_data
-from masar.reports.timetable import table_rows
-from masar.scheduling.solver import solve
-from masar.validation import prepare
+from massar.scheduling.checker import inspect_solution
+from massar.sections import planned_data
+from massar.reports.timetable import table_rows
+from massar.scheduling.solver import solve
+from massar.validation import prepare
 
 
 def fixture(counts=(15, 15), capacity=40):
@@ -162,7 +162,7 @@ class SectionPlanningTests(unittest.TestCase):
         self.assertEqual(len(table_rows(data, result)), 1)
 
     def test_real_dataset_conserves_every_course_total(self):
-        data = json.loads((Path(__file__).resolve().parents[1] / 'data/masar_section_templates.json').read_text())
+        data = json.loads((Path(__file__).resolve().parents[1] / 'data/massar_section_templates.json').read_text())
         result = solve(data, optimize=False, seconds=15)
         self.assertTrue(result['has_solution'], result['diagnostics'])
         self.assertTrue(result['section_plan']['minimum_proven'])

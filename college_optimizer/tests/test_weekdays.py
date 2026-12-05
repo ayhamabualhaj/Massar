@@ -4,11 +4,11 @@ import json
 import unittest
 from pathlib import Path
 
-from masar.reports.timetable import table_rows
-from masar.scheduling.checker import check_saved_timetable
-from masar.scheduling.solver import solve
-from masar.weekdays import DAY_NAMES, DAY_NUMBERS, OLD_WEEKDAYS, WEEKDAYS
-from masar.weekdays import sunday_input, sunday_result
+from massar.reports.timetable import table_rows
+from massar.scheduling.checker import check_saved_timetable
+from massar.scheduling.solver import solve
+from massar.weekdays import DAY_NAMES, DAY_NUMBERS, OLD_WEEKDAYS, WEEKDAYS
+from massar.weekdays import sunday_input, sunday_result
 from test_planning import fixture
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class WeekdayContractTests(unittest.TestCase):
     def test_active_templates_and_arabic_labels(self):
-        for name in ("masar_section_templates", "masar_data_v2"):
+        for name in ("massar_section_templates", "massar_data_v2"):
             data = json.loads((ROOT / "data" / f"{name}.json").read_text())
             self.assertEqual(data["units"]["weekdays"], WEEKDAYS)
             self.assertEqual(data["patterns"]["UTT60"]["days"], [1, 3, 5])

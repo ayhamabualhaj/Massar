@@ -2,7 +2,7 @@
 >
 > Subsequent correction: the 2,300-student scenario needs 14,996 physical student-hours/week but the modeled rooms/windows provide 14,940. The new seat-weighted certificate proves infeasibility before student expansion. The earlier room-hour-only capacity estimates below missed this necessary bound. Room and population assumptions remain estimates.
 
-# Masar audit and GitHub comparison — 16 November 2026
+# Massar audit and GitHub comparison — 16 November 2026
 
 The largest problem was the model of demand, not the choice of CP-SAT. The old
 forecast deliberately preferred currently offered courses in the current semester
@@ -14,17 +14,17 @@ estimate** and must not be used to reduce the estimated population.
 
 ## Projects examined
 
-| Project and primary source | Relevant design | Masar before this audit | Change made |
+| Project and primary source | Relevant design | Massar before this audit | Change made |
 |---|---|---|---|
 | [UniTime CPSolver](https://github.com/UniTime/cpsolver), [student scheduling manual](https://github.com/UniTime/unitime-doc/blob/main/manuals/student-scheduling.md), [SectionLimit.java](https://github.com/UniTime/cpsolver/blob/master/src/org/cpsolver/studentsct/constraint/SectionLimit.java) | Student course requests, valid section combinations, explicit enrollment limits, hard constraints and preferences | Every inferred batch had to remain together across all courses; no direct request import | Explicit request-bundle import; estimated batches can split while every member retains a complete conflict-free course bundle. Explicit intact groups remain intact. |
-| [Google OR-Tools course scheduling model](https://github.com/google/or-tools/blob/stable/ortools/scheduling/course_scheduling.proto) | Separate students' requested courses, teachers and their restrictions, rooms and capacities, and result assignments/status | Admission projections and scheduling were tightly coupled; teacher constraints unavailable | Separate `masar/demand/requests.py`; optional instructor qualification, availability, weekly loads and conflict validation; clearer separate planning/preference statuses. |
+| [Google OR-Tools course scheduling model](https://github.com/google/or-tools/blob/stable/ortools/scheduling/course_scheduling.proto) | Separate students' requested courses, teachers and their restrictions, rooms and capacities, and result assignments/status | Admission projections and scheduling were tightly coupled; teacher constraints unavailable | Separate `massar/demand/requests.py`; optional instructor qualification, availability, weekly loads and conflict validation; clearer separate planning/preference statuses. |
 | [Timefold school timetabling example](https://github.com/TimefoldAI/timefold-quickstarts/blob/stable/getting-started/hello-world/README.md), [constraint implementation](https://github.com/TimefoldAI/timefold-quickstarts/blob/stable/getting-started/hello-world/src/main/java/org/acme/schooltimetabling/solver/TimetableConstraintProvider.java) | Distinct hard room/teacher/student conflicts and soft preferences | Room and group constraints existed; teachers explicitly disabled | Teacher hard constraints added to both fixed scheduling and section planning, and independently checked. Preferences cannot compensate for hard violations. |
 
 These are design comparisons, not claims that all three solve the same model.
 Timefold's example assigns an existing lesson list; it does not infer admissions
 or determine this university's enrollment. UniTime has substantially broader
 operational functionality. No external implementation was copied and no new
-solver dependency was added. CP-SAT remains suitable for Masar.
+solver dependency was added. CP-SAT remains suitable for Massar.
 
 ## Corrections and evidence
 

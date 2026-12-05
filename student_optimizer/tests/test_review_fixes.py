@@ -121,21 +121,21 @@ class Wording(unittest.TestCase):
 
 
 class DefaultRun(unittest.TestCase):
-    def test_finds_masar_state_for_the_college_path(self):
+    def test_finds_massar_state_for_the_college_path(self):
         with tempfile.TemporaryDirectory() as temporary:
             state, college = Path(temporary) / "state", Path(temporary) / "college"
             college.mkdir()
             key = hashlib.sha256(os.fsencode(college.resolve())).hexdigest()[:16]
-            published = state / "masar" / key / "masar_v2_output"
+            published = state / "massar" / key / "massar_v2_output"
             env = {k: v for k, v in os.environ.items()
-                   if k not in {"MASAR_STUDENT_RUN", "MASAR_STATE_DIR"}}
+                   if k not in {"MASSAR_STUDENT_RUN", "MASSAR_STATE_DIR"}}
             with patch.dict(os.environ, dict(env, XDG_STATE_HOME=str(state)), clear=True):
                 with self.assertRaisesRegex(ValueError, "college_optimizer/main.py"):
                     default_run(college)
                 published.mkdir(parents=True)
                 (published / "PUBLISHED_RUN.txt").write_text("one\n")
                 self.assertEqual(default_run(college), published.resolve())
-                official = published.parent / "masar_official_output"
+                official = published.parent / "massar_official_output"
                 official.mkdir()
                 (official / "PUBLISHED_RUN.txt").write_text("two\n")
                 self.assertEqual(default_run(college), official.resolve())

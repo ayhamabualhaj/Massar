@@ -1,6 +1,6 @@
 # Scheduling model and scenario history
 
-> **Historical record.** The sections below describe earlier scenarios in the order they were run. Words such as “current” or “active” refer to the time each section was written. The 2,300-student scenarios are **not** the current scenario. The current scenario is the five-major, 891-student intake described in the [project overview](../README.md), and its status is in `extra information/masar_v2_output/result.json`.
+> **Historical record.** The sections below describe earlier scenarios in the order they were run. Words such as “current” or “active” refer to the time each section was written. The 2,300-student scenarios are **not** the current scenario. The current scenario is the five-major, 891-student intake described in the [project overview](../README.md), and its status is in `extra information/massar_v2_output/result.json`.
 
 These notes record the assumptions and results of successive runs. Counts and headings such as “active” refer to the scenario described in that section. See the [project overview](../README.md) for the current saved timetable.
 
@@ -40,7 +40,7 @@ At that time, the scenario used **2,300 students**, as requested: 575 per annual
 cohort (2023–2026). Each annual cohort has SE 244, CS 73, AI 73, Cybersecurity 73,
 and CIS 112. These are scaled scenario estimates preserving the earlier major
 proportions approximately. The original 3,032-student scenario is archived in
-`extra information/masar_v2_output/archive/before_2300_students/` and remains the overload regression
+`extra information/massar_v2_output/archive/before_2300_students/` and remains the overload regression
 fixture. Current solver status, section count and coverage are in `result.json`.
 Forecast failures export explicitly unscheduled capacity proposals in `timetable.csv`.
 
@@ -60,8 +60,8 @@ was conditional on assumptions and is not a university capacity estimate.
 For a separate scenario, without replacing the current forecast or output:
 
 ```bash
-python main.py --output /tmp/masar-scenario --seconds 30
-python main.py --input data/masar_section_templates.json --fixed-sections --output /tmp/masar-reference
+python main.py --output /tmp/massar-scenario --seconds 30
+python main.py --input data/massar_section_templates.json --fixed-sections --output /tmp/massar-reference
 ```
 
 To bypass admission inference, supply a JSON list of course request bundles:
@@ -73,7 +73,7 @@ To bypass admission inference, supply a JSON list of course request bundles:
 ```
 
 ```bash
-python main.py --requests requests.json --output /tmp/masar-requests
+python main.py --requests requests.json --output /tmp/massar-requests
 ```
 
 Use anonymous IDs. A bundle may represent several students taking exactly the same
@@ -100,10 +100,10 @@ Classrooms T101/T102/T104/T105 now have 80 seats, T103 has 100, and all eight
 computer labs have 40 seats, per the user's request. These are scenario capacities,
 not verified physical measurements. The population remains 2,300 and teaching hours
 are unchanged. The previous capacity input/output is archived under
-`extra information/masar_v2_output/archive/before_capacity_increase/`.
+`extra information/massar_v2_output/archive/before_capacity_increase/`.
 
 Large scenarios with splittable groups and no teacher constraints now use
-`masar/scheduling/slot_planning.py`. It chooses actual room/time placements directly and
+`massar/scheduling/slot_planning.py`. It chooses actual room/time placements directly and
 variable-size student schedule routes, then splits routes into section assignments.
 Independent validation checks every resulting group, capacity, meeting and enrollment.
 A bounded-route search failure reports UNKNOWN; it never proves full infeasibility.
@@ -129,7 +129,7 @@ including compulsory courses with no source meeting information.
 credits per program across the degree. The previous schedule supplies meeting
 patterns only. Missing meeting information is reported; no aliases or new teaching
 patterns are invented automatically. The previous scenario is archived under
-`extra information/masar_v2_output/archive/before_it_course_scope/`.
+`extra information/massar_v2_output/archive/before_it_course_scope/`.
 
 
 ## All needed IT courses: approved missing-meeting estimates
@@ -149,7 +149,7 @@ scenario is proven infeasible: 29,740 physical student-hours are required agains
 26,640 available, and at least 472 room-hours against 468 available. The 192 rows
 in the current `timetable.csv` cover all 56 courses as **unscheduled proposals**.
 No room/time assignments are claimed. The earlier valid partial timetable is in
-`extra information/masar_v2_output/archive/before_missing_course_patterns/masar_v2_output/timetable.csv`.
+`extra information/massar_v2_output/archive/before_missing_course_patterns/massar_v2_output/timetable.csv`.
 See `estimated_meeting_patterns.csv` and `room_capacity_shortfalls.csv` under
 `extra information/student_numbers/` for the assumptions and proofs.
 
@@ -221,7 +221,7 @@ external_room_estimates.csv and external_classes.csv. All 111 courses and all
 2,300 estimated students remain represented. The current scenario still proves
 an IT-only workload shortage: at least 541 room-hours/week versus 468 available.
 Current section rows remain explicitly unscheduled. The pre-separation scenario
-is archived in `extra information/masar_v2_output/archive/before_external_courses/`.
+is archived in `extra information/massar_v2_output/archive/before_external_courses/`.
 
 
 ## Room-free field training and graduation projects
@@ -246,7 +246,7 @@ nine-credit major electives and the 2,300-student estimate are unchanged.
 
 The user confirmed the computer requirements. Existing `computers` sections remain restricted to computer labs, including Programming 2. Their source records now carry `room_requirement_status: user_confirmed`; confirmation does not verify room capacities or resolve inconsistent historical room assignments. No population, teaching hours, lab capacities, study paths, or course enrollments were changed.
 
-Each run now saves its actual solver input to `extra information/masar_v2_output/input_snapshot.json` (or the selected output directory). The input is evidence for that run; the normal intake pipeline still regenerates forecasts when enabled.
+Each run now saves its actual solver input to `extra information/massar_v2_output/input_snapshot.json` (or the selected output directory). The input is evidence for that run; the normal intake pipeline still regenerates forecasts when enabled.
 
 Direct `--requests` runs now use the full configured teaching catalog, including approved missing-course patterns, external rooms, and room-free training/projects. They preserve alternative meeting patterns. A bundle may contain only room-free activities if other bundles include timed courses; an entirely room-free input is explicitly unsupported. Failed request runs export labeled capacity proposals with counts instead of an empty CSV. Compact-search memory stops identify the memory limit in their diagnostics.
 
@@ -257,13 +257,13 @@ Direct `--requests` runs now use the full configured teaching catalog, including
 
 ## Student capacity-fit run (2026-11-16)
 
-At the user's request, the estimated student population was reduced proportionally across the same four intake years and five majors. The active total is 1,600 students. This run scheduled all 101 timed courses in 197 teaching sections and retained ten room-free activities. `masar_v2_output/timetable.csv` has 207 rows, with assigned times and rooms for every timed row and student counts for every course. Room capacities, permitted hours, and the confirmed computer requirements remain enforced.
+At the user's request, the estimated student population was reduced proportionally across the same four intake years and five majors. The active total is 1,600 students. This run scheduled all 101 timed courses in 197 teaching sections and retained ten room-free activities. `massar_v2_output/timetable.csv` has 207 rows, with assigned times and rooms for every timed row and student counts for every course. Room capacities, permitted hours, and the confirmed computer requirements remain enforced.
 
 The eight-worker compact search uses one complete timetable route per original estimated batch, with room seating still splittable. Its section lower bounds are now supplied directly to CP-SAT to strengthen search. The route count is saved in `enrollment_generation.solver_route_limit` and the worker count in `enrollment_generation.solver_workers`; `--routes` and `--workers` override them. Search is still bounded by 600 seconds and the 16 GB sampled memory guard by default.
 
 `extra information/student_numbers/student_capacity_trials.json` records the trials. No timetable was found for the higher tested populations within their search limits; that is not a proof that those populations are impossible. The selected result is FEASIBLE, with 197 sections against a capacity-only lower bound of 188. Neither maximum population nor minimum section count is established. Four external rooms and the course enrollments remain scenario estimates, and instructors are not modeled.
 
-The previous 2,300-student inputs and outputs are preserved in `extra information/masar_v2_output/archive/before_student_capacity_fit/`. Historical regression fixtures now read their archived intake table; active-population checks read the current intake source. The Arabic guide and forecast reports reflect the selected result.
+The previous 2,300-student inputs and outputs are preserved in `extra information/massar_v2_output/archive/before_student_capacity_fit/`. Historical regression fixtures now read their archived intake table; active-population checks read the current intake source. The Arabic guide and forecast reports reflect the selected result.
 
 
 ## Section minimization with unchanged enrollment (2026-11-16)
@@ -272,14 +272,14 @@ The active timetable now has 191 scheduled teaching sections, reduced from 197, 
 
 Compact search now accepts a checked incumbent through `hints`. It reconstructs room/time placements and complete student routes, validates enrollments and allowed meeting options, and caps the search at the incumbent section count. `main.py` automatically offers the saved timetable as a hint only when its input hash matches. If a compatible search stops before finding a new incumbent, the validated starting timetable is retained. Invalid room assignments and stale enrollment hints are rejected. The selected run used eight workers, a 600-second budget and approximately 2.8 GB observed process memory, within the 16 GB guard.
 
-The original 197-section timetable is archived under `extra information/masar_v2_output/archive/before_section_minimization/`. `extra information/student_numbers/section_optimization.csv` compares sections per course before and after; `section_optimization.json` records the search results and remaining gap. All 115 tests pass, including restart, stale-hint rejection, route expansion, and memory-stop retention checks.
+The original 197-section timetable is archived under `extra information/massar_v2_output/archive/before_section_minimization/`. `extra information/student_numbers/section_optimization.csv` compares sections per course before and after; `section_optimization.json` records the search results and remaining gap. All 115 tests pass, including restart, stale-hint rejection, route expansion, and memory-stop retention checks.
 
 
 ## 188-section target achieved (2026-11-16)
 
-The current timetable is OPTIMAL for section count: **188 teaching sections for 1,600 students**, plus ten room-free activities. All 111 courses and every course's enrollment total are preserved. The previous 191-section timetable is archived under `extra information/masar_v2_output/archive/before_188_section_search/`. The active CSV has 198 rows; every timed section has an assigned room and time, and independent checking found zero hard violations. `optimality_certificate` in `result.json` records equality between the 188-section capacity lower bound and the validated 188-section timetable.
+The current timetable is OPTIMAL for section count: **188 teaching sections for 1,600 students**, plus ten room-free activities. All 111 courses and every course's enrollment total are preserved. The previous 191-section timetable is archived under `extra information/massar_v2_output/archive/before_188_section_search/`. The active CSV has 198 rows; every timed section has an assigned room and time, and independent checking found zero hard violations. `optimality_certificate` in `result.json` records equality between the 188-section capacity lower bound and the validated 188-section timetable.
 
-At the time of that run, the default search budget was **1,800 seconds (30 minutes)**; the current limit is described at the top of this file. The compact model has valid large-room capacity covers that strengthen propagation while still permitting more small-room sections when a larger room is unavailable. The successful alternative search assigned the same students to minimum-capacity sections in a coherent order, split estimated batches as permitted, and then scheduled all sections jointly. It preserved complete course bundles; it did not reduce demand or change room capacities or teaching windows. The successful attempt is saved in `extra information/masar_v2_output/archive/section_optimization/fixed_membership_188/`, including its search source.
+At the time of that run, the default search budget was **1,800 seconds (30 minutes)**; the current limit is described at the top of this file. The compact model has valid large-room capacity covers that strengthen propagation while still permitting more small-room sections when a larger room is unavailable. The successful alternative search assigned the same students to minimum-capacity sections in a coherent order, split estimated batches as permitted, and then scheduled all sections jointly. It preserved complete course bundles; it did not reduce demand or change room capacities or teaching windows. The successful attempt is saved in `extra information/massar_v2_output/archive/section_optimization/fixed_membership_188/`, including its search source.
 
 The saved input uses up to four timetable routes per estimated batch so `main.py` can reuse the optimal incumbent. Restart tests verify that a matching saved 188-section timetable survives a short search. Instructors remain unmodeled and external rooms remain scenario estimates. The section minimum is proved for these modeled assumptions. Other searches were stopped once the bound was attained. All 116 regression tests pass.
 
@@ -293,4 +293,4 @@ The timetable CSV omits `الحالة` (Status). Internal section status and sol
 
 The user supplied university device counts and confirmed that numbered labs 1–7 map to LAB1–LAB7. Their modeled capacities are LAB1=38, LAB2=38, LAB3=28, LAB4=28, LAB5=27, LAB6=28, and LAB7=21, assuming one scheduled student per usable device. IoT (LAB_IOT, 13 computers) and GIZ (LAB_GIZ, 20 computers) are also active, separate labs. LAB_DUAL remains a separate lab with a user-requested capacity of 30; this capacity is not a verified university device count. `data/university_lab_inventory.csv` records the nine university-listed labs. Lab supervisors and room area are inventory details, not instructor assignments or scheduling capacities. The saved output includes the IoT/GIZ and LAB_DUAL changes, but predates the editable major-student totals.
 
-The previous 188-section schedule is invalid under the new capacities: 69 of its assigned numbered-lab rows exceeded the university device counts. A 600-second search with four routes per estimated group and a second 600-second search with eight routes both returned UNKNOWN. Neither found a validated schedule or proved infeasibility. The current CSV contains unassigned capacity proposals; see `extra information/masar_v2_output/result.json` for search diagnostics and `extra information/model_audit/room_capacity_inventory.csv` for room data provenance.
+The previous 188-section schedule is invalid under the new capacities: 69 of its assigned numbered-lab rows exceeded the university device counts. A 600-second search with four routes per estimated group and a second 600-second search with eight routes both returned UNKNOWN. Neither found a validated schedule or proved infeasibility. The current CSV contains unassigned capacity proposals; see `extra information/massar_v2_output/result.json` for search diagnostics and `extra information/model_audit/room_capacity_inventory.csv` for room data provenance.

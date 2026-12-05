@@ -1,6 +1,6 @@
 import unittest
 
-from masar.demand.enrollment import with_intake_enrollments
+from massar.demand.enrollment import with_intake_enrollments
 from test_planning import fixture
 
 

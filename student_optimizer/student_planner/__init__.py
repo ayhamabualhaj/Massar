@@ -1,4 +1,4 @@
-"""Plan a student's week from Masar's published sections."""
+"""Plan a student's week from Massar's published sections."""
 from .loader import load_timetable
 from .planner import plan
 from .request import parse_request

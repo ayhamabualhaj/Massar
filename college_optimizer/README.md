@@ -1,6 +1,6 @@
-# Masar
+# Massar
 
-Masar plans college sections, assigns rooms and instructors, and checks student schedules. The bundled five-major forecast estimates demand for 891 students. Its saved November 22 run opened **115 timed sections** against a capacity lower bound of **109**, with teacher constraints enabled and zero modeled violations. Global optimality was unproven. The checked-in timetable retains its edited column order.
+Massar plans college sections, assigns rooms and instructors, and checks student schedules. The bundled five-major forecast estimates demand for 891 students. Its saved November 22 run opened **115 timed sections** against a capacity lower bound of **109**, with teacher constraints enabled and zero modeled violations. Global optimality was unproven. The checked-in timetable retains its edited column order.
 
 ## Run
 
@@ -9,36 +9,36 @@ Use Python 3.11 or later and select the repository virtual environment (`../.ven
 ```bash
 python -m venv ../.venv
 ../.venv/bin/python -m pip install -r requirements.txt
-../.venv/bin/python main.py --output /tmp/masar-preview
+../.venv/bin/python main.py --output /tmp/massar-preview
 ../.venv/bin/python -m unittest discover -s tests -v
 ```
 
 The tested Linux CPython 3.14.8 environment is pinned in `requirements-py314.lock`. The CSV exporters use the standard library. OR-Tools itself requires pandas.
 
-Set `time_limit_minutes` in [solver settings](settings/solver.json) to choose how long Masar can spend preparing and searching for a timetable. The default is 15 minutes. Use `--seconds 300` for a five-minute override on one run. `--total-seconds` can impose a shorter overall deadline. Writing and checking the completed result take additional time. Input errors are printed with a run location and saved in `error.json`. A successful publication exits with 0. A failed run or blocked publication exits with 2.
+Set `time_limit_minutes` in [solver settings](settings/solver.json) to choose how long Massar can spend preparing and searching for a timetable. The default is 15 minutes. Use `--seconds 300` for a five-minute override on one run. `--total-seconds` can impose a shorter overall deadline. Writing and checking the completed result take additional time. Input errors are printed with a run location and saved in `error.json`. A successful publication exits with 0. A failed run or blocked publication exits with 2.
 
 ## Inputs and rules
 
 - **Weekdays.** Use Sunday = 1 through Saturday = 7 in settings and schedule JSON.
   Sunday, Tuesday and Thursday are `[1, 3, 5]`. New snapshots and results declare
-  `"day_numbering": "sunday_first"`. Archived Masar runs retain their original encoding.
-- **Forecast.** Edit `settings/forecast.json`, the intake and room CSVs, course switches, staff settings and department rules. The bundled `data/masar_data_v2.json` supplies a reference snapshot and validated study-plan cache. New runs save their derived inputs separately.
+  `"day_numbering": "sunday_first"`. Archived Massar runs retain their original encoding.
+- **Forecast.** Edit `settings/forecast.json`, the intake and room CSVs, course switches, staff settings and department rules. The bundled `data/massar_data_v2.json` supplies a reference snapshot and validated study-plan cache. New runs save their derived inputs separately.
 - **Registrations.** Supply `--requests requests.json`. Each record has a unique opaque `id`, a positive `students` count and a list of `course_codes` strings. Preserve leading zeros. For example, `[{"id":"group-a","students":4,"course_codes":["0612102"]}]`. Field training occupies its own semester. Graduation projects can accompany other courses.
 - **Section lists.** Supply `--input input.json --fixed-sections` for an approved list, including explicitly shared classes. Fixed and planning modes accept `--workers`. Use the input's own operational settings with a standalone section list.
 - **Operational rules.** Staff can specify confirmed external offerings, time, room and teacher commitments, class caps, building travel times, daily teaching and span limits, teacher preferences, and supervision credits. The provided operations file preserves the existing column order and has no unverified scheduling commitments. See [department settings and examples](settings/README.md).
-- **Official release.** `--official` checks the data-quality audit, verified inputs, registration coverage, confirmed outside placements and activity supervision. It uses a separate default output, `masar_official_output/timetable.csv`. Supply authoritative term data and verification for the checks listed in the settings guide. An unverified forecast can be used for planning.
+- **Official release.** `--official` checks the data-quality audit, verified inputs, registration coverage, confirmed outside placements and activity supervision. It uses a separate default output, `massar_official_output/timetable.csv`. Supply authoritative term data and verification for the checks listed in the settings guide. An unverified forecast can be used for planning.
 
 ## Output, recovery and replay
 
-The default planning export is `masar_v2_output/timetable.csv`. New default run archives and detailed reports go under `$XDG_STATE_HOME/masar` (normally `~/.local/state/masar`). Set `MASAR_STATE_DIR` to choose private storage for this checkout. For an explicit external `--output /path/name` with no state override, the run store is `/path/extra information/name/`. Outputs inside the checkout and explicit state overrides use the private store. For registrations, choose a restricted directory. New files are created with owner-only permissions on POSIX systems. Operators control access, backups and retention of copies outside Masar.
+The default planning export is `massar_v2_output/timetable.csv`. New default run archives and detailed reports go under `$XDG_STATE_HOME/massar` (normally `~/.local/state/massar`). Set `MASSAR_STATE_DIR` to choose private storage for this checkout. For an explicit external `--output /path/name` with no state override, the run store is `/path/extra information/name/`. Outputs inside the checkout and explicit state overrides use the private store. For registrations, choose a restricted directory. New files are created with owner-only permissions on POSIX systems. Operators control access, backups and retention of copies outside Massar.
 
 Each run has its own snapshot, result, reports and file checksums. Publication uses a filesystem lock and recovery journal. Readers that need a consistent set of files should read `PUBLISHED_RUN.txt` once and open the corresponding `runs/<id>/` directory. A failed or unverified run cannot replace the active schedule. An existing timetable that differs from its previous archived export requires `--replace-edited`. Save intended changes as commitments or set `timetable_columns` before replacing it.
 
-Use `--seed-run PATH_TO_ARCHIVED_RUN` to start section planning from an earlier validated run. Masar checks the seed against current demand and constraints. For exact reuse, `--reuse-exact` revalidates the matching saved input and assignments. New searches use a wall-clock budget by default. For repeatable fresh searches under a pinned runtime, use `--deterministic-work N` for one worker and a deterministic CP-SAT work limit per phase, including study-plan generation. This mode ignores prior hints. Run metadata includes a source fingerprint and runtime versions. Resource exhaustion can still interrupt a run.
+Use `--seed-run PATH_TO_ARCHIVED_RUN` to start section planning from an earlier validated run. Massar checks the seed against current demand and constraints. For exact reuse, `--reuse-exact` revalidates the matching saved input and assignments. New searches use a wall-clock budget by default. For repeatable fresh searches under a pinned runtime, use `--deterministic-work N` for one worker and a deterministic CP-SAT work limit per phase, including study-plan generation. This mode ignores prior hints. Run metadata includes a source fingerprint and runtime versions. Resource exhaustion can still interrupt a run.
 
 ## Project files
 
-- [Scenario preparation](masar/demand/scenario.py), [solver](masar/scheduling/solver.py), [independent timetable checks](masar/scheduling/checker.py), and [publishing](masar/reports/output.py).
-- `course_requirements/` contains the degree plans and their source images. `data/masar_section_templates.json` contains the historical teaching templates.
+- [Scenario preparation](massar/demand/scenario.py), [solver](massar/scheduling/solver.py), [independent timetable checks](massar/scheduling/checker.py), and [publishing](massar/reports/output.py).
+- `course_requirements/` contains the degree plans and their source images. `data/massar_section_templates.json` contains the historical teaching templates.
 - `extra information/` contains bundled historical outputs, university schedule references and regression fixtures. The intake source referenced by `settings/forecast.json` is a live input.
-- `docs/Masar_Optimizer_V2_{AR,EN}.{html,pdf}` summarizes the bundled run. Regenerate HTML with `python docs/generate_masar_ar.py --run PATH_TO_ARCHIVED_RUN`. The sample timetable HTML, scenario notes, earlier audit and deployment-review inventory document earlier project states.
+- `docs/Massar_Optimizer_V2_{AR,EN}.{html,pdf}` summarizes the bundled run. Regenerate HTML with `python docs/generate_massar_ar.py --run PATH_TO_ARCHIVED_RUN`. The sample timetable HTML, scenario notes, earlier audit and deployment-review inventory document earlier project states.

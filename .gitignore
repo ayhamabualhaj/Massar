@@ -16,10 +16,10 @@ htmlcov/
 .DS_Store
 
 # Per-run folders; only the promoted timetable is tracked.
-college_optimizer/extra information/masar_v2_output/runs/
-college_optimizer/extra information/masar_v2_output/**/*.publishing
+college_optimizer/extra information/massar_v2_output/runs/
+college_optimizer/extra information/massar_v2_output/**/*.publishing
 
-.masar-state/
+.massar-state/
 *.publish-staged
 *.publish-previous
-.*.masar-publish.lock
+.*.massar-publish.lock

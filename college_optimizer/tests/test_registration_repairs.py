@@ -7,12 +7,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from masar.reports.audit import data_quality
-from masar.reports.historical_audit import audit_historical_schedule
-from masar.demand.requests import with_course_requests
-from masar.scheduling.solver import solve
-from masar.reports.timetable import table_rows
-from masar.validation import InputError
+from massar.reports.audit import data_quality
+from massar.reports.historical_audit import audit_historical_schedule
+from massar.demand.requests import with_course_requests
+from massar.scheduling.solver import solve
+from massar.reports.timetable import table_rows
+from massar.validation import InputError
 from test_planning import fixture
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -112,7 +112,7 @@ class SourceAuditTests(unittest.TestCase):
         self.assertEqual(data,before)
 
     def test_user_confirmed_requirements_are_preserved(self):
-        data=json.loads((ROOT/'data/masar_section_templates.json').read_text())
+        data=json.loads((ROOT/'data/massar_section_templates.json').read_text())
         computers=[s for s in data['sections'] if s.get('room_requirement')=='computers']
         self.assertTrue(computers)
         self.assertTrue(all(s.get('room_requirement_status')=='user_confirmed' for s in computers))
@@ -121,7 +121,7 @@ class SourceAuditTests(unittest.TestCase):
         self.assertGreater(audit['user_confirmed_computer_courses'],0)
 
     def test_historical_inconsistencies_are_reported_without_relaxing_requirements(self):
-        data=json.loads((ROOT/'data/masar_section_templates.json').read_text())
+        data=json.loads((ROOT/'data/massar_section_templates.json').read_text())
         report=audit_historical_schedule(data)
         self.assertEqual(report['timed_sections'],109)
         self.assertEqual(len(report['overlapping_pairs']),5)

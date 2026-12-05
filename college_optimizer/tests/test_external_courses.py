@@ -4,10 +4,10 @@ import unittest
 from pathlib import Path
 from collections import Counter
 
-from masar.demand.external_courses import with_external_courses, external_settings
-from masar.validation import prepare
-from masar.scheduling.solver import solve
-from masar.sections import planned_data
+from massar.demand.external_courses import with_external_courses, external_settings
+from massar.validation import prepare
+from massar.scheduling.solver import solve
+from massar.sections import planned_data
 from test_planning import fixture
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -15,7 +15,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 class ExternalCourseTests(unittest.TestCase):
     def test_external_courses_cannot_consume_IT_rooms_and_IT_cannot_consume_external_rooms(self):
-        data=json.loads((ROOT/'data/masar_data_v2.json').read_text());ctx=prepare(data)
+        data=json.loads((ROOT/'data/massar_data_v2.json').read_text());ctx=prepare(data)
         external={r['id'] for r in data['rooms'] if r.get('location')=='outside_it'}
         for section in data['sections']:
             if section['status']!='scheduled':continue
@@ -27,8 +27,8 @@ class ExternalCourseTests(unittest.TestCase):
             else:self.assertFalse(allowed&external)
 
     def test_splitting_resources_preserves_all_course_enrollments_and_population(self):
-        current=json.loads((ROOT/'extra information/masar_v2_output/archive/before_student_capacity_fit/data/masar_data_v2.json').read_text())
-        previous=json.loads((ROOT/'extra information/masar_v2_output/archive/before_external_courses/data/masar_data_v2.json').read_text())
+        current=json.loads((ROOT/'extra information/massar_v2_output/archive/before_student_capacity_fit/data/massar_data_v2.json').read_text())
+        previous=json.loads((ROOT/'extra information/massar_v2_output/archive/before_external_courses/data/massar_data_v2.json').read_text())
         def counts(data):
             result=Counter()
             for s in data['sections']:

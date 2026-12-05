@@ -14,7 +14,7 @@ from .loader import (DEFAULT_COLLEGE, UNTIMED_KINDS, Meeting, Section, Timetable
                      classify, read_json, untimed_section)
 
 STUDENT_DIR = Path(__file__).resolve().parents[1]
-COLLEGE_TIMETABLE = DEFAULT_COLLEGE / "masar_v2_output" / "timetable.csv"
+COLLEGE_TIMETABLE = DEFAULT_COLLEGE / "massar_v2_output" / "timetable.csv"
 OUTSIDE_SECTIONS = STUDENT_DIR / "university_timetable" / "outside_sections.csv"
 UNIVERSITY_TIMETABLE = STUDENT_DIR / "university_timetable" / "university_timetable.csv"
 

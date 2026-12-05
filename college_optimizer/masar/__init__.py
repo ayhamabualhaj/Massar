@@ -1,1 +1,0 @@
-"""Masar college timetable optimizer."""

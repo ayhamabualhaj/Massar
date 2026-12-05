@@ -8,7 +8,7 @@ It runs locally using the repository's Python 3.11+ environment and OR-Tools.
 ## Run
 
 Run the college optimizer first (`college_optimizer/main.py`) so
-`college_optimizer/masar_v2_output/timetable.csv` is published. Then, from this folder:
+`college_optimizer/massar_v2_output/timetable.csv` is published. Then, from this folder:
 
 ```bash
 ../.venv/bin/python main.py
@@ -101,7 +101,7 @@ the full path. Both the command line and the PyCharm run configuration use this 
 [university_timetable/university_timetable.csv](university_timetable/university_timetable.csv)
 is the IT students' timetable for the whole university. Each Run rebuilds it from:
 
-1. **College courses**: every row of `college_optimizer/masar_v2_output/timetable.csv`.
+1. **College courses**: every row of `college_optimizer/massar_v2_output/timetable.csv`.
 2. **Related courses**: [university_timetable/outside_sections.csv](university_timetable/outside_sections.csv),
    with the same columns. Its times are estimates, marked in the notes column. Replace them
    with the sections the science, languages and engineering faculties publish; add or remove
@@ -186,7 +186,7 @@ For lunch, `minutes` defaults to 30. Online meetings occupy class time and affec
 Only physical meetings count toward campus days. Between consecutive physical stops on the same
 day, the planner compares elapsed minutes with the configured directional building travel time.
 The room building, course building rule and section teaching location supply the building in
-that order. Masar's default building is `it_college`; a missing route has a zero-minute buffer.
+that order. Massar's default building is `it_college`; a missing route has a zero-minute buffer.
 The current college travel table is empty.
 
 ## Results
@@ -263,6 +263,6 @@ result = plan(load_timetable(run_path), parse_request(request_dict))
 python -m unittest discover -s tests -v
 ```
 
-The real-data smoke test uses `MASAR_STUDENT_RUN` if set, then a unique active publication
+The real-data smoke test uses `MASSAR_STUDENT_RUN` if set, then a unique active publication
 under the local state directory, then the bundled historical result. The other tests generate
 their data locally.

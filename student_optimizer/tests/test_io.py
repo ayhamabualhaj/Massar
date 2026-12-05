@@ -26,12 +26,12 @@ def write(path, value):
 
 
 def published_run():
-    if configured := os.environ.get("MASAR_STUDENT_RUN"):
+    if configured := os.environ.get("MASSAR_STUDENT_RUN"):
         return Path(configured)
     try:
         return default_run()
     except ValueError:
-        return DEFAULT_COLLEGE / "extra information/masar_v2_output/result.json"
+        return DEFAULT_COLLEGE / "extra information/massar_v2_output/result.json"
 
 
 class InputAndOutput(unittest.TestCase):

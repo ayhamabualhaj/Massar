@@ -168,7 +168,7 @@ def main(argv=None):
                                 difficulty=args.difficulty)
         if args.run is None:
             # Default: the university timetable (college + outside-college courses).
-            source = args.college / "masar_v2_output" / "timetable.csv"
+            source = args.college / "massar_v2_output" / "timetable.csv"
             university = write_university_timetable(college_timetable=source)
             print(f"الجدول الجامعي: {university}", file=sys.stderr)
             table = load_university_timetable(university, args.college)

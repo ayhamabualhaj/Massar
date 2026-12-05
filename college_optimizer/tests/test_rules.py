@@ -4,11 +4,11 @@ import json
 import unittest
 from pathlib import Path
 
-from masar.demand.enrollment import DEFAULT_POLICY, _check_study_plan, _study_plan
-from masar.scheduling.checker import inspect_solution
-from masar.scheduling.solver import solve
-from masar.sections import minimum_enrollment, planned_data
-from masar.validation import InputError, prepare
+from massar.demand.enrollment import DEFAULT_POLICY, _check_study_plan, _study_plan
+from massar.scheduling.checker import inspect_solution
+from massar.scheduling.solver import solve
+from massar.sections import minimum_enrollment, planned_data
+from massar.validation import InputError, prepare
 
 from test_planning import fixture
 

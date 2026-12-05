@@ -2,15 +2,15 @@ import copy,json,unittest
 from functools import partial
 from pathlib import Path
 
-from masar.scheduling.solver import solve
-from masar.validation import InputError, prepare
-from masar.scheduling.checker import inspect_solution
-from masar.reports.timetable import table_rows
+from massar.scheduling.solver import solve
+from massar.validation import InputError, prepare
+from massar.scheduling.checker import inspect_solution
+from massar.reports.timetable import table_rows
 
 # These tests exercise scheduling an explicitly fixed section list.
 solve = partial(solve, plan_sections=False)
 
-data = json.loads((Path(__file__).resolve().parents[1] / "data" / "masar_section_templates.json").read_text(encoding="utf-8"))
+data = json.loads((Path(__file__).resolve().parents[1] / "data" / "massar_section_templates.json").read_text(encoding="utf-8"))
 
 
 

@@ -1,4 +1,4 @@
-"""Read a validated Masar publication and its department's reference files."""
+"""Read a validated Massar publication and its department's reference files."""
 import csv
 import hashlib
 import json
@@ -70,15 +70,15 @@ def _rows(path, key):
 def default_run(college=DEFAULT_COLLEGE):
     """Find the active publication that the college optimizer wrote for this checkout.
 
-    Mirrors Masar's default store: $MASAR_STATE_DIR, or
-    $XDG_STATE_HOME/masar/<sha256(college path)[:16]>, preferring an official release.
+    Mirrors Massar's default store: $MASSAR_STATE_DIR, or
+    $XDG_STATE_HOME/massar/<sha256(college path)[:16]>, preferring an official release.
     """
-    if configured := os.environ.get("MASAR_STUDENT_RUN"):
+    if configured := os.environ.get("MASSAR_STUDENT_RUN"):
         return Path(configured).expanduser()
     state_home = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
     checkout = hashlib.sha256(os.fsencode(Path(college).resolve())).hexdigest()[:16]
-    private = Path(os.environ.get("MASAR_STATE_DIR", state_home / "masar" / checkout))
-    for name in ("masar_official_output", "masar_v2_output"):
+    private = Path(os.environ.get("MASSAR_STATE_DIR", state_home / "massar" / checkout))
+    for name in ("massar_official_output", "massar_v2_output"):
         candidate = private.expanduser().resolve() / name
         if (candidate / "PUBLISHED_RUN.txt").is_file():
             return candidate

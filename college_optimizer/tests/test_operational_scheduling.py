@@ -4,17 +4,17 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from masar.demand.supervision import assign_project_supervision
-from masar.scheduling.checker import check_saved_timetable
+from massar.demand.supervision import assign_project_supervision
+from massar.scheduling.checker import check_saved_timetable
 from unittest.mock import patch
 
-from masar.cli import main
-from masar.operations import apply_controls
-from masar.demand.requests import with_course_requests
-from masar.scheduling.solver import solve
-from masar.scheduling.checker import inspect_solution
-from masar.sections import planned_data
-from masar.validation import InputError, prepare
+from massar.cli import main
+from massar.operations import apply_controls
+from massar.demand.requests import with_course_requests
+from massar.scheduling.solver import solve
+from massar.scheduling.checker import inspect_solution
+from massar.sections import planned_data
+from massar.validation import InputError, prepare
 from test_planning import fixture
 
 
@@ -29,8 +29,8 @@ class DepartmentTests(unittest.TestCase):
             source.write_text(json.dumps(fixture((10,))))
             out = root / 'out'
             args = ['--input', str(source), '--fixed-sections', '--output', str(out)]
-            with patch('masar.cli.__file__', str(root / 'masar/cli.py')), patch.dict(
-                    'os.environ', {'MASAR_STATE_DIR': str(root / 'state')}):
+            with patch('massar.cli.__file__', str(root / 'massar/cli.py')), patch.dict(
+                    'os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}):
                 for flags, seconds in [([], 30), (['--total-seconds', '12'], 12), (['--seconds', '45'], 45)]:
                     with self.subTest(flags=flags):
                         self.assertEqual(main(args + flags), 0)
