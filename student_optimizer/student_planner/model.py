@@ -81,7 +81,13 @@ class Selection:
             low, high = request.college_limits
             self.model.add(measured <= high)
             self.model.add(measured >= low).only_enforce_if([v.Not() for v in training])
-            if not request.college_target:
+            if request.college_target:
+                # Aiming at college hours alone, related courses (calculus, physics, ...) join
+                # only when requested; otherwise a neat week could pull one in uninvited.
+                for code, take in self.enrolled.items():
+                    if types.get(code) == "related" and code not in request.courses:
+                        self.model.add(take == 0)
+            else:
                 measured = total
         target = request.target_credits
         if target is None:

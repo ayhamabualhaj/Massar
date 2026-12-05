@@ -8,6 +8,7 @@ from collections import Counter
 from massar.demand.room_free import with_room_free_activities, allocate_room_free_activity
 from massar.demand.supervision import _solve, check_project_supervisors
 from massar.validation import prepare,InputError
+from massar.cli import run_store
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -48,8 +49,14 @@ class RoomFreeActivityTests(unittest.TestCase):
         self.assertEqual(before['enrollment_projection']['study_paths'],after['enrollment_projection']['study_paths'])
 
     def test_csv_retains_activities_without_room_or_fixed_time(self):
+        # Compare the active timetable with the input of the run that published it.
+        store = run_store(ROOT, ROOT/'massar_v2_output')
+        marker = store/'PUBLISHED_RUN.txt'
+        if not marker.is_file():
+            self.skipTest('No published run in this checkout yet.')
+        run = store/'runs'/marker.read_text().strip()
         with (ROOT/'massar_v2_output/timetable.csv').open(encoding='utf-8-sig') as f:rows=list(csv.DictReader(f))
-        snapshot = json.loads((ROOT/'extra information/massar_v2_output/input_snapshot.json').read_text())
+        snapshot = json.loads((run/'input_snapshot.json').read_text())
         activities = [s for s in snapshot['sections'] if s.get('room_free_activity')]
         codes = {s['course_code'] for s in activities}
         selected = [r for r in rows if r['رقم المادة'] in codes]

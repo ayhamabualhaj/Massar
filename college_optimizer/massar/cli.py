@@ -42,6 +42,24 @@ def _configured_seconds(path):
     return minutes * 60
 
 
+def run_store(root, out, default_name='massar_v2_output'):
+    """Return the folder that keeps the run history and reports for the output folder ``out``.
+
+    The default output keeps its runs in private state ($MASSAR_STATE_DIR, otherwise
+    ~/.local/state/massar/<checkout id>/); an external output keeps them next to itself.
+    """
+    root, out = Path(root).resolve(), Path(out).resolve()
+    state_home = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state'))
+    checkout_id = hashlib.sha256(os.fsencode(root)).hexdigest()[:16]
+    private = Path(os.environ.get('MASSAR_STATE_DIR', state_home / 'massar' / checkout_id)).expanduser().resolve()
+    if out == root / default_name:
+        return private / default_name
+    if out.is_relative_to(root) or 'MASSAR_STATE_DIR' in os.environ:
+        output_id = hashlib.sha256(os.fsencode(out)).hexdigest()[:16]
+        return private / f'{out.name}-{output_id}'
+    return out.parent / 'extra information' / out.name
+
+
 def main(argv=None):
     """Read the run options, prepare course demand, find a timetable, and save the result.
 
@@ -66,16 +84,7 @@ def main(argv=None):
         parser.error('--requests creates course demand; use section planning rather than --fixed-sections.')
     default_name = 'massar_official_output' if args.official else 'massar_v2_output'
     out = (args.output or root / default_name).resolve()
-    state_home = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state'))
-    checkout_id = hashlib.sha256(os.fsencode(root)).hexdigest()[:16]
-    private = Path(os.environ.get('MASSAR_STATE_DIR', state_home / 'massar' / checkout_id)).expanduser().resolve()
-    if out == root / default_name:
-        state = private / default_name
-    elif out.is_relative_to(root) or 'MASSAR_STATE_DIR' in os.environ:
-        output_id = hashlib.sha256(os.fsencode(out)).hexdigest()[:16]
-        state = private / f'{out.name}-{output_id}'
-    else:
-        state = out.parent / 'extra information' / out.name
+    state = run_store(root, out, default_name)
     old_mask = os.umask(0o077)
     try:
         with state_lock(state, '.workflow.lock'):
