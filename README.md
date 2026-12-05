@@ -17,7 +17,7 @@ cd student_optimizer && ../.venv/bin/python main.py   # only plan a student's we
 
 The root `main.py` runs the college optimizer and, when it succeeds, the student planner for
 the student chosen in `student_optimizer/settings.json`. The college solver can take up to
-the time limit in `college_optimizer/settings/solver.json`. To try another student without
+the time limit in `college_optimizer/settings/rules.csv`. To try another student without
 re-solving the college timetable, run the student planner alone.
 
 In PyCharm, use the **Massar (college + student)** run configuration for both, or

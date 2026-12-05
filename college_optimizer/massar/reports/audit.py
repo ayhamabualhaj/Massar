@@ -52,14 +52,14 @@ def data_quality(data):
     issue(
         'teacher_settings_unverified',
         staffing.get('active_teachers', 0) if not data.get('verification', {}).get('staff') else 0,
-        'Teacher qualifications come from one past semester and weekly limits are editable defaults; verify settings/teachers/.',
+        'Teacher qualifications come from one past semester and weekly limits are editable defaults; verify settings/teachers.csv.',
     )
     issue(
         'courses_open_to_any_teacher',
         len(
             set(staffing.get('courses_any_teacher', [])) - set(data.get('approved_unrestricted_courses', []))
         ),
-        "These courses are not in any teacher's courses column in settings/teachers/teachers.csv, so any active teacher may be assigned.",
+        "These courses are not in any teacher's courses column in settings/teachers.csv, so any active teacher may be assigned.",
     )
     issue(
         'estimated_meeting_patterns',

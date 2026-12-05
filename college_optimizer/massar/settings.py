@@ -165,39 +165,34 @@ def apply_room_capacities(data: Data, capacities: dict[str, int]) -> Data:
 # Students
 
 
-def read_student_counts(directory: Path | str) -> dict[StudentKey, int | None]:
-    """Read ``student/students.csv``; a blank second-semester count means unknown (None)."""
-    students = {}
-    path = Path(directory) / 'student' / 'students.csv'
-    for line, row in enumerate(_rows(path, ['year', 'semester', 'major', 'students']), 2):
-        year, semester, major = (row[key].strip() for key in ('year', 'semester', 'major'))
-        value = row['students'].strip()
-        need(
-            year.isdecimal() and semester in ('1', '2') and major,
-            f'{path}:{line}: expected numeric year, semester 1 or 2, and a major.',
-        )
-        key = (year, semester, major)
-        need(key not in students, f'{path}:{line}: duplicate student row: {key}.')
-        need(
-            value == '' or value.isdecimal(),
-            f'{path}:{line}: {key}: students must be a nonnegative integer or blank.',
-        )
-        need(
-            semester == '2' or value != '', f'{path}:{line}: {key}: first-semester students cannot be blank.'
-        )
-        students[key] = None if value == '' else int(value)
-    return students
+def _intake_key(row: Row, majors: dict[str, str]) -> StudentKey:
+    """(year, semester, major) of one major's row in the intake source."""
+    major = majors.get(row['التخصص أو مجموعة التخصصات'])
+    need(major is not None, f'Unknown major in intake source: {row["التخصص أو مجموعة التخصصات"]}.')
+    return row['السنة المرجعية'], '1' if row['الفصل'] == 'الأول' else '2', major
 
 
-def read_settings(directory: Path | str) -> tuple[dict[str, int], dict[StudentKey, int | None]]:
-    """Return the room capacities and student counts, for use with :func:`apply_room_capacities`."""
-    rooms = read_room_inventory(directory)
-    return {rid: row['capacity'] for rid, row in rooms.items()}, read_student_counts(directory)
+def intake_counts(intakes: list[Row], program_names: dict[str, str]) -> dict[StudentKey, int | None]:
+    """Each cohort's intake from the intake source; an unknown count (غير محدد) is None.
+
+    These counts are weights: :func:`apply_major_totals` scales them to each major's total.
+    """
+    majors = {name: code for code, name in program_names.items()}
+    counts = {}
+    for row in intakes:
+        if row['نوع الصف'] != 'تخصص مستقل':
+            continue
+        key = _intake_key(row, majors)
+        need(key not in counts, f'Duplicate major in intake source: {key}.')
+        value = row['عدد الطلبة الجدد'].strip()
+        need(value == 'غير محدد' or value.isdecimal(), f'{key}: invalid intake count {value!r}.')
+        counts[key] = None if value == 'غير محدد' else int(value)
+    return counts
 
 
 def read_major_totals(directory: Path | str, program_names: dict[str, str]) -> dict[str, int]:
-    """Read editable active-student totals for every configured major."""
-    path = Path(directory) / 'student' / 'major_students.csv'
+    """Read ``major_students.csv``: the number of students in each major."""
+    path = Path(directory) / 'major_students.csv'
     totals = {}
     for line, row in enumerate(_rows(path, ['major', 'students']), 2):
         major, value = row['major'].strip(), row['students'].strip()
@@ -216,7 +211,7 @@ def read_major_totals(directory: Path | str, program_names: dict[str, str]) -> d
 def apply_major_totals(
     counts: dict[StudentKey, int | None], totals: dict[str, int]
 ) -> dict[StudentKey, int | None]:
-    """Allocate each major's total across known cohorts using their CSV weights.
+    """Allocate each major's total across known cohorts using their intake counts as weights.
 
     Unknown second-semester cohorts stay unknown. Largest remainders preserve the
     exact requested total while making edits deterministic.
@@ -230,7 +225,7 @@ def apply_major_totals(
         weight = sum(output[key] for key in keys)
         need(
             weight > 0 or target == 0,
-            f'{major}: positive major total needs a positive cohort weight in students.csv.',
+            f'{major}: positive major total needs a positive cohort weight in the intake source.',
         )
         if target == 0:
             for key in keys:
@@ -250,18 +245,13 @@ def apply_student_counts(
 ) -> list[Row]:
     """Replace individual-major counts and recalculate displayed totals."""
     output = copy.deepcopy(intakes)
-    names = {name: code for code, name in program_names.items()}
+    majors = {name: code for code, name in program_names.items()}
     source_keys = set()
     totals = {}
     for row in output:
         if row['نوع الصف'] != 'تخصص مستقل':
             continue
-        key = (
-            row['السنة المرجعية'],
-            '1' if row['الفصل'] == 'الأول' else '2',
-            names.get(row['التخصص أو مجموعة التخصصات']),
-        )
-        need(key[2] is not None, f'Unknown major in intake source: {row["التخصص أو مجموعة التخصصات"]}.')
+        key = _intake_key(row, majors)
         need(key not in source_keys, f'Duplicate major in intake source: {key}.')
         source_keys.add(key)
         need(key in counts, f'Missing student setting for {key}.')
@@ -286,17 +276,17 @@ COURSE_CATEGORIES = (
     'Faculty-College Elective Courses',
     'Major Elective Courses',
 )
-COURSE_COLUMNS = ['course_code', 'course_name', 'category_folder', 'catalog_types', 'enabled']
+COURSE_COLUMNS = ['course_code', 'course_name', 'category', 'catalog_types', 'enabled']
 
 
 def read_course_switches(directory: Path | str, catalog_codes: set[str]) -> dict[str, bool]:
-    """Read ``All Courses/courses.csv``, the one course list: each course's on/off switch."""
+    """Read ``courses.csv``, the one course list: each course's on/off switch."""
     switches = {}
-    path = Path(directory) / 'All Courses' / 'courses.csv'
+    path = Path(directory) / 'courses.csv'
     for line, row in enumerate(_rows(path, COURSE_COLUMNS), 2):
         code = row['course_code'].strip()
         flag = row['enabled'].strip()
-        category = row['category_folder'].strip()
+        category = row['category'].strip()
         need(code in catalog_codes, f'{path}:{line}: unknown catalog course {code}.')
         need(code not in switches, f'{path}:{line}: duplicate course {code}.')
         need(category in COURSE_CATEGORIES, f'{path}:{line}: invalid category for {code}.')
@@ -382,13 +372,13 @@ def _read_teacher_list(
 
 
 def _faculty_course_names(settings: Path, catalog_codes: set[str]) -> dict[str, str]:
-    """Faculty-taught courses (from ``courses/All Courses/courses.csv``, minus ``data/external.json``)."""
+    """Faculty-taught courses (from ``courses.csv``, minus ``data/external.json``)."""
     outside = read_data('external.json')['courses']
-    catalog = _rows(settings / 'courses/All Courses/courses.csv', COURSE_COLUMNS)
+    catalog = _rows(settings / 'courses.csv', COURSE_COLUMNS)
     faculty = {
         r['course_code'].strip(): ' '.join(r['course_name'].split())
         for r in catalog
-        if r['category_folder'].strip() in FACULTY_CATEGORIES and r['course_code'].strip() not in outside
+        if r['category'].strip() in FACULTY_CATEGORIES and r['course_code'].strip() not in outside
     }
     unknown = sorted(set(faculty) - catalog_codes)
     need(not unknown, f'Faculty courses missing from the degree plans: {unknown}.')
@@ -445,12 +435,12 @@ def _teacher_courses(
 def read_teachers(directory: Path | str, catalog_codes: set[str]) -> Data | None:
     """Read active teachers, the courses each may teach, and the load rules.
 
-    Reads ``teachers/teachers.csv``, the load switches in ``rules.csv`` and, to recognise the
-    course names in the ``courses`` column, ``courses/All Courses/courses.csv`` and ``data/external.json``.
-    Returns None when ``teachers/teachers.csv`` does not exist (teachers off).
+    Reads ``teachers.csv``, the load switches in ``rules.csv`` and, to recognise the course
+    names in the ``courses`` column, ``courses.csv`` and ``data/external.json``.
+    Returns None when ``teachers.csv`` does not exist (teachers off).
     """
     settings = Path(directory)
-    path = settings / 'teachers/teachers.csv'
+    path = settings / 'teachers.csv'
     if not path.exists():
         return None
     teachers, names, courses = _read_teacher_list(path)
@@ -464,5 +454,5 @@ def read_teachers(directory: Path | str, catalog_codes: set[str]) -> Data | None
         extra_after_base=rules['extra_only_after_every_base_load_is_full'],
         shared_evenly=rules['extra_hours_shared_evenly'],
         unrestricted_courses=sorted(unrestricted),
-        source='settings/teachers/',
+        source='settings/teachers.csv',
     )

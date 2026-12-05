@@ -41,14 +41,14 @@ class InputAndOutput(unittest.TestCase):
         self.work = Path(temporary.name)
         self.college = self.work / "college"
         self.settings = self.college / "settings"
-        (self.settings / "teachers").mkdir(parents=True)
+        self.settings.mkdir(parents=True)
         (self.college / "course_requirements").mkdir()
         (self.college / "data").mkdir()
         write(self.college / "course_requirements/five_majors_degree_plans.json", {
             "records": [dict(course_code="001", course_name="مختبر", credit_hours=1)]})
         (self.settings / "rooms.csv").write_text(
             "room_id,room_name,building\nr1,مختبر الحاسوب,West\n", encoding="utf-8-sig")
-        (self.settings / "teachers/teachers.csv").write_text(
+        (self.settings / "teachers.csv").write_text(
             "teacher_id,teacher_name\nt1,مدرس تجريبي\n", encoding="utf-8-sig")
         write(self.settings / "operations.json", {"travel_minutes": {"West": {"East": 9}}})
         write(self.college / "data/course_types.json", {"001": "lab"})

@@ -28,7 +28,7 @@ def with_teachers(data: Data, staff: dict) -> Data:
         qualified = sorted(staff['qualifications'].get(code, []))
         need(
             qualified or code not in staff['qualifications'],
-            f'{code}: no active teacher selected. Check the courses column in settings/teachers/teachers.csv.',
+            f'{code}: no active teacher selected. Check the courses column in settings/teachers.csv.',
         )
         if not qualified:
             qualified = active

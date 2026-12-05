@@ -5,37 +5,42 @@ import unittest
 from pathlib import Path
 
 from massar.demand.enrollment import read_intakes
-from massar.settings import (read_rules, read_settings, read_course_switches, read_major_totals,
-                             apply_room_capacities, apply_student_counts, apply_major_totals)
+from massar.settings import (read_rules, read_room_inventory, read_course_switches, read_major_totals,
+                             apply_room_capacities, apply_student_counts, apply_major_totals, intake_counts)
 from massar.errors import InputError
 
 
 ROOT = Path(__file__).resolve().parents[1]
+NAMES = {'SE':'هندسة البرمجيات', 'CS':'علم الحاسوب', 'AI':'علم البيانات والذكاء الاصطناعي',
+         'CYBER':'الأمن السيبراني', 'CIS':'نظم المعلومات الحاسوبية'}
+
+
+def _settings():
+    """Room capacities from rooms.csv, and each cohort's intake from the intake source."""
+    rooms = {rid: room['capacity'] for rid, room in read_room_inventory(ROOT/'settings').items()}
+    return rooms, intake_counts(read_intakes(ROOT/'extra information/student_numbers/student_expected_number_for_each_semester.csv'), NAMES)
 
 
 class SettingsTests(unittest.TestCase):
     def test_course_switches_cover_current_timetable_and_allow_disabling(self):
         catalog = json.loads((ROOT/'course_requirements/five_majors_degree_plans.json').read_text())
         codes = {record['course_code'] for record in catalog['records']}
-        switches = read_course_switches(ROOT/'settings/courses', codes)
+        switches = read_course_switches(ROOT/'settings', codes)
         self.assertEqual(set(switches), {record['course_code'] for record in catalog['records']
                                          if record['category'] in ('كلية إجباري', 'تخصص إجباري', 'تخصص اختياري')})
         self.assertFalse(switches['0202100'])
         with (ROOT/'extra information/university_schedule/real_university_schedule.tsv').open(
                 encoding='utf-8-sig', newline='') as stream:
             real_codes = {row['رقم المادة'] for row in csv.DictReader(stream, delimiter='\t')}
-        with (ROOT/'settings/courses/All Courses/courses.csv').open(encoding='utf-8', newline='') as stream:
+        with (ROOT/'settings/courses.csv').open(encoding='utf-8', newline='') as stream:
             rows = list(csv.DictReader(stream))
         self.assertTrue(all(not switches[row['course_code']] for row in rows
             if 'تخصص اختياري' in row['catalog_types'] and row['course_code'] not in real_codes))
         self.assertTrue(switches['0612112'])
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
-            for path in (ROOT/'settings/courses').glob('*/courses.csv'):
-                target = base/path.parent.name/'courses.csv'
-                target.parent.mkdir(parents=True)
-                target.write_bytes(path.read_bytes())
-            target = base/'All Courses'/'courses.csv'
+            target = base/'courses.csv'
+            target.write_bytes((ROOT/'settings/courses.csv').read_bytes())
             with target.open(encoding='utf-8', newline='') as stream:
                 rows = list(csv.DictReader(stream))
             row = next(row for row in rows if row['course_code'] == '0612112')
@@ -47,24 +52,20 @@ class SettingsTests(unittest.TestCase):
             self.assertFalse(read_course_switches(base, codes)['0612112'])
 
     def test_current_settings_preserve_source_counts_and_capacities(self):
-        rooms, students = read_settings(ROOT/'settings')
+        rooms, students = _settings()
         data = json.loads((ROOT/'data/massar_section_templates.json').read_text())
         adjusted = apply_room_capacities(data, rooms)
         self.assertEqual({r['id']: r['capacity'] for r in adjusted['rooms']}, rooms)
         self.assertEqual(data, adjusted)
         source = read_intakes(ROOT/'extra information/student_numbers/student_expected_number_for_each_semester.csv')
-        names = {'SE':'هندسة البرمجيات', 'CS':'علم الحاسوب',
-                 'AI':'علم البيانات والذكاء الاصطناعي', 'CYBER':'الأمن السيبراني',
-                 'CIS':'نظم المعلومات الحاسوبية'}
+        names = NAMES
         self.assertEqual(apply_student_counts(source, students, names), source)
 
     def test_edits_change_inputs_without_mutating_sources(self):
-        rooms, students = read_settings(ROOT/'settings')
+        rooms, students = _settings()
         data = json.loads((ROOT/'data/massar_section_templates.json').read_text())
         source = read_intakes(ROOT/'extra information/student_numbers/student_expected_number_for_each_semester.csv')
-        names = {'SE':'هندسة البرمجيات', 'CS':'علم الحاسوب',
-                 'AI':'علم البيانات والذكاء الاصطناعي', 'CYBER':'الأمن السيبراني',
-                 'CIS':'نظم المعلومات الحاسوبية'}
+        names = NAMES
         rooms['T101'] = 80
         students['2026', '1', 'SE'] = 170
         changed = apply_room_capacities(data, rooms)
@@ -77,10 +78,8 @@ class SettingsTests(unittest.TestCase):
             if r['السنة المرجعية']=='2026' and r['الفصل']=='الأول' and r['نوع الصف']=='إجمالي الفصل'), '400')
 
     def test_major_totals_change_intake_counts_used_for_demand(self):
-        _, cohort_weights = read_settings(ROOT/'settings')
-        names = {'SE':'هندسة البرمجيات', 'CS':'علم الحاسوب',
-                 'AI':'علم البيانات والذكاء الاصطناعي', 'CYBER':'الأمن السيبراني',
-                 'CIS':'نظم المعلومات الحاسوبية'}
+        _, cohort_weights = _settings()
+        names = NAMES
         totals = read_major_totals(ROOT/'settings', names)
         self.assertEqual(totals, {'SE':190, 'CS':188, 'AI':171, 'CYBER':150, 'CIS':192})
         adjusted = apply_major_totals(cohort_weights, totals)
@@ -105,10 +104,8 @@ class SettingsTests(unittest.TestCase):
                 writer = csv.writer(stream)
                 writer.writerow(['room_id','room_name','room_type','capacity'])
                 writer.writerow(['T101','101','classroom','zero'])
-            (path/'student').mkdir()
-            (path/'student'/'students.csv').write_text('year,semester,major,students\n2026,1,SE,169\n')
             with self.assertRaisesRegex(InputError, 'capacity must be a positive integer'):
-                read_settings(path)
+                read_room_inventory(path)
 
     def test_rules_file_values_defaults_and_mistakes(self):
         rules = read_rules(ROOT/'settings')

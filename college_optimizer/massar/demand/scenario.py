@@ -10,11 +10,11 @@ from massar.settings import (
     apply_major_totals,
     apply_room_inventory,
     apply_student_counts,
+    intake_counts,
     read_course_switches,
     read_major_totals,
     read_room_inventory,
     read_rules,
-    read_student_counts,
     read_teachers,
 )
 from massar.weekdays import sunday_input
@@ -85,17 +85,18 @@ def _teaching_reference(historical, curriculum, forecast, rooms):
     return reference
 
 
-def _project_intakes(root, data, reference, curriculum, student_counts):
+def _project_intakes(root, data, reference, curriculum):
     """Distribute each major's students across cohorts and estimate their course enrollments."""
     forecast = data['enrollment_generation']
     names = forecast['program_names']
     totals = read_major_totals(root / 'settings', names)
-    counts = apply_major_totals(student_counts, totals)
-    intakes = apply_student_counts(read_intakes(root / forecast['intake_source']), counts, names)
+    source = read_intakes(root / forecast['intake_source'])
+    counts = apply_major_totals(intake_counts(source, names), totals)
+    intakes = apply_student_counts(source, counts, names)
     forecast = dict(
         forecast,
         major_student_totals=totals,
-        major_student_totals_source='settings/student/major_students.csv',
+        major_student_totals_source='settings/major_students.csv',
     )
     data = with_intake_enrollments(
         reference, curriculum, intakes, policy=forecast, cached_projection=data.get('enrollment_projection')
@@ -208,7 +209,6 @@ def prepare_scenario(
     # An explicit section list supplies its own room inventory and capacities.
     if input_path is None or forecast.get('enabled'):
         rooms = read_room_inventory(root / 'settings')
-        student_counts = read_student_counts(root / 'settings')
         data = apply_room_inventory(data, rooms)
     reference = historical = data
     curriculum = None
@@ -219,9 +219,7 @@ def prepare_scenario(
                 '--fixed-sections requires a fixed section input, not an intake-demand snapshot.'
             )
         curriculum = _read_json(root / forecast['curriculum_source'])
-        switches = read_course_switches(
-            root / 'settings/courses', {r['course_code'] for r in curriculum['records']}
-        )
+        switches = read_course_switches(root / 'settings', {r['course_code'] for r in curriculum['records']})
         forecast = dict(forecast, enabled_course_codes=sorted(code for code in switches if switches[code]))
         data['enrollment_generation'] = forecast
         historical = sunday_input(_read_json(root / forecast['reference_source']))
@@ -233,7 +231,7 @@ def prepare_scenario(
         print('Demand source: supplied course requests.')
     elif forecast.get('enabled'):
         source = 'intake_forecast'
-        data, reference = _project_intakes(root, data, reference, curriculum, student_counts)
+        data, reference = _project_intakes(root, data, reference, curriculum)
         print(
             f'Estimated students: {data["enrollment_projection"]["estimated_students"]}; '
             f'cohort groups: {len(data["groups"])}'

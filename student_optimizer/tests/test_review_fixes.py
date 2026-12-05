@@ -59,14 +59,14 @@ class UntimedActivities(unittest.TestCase):
     def test_loader_reads_offered_activities_only(self):
         with tempfile.TemporaryDirectory() as temporary:
             college = Path(temporary)
-            (college / "settings/teachers").mkdir(parents=True)
+            (college / "settings").mkdir(parents=True)
             (college / "course_requirements").mkdir()
             (college / "data").mkdir()
             write(college / "course_requirements/five_majors_degree_plans.json", {"records": [
                 dict(course_code=c, course_name=f"مادة {c}", credit_hours=3)
                 for c in ("GP", "FT", "OFF")]})
             (college / "settings/rooms.csv").write_text("room_id,room_name\n")
-            (college / "settings/teachers/teachers.csv").write_text("teacher_id,teacher_name\n")
+            (college / "settings/teachers.csv").write_text("teacher_id,teacher_name\n")
             write(college / "settings/operations.json", {"travel_minutes": {}})
             write(college / "data/course_types.json", {
                 "GP": "graduation_project", "FT": "field_training", "OFF": "graduation_project"})

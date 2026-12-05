@@ -15,14 +15,14 @@ python -m venv ../.venv
 
 The tested Linux CPython 3.14.8 environment is pinned in `requirements-py314.lock`. The CSV exporters use the standard library. OR-Tools itself requires pandas.
 
-Set `time_limit_minutes` in [solver settings](settings/solver.json) to choose how long Massar can spend preparing and searching for a timetable. The default is 15 minutes. Use `--seconds 300` for a five-minute override on one run. `--total-seconds` can impose a shorter overall deadline. Writing and checking the completed result take additional time. Input errors are printed with a run location and saved in `error.json`. A successful publication exits with 0. A failed run or blocked publication exits with 2.
+Set `time_limit_minutes` in [settings/rules.csv](settings/rules.csv) to choose how long Massar can spend preparing and searching for a timetable (15 minutes if it is left out). Use `--seconds 300` for a five-minute override on one run. `--total-seconds` can impose a shorter overall deadline. Writing and checking the completed result take additional time. Input errors are printed with a run location and saved in `error.json`. A successful publication exits with 0. A failed run or blocked publication exits with 2.
 
 ## Inputs and rules
 
 - **Weekdays.** Use Sunday = 1 through Saturday = 7 in settings and schedule JSON.
   Sunday, Tuesday and Thursday are `[1, 3, 5]`. New snapshots and results declare
   `"day_numbering": "sunday_first"`. Archived Massar runs retain their original encoding.
-- **Forecast.** Edit `settings/forecast.json`, the intake and room CSVs, course switches, staff settings and department rules. The bundled `data/massar_data_v2.json` supplies a reference snapshot and validated study-plan cache. New runs save their derived inputs separately.
+- **Forecast.** Edit the files in `settings/`: the current term, student totals, rooms, course switches and teachers. The forecast method itself is in `data/forecast.json`. The bundled `data/massar_data_v2.json` supplies a reference snapshot and validated study-plan cache. New runs save their derived inputs separately.
 - **Registrations.** Supply `--requests requests.json`. Each record has a unique opaque `id`, a positive `students` count and a list of `course_codes` strings. Preserve leading zeros. For example, `[{"id":"group-a","students":4,"course_codes":["0612102"]}]`. Field training occupies its own semester. Graduation projects can accompany other courses.
 - **Section lists.** Supply `--input input.json --fixed-sections` for an approved list, including explicitly shared classes. Fixed and planning modes accept `--workers`. Use the input's own operational settings with a standalone section list.
 - **Operational rules.** Staff can specify confirmed external offerings, time, room and teacher commitments, class caps, building travel times, daily teaching and span limits, teacher preferences, and supervision credits. None are set by default; they go in an optional `settings/operations.json`. See [department settings and examples](settings/README.md).
@@ -40,5 +40,6 @@ Use `--seed-run PATH_TO_ARCHIVED_RUN` to start section planning from an earlier 
 
 - [Scenario preparation](massar/demand/scenario.py), [solver](massar/scheduling/solver.py), [independent timetable checks](massar/scheduling/checker.py), and [publishing](massar/reports/output.py).
 - `course_requirements/` contains the degree plans and their source images. `data/massar_section_templates.json` contains the historical teaching templates.
-- `extra information/` contains bundled historical outputs, university schedule references and regression fixtures. The intake source referenced by `settings/forecast.json` is a live input.
+- `data/` also holds the fixed course data the department rarely changes: `course_types.json` (labs, field training, graduation projects), `external.json` (courses taught by other faculties and their estimated rooms), `meeting_patterns.json` (meeting patterns for courses with no known hours) and `forecast.json` (the intake forecast method).
+- `extra information/` contains bundled historical outputs, university schedule references and regression fixtures. The intake source referenced by `data/forecast.json` is a live input.
 - `docs/Massar_Optimizer_V2_{AR,EN}.{html,pdf}` summarizes the bundled run. Regenerate HTML with `python docs/generate_massar_ar.py --run PATH_TO_ARCHIVED_RUN`. The sample timetable HTML, scenario notes, earlier audit and deployment-review inventory document earlier project states.

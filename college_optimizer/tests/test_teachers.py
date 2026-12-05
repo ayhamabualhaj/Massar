@@ -28,13 +28,10 @@ HEADER = 'teacher_id,teacher_name,active,rank,base_weekly_hours,max_extra_hours,
 def _settings(teachers):
     """Settings with one faculty course (Math) and one course taught outside IT (Calculus, in data/external.json)."""
     directory = Path(tempfile.mkdtemp())
-    (directory / 'teachers').mkdir()
-    (directory / 'teachers/teachers.csv').write_text(HEADER + teachers)
-    catalog = directory / 'courses/All Courses/courses.csv'
-    catalog.parent.mkdir(parents=True)
-    catalog.write_text('course_code,course_name,category_folder,catalog_types,enabled\n'
-                       '0612102,Math,Faculty Requirements,كلية إجباري,1\n'
-                       '0302106,Calculus,Faculty Requirements,كلية إجباري,1\n')
+    (directory / 'teachers.csv').write_text(HEADER + teachers)
+    (directory / 'courses.csv').write_text('course_code,course_name,category,catalog_types,enabled\n'
+                                         '0612102,Math,Faculty Requirements,كلية إجباري,1\n'
+                                         '0302106,Calculus,Faculty Requirements,كلية إجباري,1\n')
     return directory
 
 
@@ -46,10 +43,10 @@ class TeacherSettingsTests(unittest.TestCase):
         selected = with_teachers(data, read_teachers(directory, CATALOG))
         result = solve(selected, plan_sections=False, optimize=False)
         self.assertEqual(result['assignments'][0]['teacher_id'], 'B')
-        (directory / 'teachers/teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,0,\nB,ب,1,مدرس,,,0,\n')
+        (directory / 'teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,0,\nB,ب,1,مدرس,,,0,\n')
         with self.assertRaisesRegex(InputError, '0612102: no active teacher selected'):
             with_teachers(data, read_teachers(directory, CATALOG))
-        (directory / 'teachers/teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,0,Calculus\n')
+        (directory / 'teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,0,Calculus\n')
         with self.assertRaisesRegex(InputError, 'external'):
             read_teachers(directory, CATALOG)
 
@@ -74,7 +71,7 @@ class TeacherSettingsTests(unittest.TestCase):
     def test_field_training_without_its_major_is_rejected_with_the_choices(self):
         directory = Path(tempfile.mkdtemp())
         shutil.copytree(ROOT / 'settings', directory, dirs_exist_ok=True)
-        path = directory / 'teachers/teachers.csv'
+        path = directory / 'teachers.csv'
         path.write_text(path.read_text(encoding='utf-8-sig').replace('التدريب الميداني - CS', 'التدريب الميداني'))
         with self.assertRaisesRegex(InputError, 'T02 .*Write one of: التدريب الميداني - CS'):
             read_teachers(directory, CATALOG)
