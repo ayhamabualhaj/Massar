@@ -118,7 +118,7 @@ def check_project_supervisors(data: Data) -> None:
             False,
             'Graduation project supervision is impossible: '
             + reasons
-            + ' Mark more supervisors with 1 in settings/teachers/faculty_courses/.',
+            + " Add the project to more teachers' courses column in settings/teachers/teachers.csv.",
         )
 
 
@@ -153,7 +153,7 @@ def assign_project_supervision(data: Data, result: Result) -> None:
             + [
                 'The timetable was found, but graduation project teams cannot all be supervised within '
                 "the teachers' weekly limits (one hour per team, at most three teams each). Mark more "
-                'supervisors in settings/teachers/faculty_courses/ or raise max_extra_hours.'
+                'supervisors in the courses column of settings/teachers/teachers.csv or raise max_extra_hours.'
             ],
         )
         return

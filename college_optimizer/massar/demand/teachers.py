@@ -11,7 +11,7 @@ from massar.weekdays import sunday_input
 def with_teachers(data: Data, staff: dict) -> Data:
     """Enable teacher constraints using the active teachers and their qualified courses.
 
-    Courses taught outside IT need no IT teacher. A course with no qualification row
+    Courses taught outside IT need no IT teacher. A course that is not a faculty course
     may be taught by any active teacher; such courses are listed in the result.
     """
     output = copy.deepcopy(sunday_input(data))
@@ -28,7 +28,7 @@ def with_teachers(data: Data, staff: dict) -> Data:
         qualified = sorted(staff['qualifications'].get(code, []))
         need(
             qualified or code not in staff['qualifications'],
-            f'{code}: no active teacher selected. Check settings/teachers/faculty_courses/ and teachers.csv.',
+            f'{code}: no active teacher selected. Check the courses column in settings/teachers/teachers.csv.',
         )
         if not qualified:
             qualified = active

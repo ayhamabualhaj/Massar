@@ -11,7 +11,6 @@ from pathlib import Path
 
 from .errors import InputError, need
 from .records import Data, Record
-from .weekdays import DAY_NUMBERS
 
 Row = dict[str, str]
 StudentKey = tuple[str, str, str]
@@ -251,24 +250,20 @@ TEACHER_COLUMNS = [
     'base_weekly_hours',
     'max_extra_hours',
     'historical_weekly_hours',
+    'courses',
 ]
 # Department rule: base teaching load (نصاب) by rank, plus at most six extra hours.
 RANK_BASE_HOURS = {'مدرس': 15, 'دكتور': 12, 'أستاذ دكتور': 9}
 DEFAULT_MAX_EXTRA_HOURS = 6
-QUALIFICATION_COLUMNS = ['course_code', 'course_name', 'teacher_id', 'teacher_name', 'source']
-UNAVAILABLE_COLUMNS = ['teacher_id', 'day', 'from', 'to']
 LOAD_RULES = ('extra_only_after_every_base_load_is_full', 'extra_hours_shared_evenly')
 FACULTY_CATEGORIES = ('Faculty Requirements', 'Faculty-College Elective Courses', 'Major Elective Courses')
-
-
-def _minutes(text: str, path: Path) -> int:
-    """Parse HH:MM into minutes after midnight."""
-    hours, _, minutes = text.strip().partition(':')
-    need(
-        hours.isdecimal() and minutes.isdecimal() and int(minutes) < 60 and int(hours) < 24,
-        f'{path}: invalid time {text!r}; use HH:MM.',
-    )
-    return int(hours) * 60 + int(minutes)
+COURSE_SEPARATOR = ';'
+# The first four digits of an IT course code name the major that owns it.
+MAJOR_PREFIXES = {'0612': 'CS', '0613': 'CIS', '0614': 'SE', '0615': 'AI', '0616': 'CYBER'}
+# Each major has its own course with this name and its own supervisor: write "<name> - <major>".
+NAMES_TAGGED_BY_MAJOR = ('التدريب الميداني',)
+# Several codes with this name are one course with one teacher: the name covers every code.
+NAMES_OF_ONE_COURSE = ('الحوسبة عالية الأداء والبيانات الضخمة',)
 
 
 def _hours(text: str, default: float, label: str) -> float:
@@ -284,18 +279,21 @@ def _hours(text: str, default: float, label: str) -> float:
     return hours
 
 
-def _read_teacher_list(path: Path) -> tuple[dict[str, Record], set[str], dict[str, str]]:
-    """Read ``teachers.csv``: the active teachers, the inactive IDs, and every teacher's name."""
-    teachers, inactive, names = {}, set(), {}
+def _read_teacher_list(
+    path: Path,
+) -> tuple[dict[str, Record], dict[str, str], dict[str, tuple[int, list[str]]]]:
+    """Read ``teachers.csv``: the active teachers, every teacher's name, and each teacher's courses."""
+    teachers, names, courses = {}, {}, {}
     for line, row in enumerate(_rows(path, TEACHER_COLUMNS), 2):
         tid, name = row['teacher_id'].strip(), row['teacher_name'].strip()
         active, rank = row['active'].strip(), row['rank'].strip()
         need(
-            tid and tid not in teachers and tid not in inactive,
+            tid and tid not in names,
             f'{path}:{line}: duplicate or blank teacher ID {tid!r}.',
         )
         need(name, f'{path}:{line}: {tid} needs a name.')
         names[tid] = name
+        courses[tid] = (line, [c.strip() for c in row['courses'].split(COURSE_SEPARATOR) if c.strip()])
         need(active in ('0', '1'), f'{path}:{line}: {tid} active must be 1 or 0.')
         need(rank in RANK_BASE_HOURS, f'{path}:{line}: {tid} rank must be one of {sorted(RANK_BASE_HOURS)}.')
         base = _hours(
@@ -305,7 +303,6 @@ def _read_teacher_list(path: Path) -> tuple[dict[str, Record], set[str], dict[st
             row['max_extra_hours'], DEFAULT_MAX_EXTRA_HOURS, f'{path}:{line}: {tid} max_extra_hours'
         )
         if active == '0':
-            inactive.add(tid)
             continue
         teachers[tid] = dict(
             id=tid,
@@ -317,96 +314,69 @@ def _read_teacher_list(path: Path) -> tuple[dict[str, Record], set[str], dict[st
             max_weekly_minutes=round((base + extra) * 60),
         )
     need(bool(teachers), f'{path}: at least one active teacher is required.')
-    return teachers, inactive, names
+    return teachers, names, courses
 
 
-def _read_qualifications(
-    path: Path,
-    catalog_codes: set[str],
-    teachers: dict[str, Record],
-    inactive: set[str],
-    names: dict[str, str],
-) -> dict[str, list[str]]:
-    """Read the optional legacy ``qualifications.csv``: course code to active teacher IDs."""
-    qualifications = {}
-    if not path.exists():
-        return qualifications
-    for line, row in enumerate(_rows(path, QUALIFICATION_COLUMNS, allow_empty=True), 2):
-        code, tid = row['course_code'].strip(), row['teacher_id'].strip()
-        need(code in catalog_codes, f'{path}:{line}: unknown catalog course {code}.')
-        need(tid in teachers or tid in inactive, f'{path}:{line}: unknown teacher {tid}.')
-        need(
-            row['teacher_name'].strip() == names[tid],
-            f'{path}:{line}: {code}, {tid} is named {row["teacher_name"].strip()!r}; teachers.csv says {names[tid]!r}.',
-        )
-        ids = qualifications.setdefault(code, [])
-        if tid in teachers:
-            need(tid not in ids, f'{path}:{line}: duplicate row {code}, {tid}.')
-            ids.append(tid)
-    return qualifications
-
-
-def _faculty_course_names(settings: Path) -> dict[str, str]:
+def _faculty_course_names(settings: Path, catalog_codes: set[str]) -> dict[str, str]:
     """Faculty-taught courses (from ``courses/All Courses/courses.csv``, minus ``external.json``)."""
     with (settings / 'external.json').open(encoding='utf-8-sig') as stream:
         outside = json.load(stream)['courses']
     catalog = _rows(settings / 'courses/All Courses/courses.csv', COURSE_COLUMNS)
-    return {
-        r['course_code']: r['course_name']
+    faculty = {
+        r['course_code'].strip(): ' '.join(r['course_name'].split())
         for r in catalog
-        if r['category_folder'] in FACULTY_CATEGORIES and r['course_code'] not in outside
+        if r['category_folder'].strip() in FACULTY_CATEGORIES and r['course_code'].strip() not in outside
     }
+    unknown = sorted(set(faculty) - catalog_codes)
+    need(not unknown, f'Faculty courses missing from the degree plans: {unknown}.')
+    return faculty
 
 
-def _faculty_teacher_choices(
-    folder: Path,
-    faculty: dict[str, str],
+def course_labels(faculty: dict[str, str]) -> dict[str, list[str]]:
+    """How a course is written in the ``courses`` column, and the course codes each label stands for.
+
+    A label is the course name, except for the names in ``NAMES_TAGGED_BY_MAJOR``, which add
+    the major (``التدريب الميداني - CS``). A name in ``NAMES_OF_ONE_COURSE`` covers all its codes.
+    """
+    codes_by_name = {}
+    for code, name in faculty.items():
+        codes_by_name.setdefault(name, []).append(code)
+    labels = {}
+    for name, codes in codes_by_name.items():
+        if name in NAMES_TAGGED_BY_MAJOR:
+            for code in codes:
+                need(code[:4] in MAJOR_PREFIXES, f'{code} {name}: the code does not name an IT major.')
+                labels[f'{name} - {MAJOR_PREFIXES[code[:4]]}'] = [code]
+            continue
+        need(
+            len(codes) == 1 or name in NAMES_OF_ONE_COURSE,
+            f'Courses {sorted(codes)} share the name {name!r}. In massar/settings.py, add it to '
+            'NAMES_OF_ONE_COURSE if they are one course, or NAMES_TAGGED_BY_MAJOR if each major has its own.',
+        )
+        labels[name] = sorted(codes)
+    return labels
+
+
+def _teacher_courses(
+    path: Path,
+    labels: dict[str, list[str]],
     names: dict[str, str],
+    courses: dict[str, tuple[int, list[str]]],
     active: dict[str, Record],
-    catalog_codes: set[str],
 ) -> dict[str, list[str]]:
-    """Read one ``faculty_courses/<id> <name>.csv`` per teacher: course code to allowed active teachers."""
-    files = {path.name: path for path in folder.glob('*.csv')}
-    expected = {f'{tid} {name}.csv' for tid, name in names.items()}
-    need(
-        expected == files.keys(),
-        f'{folder}: missing teacher files {sorted(expected - files.keys())}, unexpected files {sorted(files.keys() - expected)}.',
-    )
-    choices = {code: [] for code in faculty}
-    for tid, name in names.items():
-        path = files[f'{tid} {name}.csv']
-        seen = set()
-        for line, row in enumerate(_rows(path, ['course_code', 'course_name', 'can_teach']), 2):
-            code = row['course_code'].strip()
-            need(
-                code in catalog_codes and code in faculty and code not in seen,
-                f'{path}:{line}: unknown, external or duplicate faculty course {code}.',
-            )
-            seen.add(code)
-            need(
-                row['course_name'].strip() == faculty[code],
-                f'{path}:{line}: incorrect course name for {code}.',
-            )
-            flag = row['can_teach'].strip()
-            need(flag in ('0', '1'), f'{path}:{line}: {code}: enter 1 to allow or 0 to remove.')
-            if flag == '1' and tid in active:
-                choices[code].append(tid)
-        need(seen == faculty.keys(), f'{path}: missing faculty courses {sorted(faculty.keys() - seen)}.')
+    """Turn each teacher's ``courses`` cell into course code to active teacher IDs, for every faculty course."""
+    choices = {code: [] for codes in labels.values() for code in codes}
+    for tid, (line, written) in courses.items():
+        where = f'{path}:{line}: {tid} {names[tid]}'
+        need(len(written) == len(set(written)), f'{where}: a course is listed twice.')
+        for label in written:
+            tagged = [known for known in labels if known.startswith(f'{label} - ')]
+            hint = f' Write one of: {", ".join(tagged)}.' if tagged else ''
+            need(label in labels, f'{where}: unknown or external faculty course {label!r}.{hint}')
+            if tid in active:
+                for code in labels[label]:
+                    choices[code].append(tid)
     return choices
-
-
-def _add_unavailable_times(path: Path, teachers: dict[str, Record], inactive: set[str]) -> None:
-    """Add the optional ``unavailable.csv`` times to each active teacher's blackouts."""
-    if not path.exists():
-        return
-    for line, row in enumerate(_rows(path, UNAVAILABLE_COLUMNS, allow_empty=True), 2):
-        tid, day = row['teacher_id'].strip(), row['day'].strip()
-        need(tid in teachers or tid in inactive, f'{path}:{line}: unknown teacher {tid}.')
-        need(day in DAY_NUMBERS, f'{path}:{line}: unknown day {day!r}; use an Arabic day name such as أحد.')
-        start, end = _minutes(row['from'], path), _minutes(row['to'], path)
-        need(start < end, f'{path}:{line}: {tid} unavailable time must end after it starts.')
-        if tid in teachers:
-            teachers[tid]['blackouts'].append(dict(day=DAY_NUMBERS[day], start=start, end=end))
 
 
 def _read_load_rules(path: Path) -> tuple[bool, bool]:
@@ -428,34 +398,21 @@ def _read_load_rules(path: Path) -> tuple[bool, bool]:
 
 
 def read_teachers(directory: Path | str, catalog_codes: set[str]) -> Data | None:
-    """Read active teachers, their qualified courses, unavailable times and load rules.
+    """Read active teachers, the courses each may teach, and the load rules.
 
-    Reads ``teachers/`` (teachers.csv, qualifications.csv, faculty_courses/, unavailable.csv,
-    load_rules.json) and, for the faculty course lists, ``external.json`` and
-    ``courses/All Courses/courses.csv``. Returns None when ``teachers/teachers.csv`` does not
-    exist (teachers off). Faculty course selections take precedence over the legacy
-    qualification list.
+    Reads ``teachers/`` (teachers.csv, load_rules.json) and, to recognise the
+    course names in the ``courses`` column, ``external.json`` and ``courses/All Courses/courses.csv``.
+    Returns None when ``teachers/teachers.csv`` does not exist (teachers off).
     """
     settings = Path(directory)
     folder = settings / 'teachers'
     path = folder / 'teachers.csv'
     if not path.exists():
         return None
-    teachers, inactive, names = _read_teacher_list(path)
-    qualifications = _read_qualifications(
-        folder / 'qualifications.csv', catalog_codes, teachers, inactive, names
-    )
-    faculty = {}
-    if (folder / 'faculty_courses').exists():
-        faculty = _faculty_teacher_choices(
-            folder / 'faculty_courses', _faculty_course_names(settings), names, teachers, catalog_codes
-        )
-    # Preserve the audit of previously unrestricted courses while all staff remain eligible.
-    unrestricted = {
-        code for code, ids in faculty.items() if code not in qualifications and set(ids) == teachers.keys()
-    }
-    qualifications.update(faculty)
-    _add_unavailable_times(folder / 'unavailable.csv', teachers, inactive)
+    teachers, names, courses = _read_teacher_list(path)
+    labels = course_labels(_faculty_course_names(settings, catalog_codes))
+    qualifications = _teacher_courses(path, labels, names, courses, teachers)
+    unrestricted = {code for code, ids in qualifications.items() if set(ids) == teachers.keys()}
     extra_after_base, shared_evenly = _read_load_rules(folder / 'load_rules.json')
     return dict(
         teachers=list(teachers.values()),

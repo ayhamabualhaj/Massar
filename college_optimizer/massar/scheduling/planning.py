@@ -466,7 +466,7 @@ def assign_teachers(result: Result, effective: Data, seconds: float, workers: in
             validation=stage['validation'],
             diagnostics=[
                 f'Sections, times and rooms were found, but {reason}. '
-                'Check settings/teachers/ (qualifications, unavailable times, '
+                'Check settings/teachers/teachers.csv (courses, '
                 'base_weekly_hours, max_extra_hours) or allow a longer run.'
             ]
             + stage['diagnostics'],

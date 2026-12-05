@@ -59,7 +59,7 @@ def data_quality(data):
         len(
             set(staffing.get('courses_any_teacher', [])) - set(data.get('approved_unrestricted_courses', []))
         ),
-        'These courses have no qualified teacher in settings/teachers/qualifications.csv, so any active teacher may be assigned.',
+        "These courses are not in any teacher's courses column in settings/teachers/teachers.csv, so any active teacher may be assigned.",
     )
     issue(
         'estimated_meeting_patterns',

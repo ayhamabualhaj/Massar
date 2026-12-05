@@ -1,15 +1,15 @@
 """Teacher settings, outside-IT courses, and teacher assignment on the large-scenario planner."""
 import copy
-import csv
 from collections import Counter
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
 from massar.demand.teachers import with_teachers
 from massar.scheduling.solver import solve
-from massar.settings import read_teachers
+from massar.settings import course_labels, read_teachers
 from massar.errors import InputError
 from massar.validation import prepare
 from massar.sections import planned_data
@@ -22,51 +22,46 @@ CATALOG = {r['course_code'] for r in json.loads(
     (ROOT / 'course_requirements/five_majors_degree_plans.json').read_text())['records']}
 
 
-def _settings(teachers, qualifications='', unavailable=''):
+HEADER = 'teacher_id,teacher_name,active,rank,base_weekly_hours,max_extra_hours,historical_weekly_hours,courses\n'
+
+
+def _settings(teachers):
+    """Settings with one faculty course (Math) and one course taught outside IT (Calculus)."""
     directory = Path(tempfile.mkdtemp())
     (directory / 'teachers').mkdir()
-    (directory / 'teachers/teachers.csv').write_text(
-        'teacher_id,teacher_name,active,rank,base_weekly_hours,max_extra_hours,historical_weekly_hours\n' + teachers)
-    (directory / 'teachers/qualifications.csv').write_text(
-        'course_code,course_name,teacher_id,teacher_name,source\n' + qualifications)
-    (directory / 'teachers/unavailable.csv').write_text('teacher_id,day,from,to\n' + unavailable)
+    (directory / 'teachers/teachers.csv').write_text(HEADER + teachers)
+    catalog = directory / 'courses/All Courses/courses.csv'
+    catalog.parent.mkdir(parents=True)
+    catalog.write_text('course_code,course_name,category_folder,catalog_types,enabled\n'
+                       '0612102,Math,Faculty Requirements,كلية إجباري,1\n'
+                       '0302106,Calculus,Faculty Requirements,كلية إجباري,1\n')
+    (directory / 'external.json').write_text(json.dumps({'courses': {'0302106': ['science', False]}}))
     return directory
 
 
 class TeacherSettingsTests(unittest.TestCase):
-    def test_individual_course_files_control_which_teacher_can_be_assigned(self):
-        directory = _settings('A,أ,1,دكتور,,,0\nB,ب,1,مدرس,,,0\n', '0612102,x,A,أ,real\n')
-        catalog = directory / 'courses/All Courses/courses.csv'
-        catalog.parent.mkdir(parents=True)
-        catalog.write_text('course_code,course_name,category_folder,catalog_types,enabled\n'
-                           '0612102,Math,Faculty Requirements,كلية إجباري,1\n'
-                           '0302106,Calculus,Faculty Requirements,كلية إجباري,1\n')
-        (directory / 'external.json').write_text(json.dumps({'courses': {'0302106': ['science', False]}}))
-        folder = directory / 'teachers/faculty_courses'
-        folder.mkdir()
-
-        def write_choice(filename, code, flag):
-            path = folder / filename
-            with path.open('w', newline='') as stream:
-                writer = csv.writer(stream)
-                writer.writerow(['course_code', 'course_name', 'can_teach'])
-                writer.writerow([code, 'Math', flag])
-
+    def test_courses_column_controls_which_teacher_can_be_assigned(self):
+        directory = _settings('A,أ,1,دكتور,,,0,\nB,ب,1,مدرس,,,0,Math\n')
         data = fixture((10,))
         data['sections'][0]['course_code'] = '0612102'
-        write_choice('A أ.csv', '0612102', 0)
-        with self.assertRaisesRegex(InputError, 'missing teacher files.*B ب.csv'):
-            read_teachers(directory, CATALOG)
-        write_choice('B ب.csv', '0612102', 1)
         selected = with_teachers(data, read_teachers(directory, CATALOG))
         result = solve(selected, plan_sections=False, optimize=False)
         self.assertEqual(result['assignments'][0]['teacher_id'], 'B')
-        write_choice('B ب.csv', '0612102', 0)
+        (directory / 'teachers/teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,0,\nB,ب,1,مدرس,,,0,\n')
         with self.assertRaisesRegex(InputError, '0612102: no active teacher selected'):
             with_teachers(data, read_teachers(directory, CATALOG))
-        write_choice('A أ.csv', '0302106', 1)
+        (directory / 'teachers/teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,0,Calculus\n')
         with self.assertRaisesRegex(InputError, 'external'):
             read_teachers(directory, CATALOG)
+
+    def test_course_labels_tag_field_training_and_join_one_course_with_two_codes(self):
+        hpc = 'الحوسبة عالية الأداء والبيانات الضخمة'
+        labels = course_labels({'0612390': 'التدريب الميداني', '0616390': 'التدريب الميداني',
+                                '0615334': hpc, '0615434': hpc, '0612102': 'Math'})
+        self.assertEqual(labels, {'التدريب الميداني - CS': ['0612390'], 'التدريب الميداني - CYBER': ['0616390'],
+                                  hpc: ['0615334', '0615434'], 'Math': ['0612102']})
+        with self.assertRaisesRegex(InputError, 'share the name'):
+            course_labels({'0612102': 'Math', '0612103': 'Math'})
 
     def test_project_settings_list_the_real_active_teachers(self):
         staff = read_teachers(ROOT / 'settings', CATALOG)
@@ -74,23 +69,28 @@ class TeacherSettingsTests(unittest.TestCase):
         self.assertEqual(len(staff['teachers']), 23)
         self.assertNotIn('هـ . ت', names)
         self.assertTrue(all(ids for ids in staff['qualifications'].values()))
+        self.assertEqual(staff['qualifications']['0615334'], ['T03'])
+        self.assertEqual(staff['qualifications']['0615434'], ['T03'])
 
-    def test_inactive_teachers_limits_and_unavailable_times(self):
-        staff = read_teachers(_settings('A,أ,1,دكتور,,0,0\nB,ب,0,مدرس,,,0\n', '0612102,x,A,أ,real\n0612102,x,B,ب,real\n',
-                                        'A,أحد,08:00,10:00\n'), CATALOG)
+    def test_field_training_without_its_major_is_rejected_with_the_choices(self):
+        directory = Path(tempfile.mkdtemp())
+        shutil.copytree(ROOT / 'settings', directory, dirs_exist_ok=True)
+        path = directory / 'teachers/teachers.csv'
+        path.write_text(path.read_text(encoding='utf-8-sig').replace('التدريب الميداني - CS', 'التدريب الميداني'))
+        with self.assertRaisesRegex(InputError, 'T02 .*Write one of: التدريب الميداني - CS'):
+            read_teachers(directory, CATALOG)
+
+    def test_inactive_teachers_and_limits(self):
+        staff = read_teachers(_settings('A,أ,1,دكتور,,0,0,Math\nB,ب,0,مدرس,,,0,Math\n'), CATALOG)
         self.assertEqual([t['id'] for t in staff['teachers']], ['A'])
         self.assertEqual(staff['teachers'][0]['max_weekly_minutes'], 720)  # doctor: 12 h base, no extra
-        self.assertEqual(staff['teachers'][0]['blackouts'], [dict(day=1, start=480, end=600)])
         self.assertEqual(staff['qualifications'], {'0612102': ['A']})
 
     def test_invalid_rows_are_rejected(self):
-        for teachers, qualifications, unavailable in [
-                ('A,أ,2,مدرس,,,0\n', '', ''), ('A,أ,1,مدرس,abc,,0\n', '', ''), ('A,أ,1,بروف,,,0\n', '', ''),
-                ('A,أ,1,مدرس,,,0\n', '0612102,x,Z,ز,real\n', ''), ('A,أ,1,مدرس,,,0\n', '9999999,x,A,أ,real\n', ''),
-                ('A,أ,1,مدرس,,,0\n', '0612102,x,A,wrong name,real\n', ''),
-                ('A,أ,1,مدرس,,,0\n', '', 'A,Monday,08:00,10:00\n'), ('A,أ,1,مدرس,,,0\n', '', 'A,أحد,10:00,08:00\n')]:
-            with self.subTest(teachers=teachers, q=qualifications, u=unavailable), self.assertRaises(InputError):
-                read_teachers(_settings(teachers, qualifications, unavailable), CATALOG)
+        for teachers in ['A,أ,2,مدرس,,,0,\n', 'A,أ,1,مدرس,abc,,0,\n', 'A,أ,1,بروف,,,0,\n',
+                         'A,أ,1,مدرس,,,0,Unknown course\n', 'A,أ,1,مدرس,,,0,Math; Math\n']:
+            with self.subTest(teachers=teachers), self.assertRaises(InputError):
+                read_teachers(_settings(teachers), CATALOG)
 
     def test_missing_teacher_file_means_teachers_off(self):
         self.assertIsNone(read_teachers(Path(tempfile.mkdtemp()), CATALOG))
