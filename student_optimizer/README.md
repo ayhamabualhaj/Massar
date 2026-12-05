@@ -33,7 +33,7 @@ Open [settings.json](settings.json) if you want to customize the schedule.
 - Courses come in three types. **College** courses are taught by IT, including the two network
   labs. **Related** courses are taught by another faculty for the major: calculus, statistics,
   linear algebra, physics, English for IT and the engineering logic-design courses
-  (`college_optimizer/settings/external.json`). **University** courses are the university
+  (`college_optimizer/data/external.json`). **University** courses are the university
   requirements and electives. College and related courses have sections in the
   [university timetable](#university-timetable), and the planner fits them into the week.
   University courses are free choices: the planner only says how many of their hours to add,

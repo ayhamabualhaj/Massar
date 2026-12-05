@@ -1,15 +1,14 @@
 """Section grouping and schedule reconstruction shared by demand, planning, and reports."""
 
-import json
 import math
-from pathlib import Path
 
+from massar.project_data import read_data
 from massar.records import Data, Record, Result
 
 
 def course_types():
-    path = Path(__file__).resolve().parents[1] / 'settings/course_types.json'
-    return json.loads(path.read_text(encoding='utf-8'))
+    """Course code to lab, field_training or graduation_project (``data/course_types.json``)."""
+    return read_data('course_types.json')
 
 
 def activity_type(section: Record) -> str | None:

@@ -26,7 +26,7 @@ HEADER = 'teacher_id,teacher_name,active,rank,base_weekly_hours,max_extra_hours,
 
 
 def _settings(teachers):
-    """Settings with one faculty course (Math) and one course taught outside IT (Calculus)."""
+    """Settings with one faculty course (Math) and one course taught outside IT (Calculus, in data/external.json)."""
     directory = Path(tempfile.mkdtemp())
     (directory / 'teachers').mkdir()
     (directory / 'teachers/teachers.csv').write_text(HEADER + teachers)
@@ -35,7 +35,6 @@ def _settings(teachers):
     catalog.write_text('course_code,course_name,category_folder,catalog_types,enabled\n'
                        '0612102,Math,Faculty Requirements,كلية إجباري,1\n'
                        '0302106,Calculus,Faculty Requirements,كلية إجباري,1\n')
-    (directory / 'external.json').write_text(json.dumps({'courses': {'0302106': ['science', False]}}))
     return directory
 
 

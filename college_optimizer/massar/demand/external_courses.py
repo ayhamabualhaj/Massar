@@ -1,17 +1,16 @@
 """Keep externally taught courses in student schedules, outside IT resources."""
 
 import copy
-import json
-from pathlib import Path
 
 from massar.errors import need
+from massar.project_data import read_data
 from massar.records import Data
 from massar.validation import prepare
 
 
 def external_settings():
-    path = Path(__file__).resolve().parents[2] / 'settings/external.json'
-    return json.loads(path.read_text(encoding='utf-8'))
+    """Outside courses with their department, and the estimated outside rooms (``data/external.json``)."""
+    return read_data('external.json')
 
 
 def with_external_courses(reference: Data, policy: dict) -> Data:

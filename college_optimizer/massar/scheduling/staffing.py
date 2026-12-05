@@ -5,7 +5,7 @@ Department load rules, for teachers with a base load (نصاب):
 * nobody teaches more than base + their extra-hours limit (six hours by default);
 * extra hours come last: while any teacher is below their base load, nobody gets
   extra hours (switched off by ``teacher_extra_after_base = False``, from
-  settings/teachers/load_rules.json; extra is then shared among teachers at base);
+  settings/rules.csv; extra is then shared among teachers at base);
 * extra hours are shared evenly: when anyone has extra hours, every teacher's extra
   is within ``teacher_extra_spread_minutes`` (one three-hour section) of the largest
   (switched off by ``teacher_extra_shared_evenly = False``).

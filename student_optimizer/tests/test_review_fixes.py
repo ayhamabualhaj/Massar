@@ -61,13 +61,14 @@ class UntimedActivities(unittest.TestCase):
             college = Path(temporary)
             (college / "settings/teachers").mkdir(parents=True)
             (college / "course_requirements").mkdir()
+            (college / "data").mkdir()
             write(college / "course_requirements/five_majors_degree_plans.json", {"records": [
                 dict(course_code=c, course_name=f"مادة {c}", credit_hours=3)
                 for c in ("GP", "FT", "OFF")]})
             (college / "settings/rooms.csv").write_text("room_id,room_name\n")
             (college / "settings/teachers/teachers.csv").write_text("teacher_id,teacher_name\n")
             write(college / "settings/operations.json", {"travel_minutes": {}})
-            write(college / "settings/course_types.json", {
+            write(college / "data/course_types.json", {
                 "GP": "graduation_project", "FT": "field_training", "OFF": "graduation_project"})
             write(college / "result.json", dict(
                 validation={"valid": True}, planned_sections=[], assignments=[],

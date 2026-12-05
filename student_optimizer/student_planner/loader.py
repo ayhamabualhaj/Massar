@@ -178,7 +178,7 @@ def load_timetable(run, college=DEFAULT_COLLEGE):
     names, credits, programs, scope = _catalog(college)
     rooms = _rows(settings / "rooms.csv", "room_id")
     teachers = _rows(settings / "teachers/teachers.csv", "teacher_id")
-    kinds = read_json(settings / "course_types.json")
+    kinds = read_json(college / "data/course_types.json")
     operations = read_json(settings / "operations.json")
     travel = {(a, b): gap for a, routes in operations["travel_minutes"].items()
               for b, gap in routes.items()}
@@ -203,7 +203,7 @@ def load_timetable(run, college=DEFAULT_COLLEGE):
                            operations.get("course_rules", {}), day_numbering)
         groups[section.code].append(section)
     activities = _activities(result, kinds, names, groups)
-    external_path = settings / "external.json"
+    external_path = college / "data/external.json"
     external = read_json(external_path).get("courses", {}) if external_path.exists() else {}
     return Timetable({c: tuple(v) for c, v in groups.items()}, credits, names, travel,
                      activities, programs, scope, classify(programs, scope, external))

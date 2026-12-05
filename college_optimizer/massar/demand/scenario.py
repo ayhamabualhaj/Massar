@@ -4,6 +4,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from massar.errors import need
 from massar.operations import CONTROL_FIELDS, apply_controls
 from massar.settings import (
     apply_major_totals,
@@ -12,6 +13,7 @@ from massar.settings import (
     read_course_switches,
     read_major_totals,
     read_room_inventory,
+    read_rules,
     read_student_counts,
     read_teachers,
 )
@@ -123,8 +125,9 @@ def _project_intakes(root, data, reference, curriculum, student_counts):
 def _load_input(root, input_path):
     """Read the scheduling input and split off its department controls and forecast settings.
 
-    The default input takes its controls and forecast from settings/; a standalone section
-    list carries its own.
+    The default input takes its controls from settings/operations.json, its forecast from
+    data/forecast.json and the current term from settings/rules.csv; a standalone section list
+    carries its own.
     """
     data = _read_json(input_path or root / 'data/massar_data_v2.json')
     if not isinstance(data, dict):
@@ -134,8 +137,12 @@ def _load_input(root, input_path):
         controls = {key: data.pop(key) for key in CONTROL_FIELDS if key in data}
         return data, controls, data.get('enrollment_generation', {})
     controls = _read_json(root / 'settings/operations.json')
-    forecast = _read_json(root / 'settings/forecast.json')
-    kinds = _read_json(root / 'settings/course_types.json')
+    forecast = _read_json(root / 'data/forecast.json')
+    rules = read_rules(root / 'settings')
+    for key in ('current_year', 'current_semester'):
+        need(key in rules, f'{root / "settings/rules.csv"}: {key} is missing.')
+        forecast[key] = rules[key]
+    kinds = _read_json(root / 'data/course_types.json')
     forecast['field_training_course_codes'] = sorted(
         c for c, kind in kinds.items() if kind == 'field_training'
     )

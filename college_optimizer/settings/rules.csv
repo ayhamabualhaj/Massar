@@ -1,0 +1,6 @@
+setting,value
+time_limit_minutes,60
+current_year,2026
+current_semester,1
+extra_only_after_every_base_load_is_full,0
+extra_hours_shared_evenly,0

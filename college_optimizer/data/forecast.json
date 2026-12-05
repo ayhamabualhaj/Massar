@@ -3,8 +3,6 @@
   "reference_source": "data/massar_section_templates.json",
   "intake_source": "extra information/student_numbers/student_expected_number_for_each_semester.csv",
   "curriculum_source": "course_requirements/five_majors_degree_plans.json",
-  "current_year": 2026,
-  "current_semester": 1,
   "years": 4,
   "semesters_per_year": 2,
   "scheduling_categories": [

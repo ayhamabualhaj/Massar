@@ -119,9 +119,7 @@ def solve_fixed(
     enforce_commitments(model, ctx, ctx['events'], starts, room_choices, teacher_choices, locks)
     idle_minutes = add_group_constraints(model, ctx, starts)
     staff_cost = add_teacher_day_rules(model, ctx, ctx['events'], starts, teacher_choices, score=optimize)
-    staff_cost += getattr(
-        model, 'load_cost', 0
-    )  # Extra-hour preferences (settings/teachers/load_rules.json).
+    staff_cost += getattr(model, 'load_cost', 0)  # Extra-hour preferences (settings/rules.csv).
     if optimize:
         add_objective(model, ctx, starts, idle_minutes, staff_cost)
 

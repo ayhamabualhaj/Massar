@@ -24,8 +24,8 @@ class DepartmentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'settings').mkdir()
-            config = root / 'settings/solver.json'
-            config.write_text('{"time_limit_minutes": 0.5}')
+            config = root / 'settings/rules.csv'
+            config.write_text('setting,value\ntime_limit_minutes,0.5\n')
             source = root / 'input.json'
             source.write_text(json.dumps(fixture((10,))))
             out = root / 'out'
@@ -37,7 +37,7 @@ class DepartmentTests(unittest.TestCase):
                         self.assertEqual(main(args + flags), 0)
                         result = next((root / 'state').glob('*/result.json'))
                         self.assertEqual(json.loads(result.read_text())['run_metadata']['time_budget_seconds'], seconds)
-                config.write_text('{"time_limit_minutes": -1}')
+                config.write_text('setting,value\ntime_limit_minutes,-1\n')
                 self.assertEqual(main(args), 2)
                 error = next((root / 'state').glob('*/runs/*/error.json'))
                 self.assertIn('time_limit_minutes', json.loads(error.read_text())['error'])

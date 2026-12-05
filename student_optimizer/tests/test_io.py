@@ -43,6 +43,7 @@ class InputAndOutput(unittest.TestCase):
         self.settings = self.college / "settings"
         (self.settings / "teachers").mkdir(parents=True)
         (self.college / "course_requirements").mkdir()
+        (self.college / "data").mkdir()
         write(self.college / "course_requirements/five_majors_degree_plans.json", {
             "records": [dict(course_code="001", course_name="مختبر", credit_hours=1)]})
         (self.settings / "rooms.csv").write_text(
@@ -50,7 +51,7 @@ class InputAndOutput(unittest.TestCase):
         (self.settings / "teachers/teachers.csv").write_text(
             "teacher_id,teacher_name\nt1,مدرس تجريبي\n", encoding="utf-8-sig")
         write(self.settings / "operations.json", {"travel_minutes": {"West": {"East": 9}}})
-        write(self.settings / "course_types.json", {"001": "lab"})
+        write(self.college / "data/course_types.json", {"001": "lab"})
         self.public = self.work / "published"
         self.run = self.public / "runs" / "one"
         self.run.mkdir(parents=True)
@@ -168,7 +169,7 @@ class InputAndOutput(unittest.TestCase):
         data = json.loads(catalog.read_text())
         data["records"].append(dict(course_code="002", course_name="مشروع", credit_hours=1))
         write(catalog, data)
-        write(self.settings / "course_types.json", {"001": "lab", "002": "graduation_project"})
+        write(self.college / "data/course_types.json", {"001": "lab", "002": "graduation_project"})
         self.result["section_plan"] = {"unplanned_section_ids": ["002_room_free_1"]}
         later = dict(self.section, id="s2", section_number=2, delivery="online")
         self.result["planned_sections"].append(later)

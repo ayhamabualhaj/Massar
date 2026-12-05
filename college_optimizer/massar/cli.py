@@ -15,7 +15,7 @@ import ortools
 
 from massar.budget import remaining, run_budget
 from massar.demand.supervision import assign_project_supervision
-from massar.errors import InputError, need
+from massar.errors import need
 from massar.reports.audit import official_issues
 from massar.sections import with_result_supervision
 
@@ -32,27 +32,12 @@ from .reports.output import (
 )
 from .scheduling.checker import check_saved_timetable
 from .scheduling.solver import solve
+from .settings import read_rules
 
 DEFAULT_SECONDS = 900
 MAX_SECONDS = 24 * 3600
 EXIT_OK = 0
 EXIT_NO_TIMETABLE = 2
-
-
-def _configured_seconds(path):
-    """Read the department's preparation and search budget in minutes."""
-    try:
-        settings = json.loads(path.read_text(encoding='utf-8-sig'))
-    except FileNotFoundError:
-        return DEFAULT_SECONDS
-    except ValueError as error:
-        raise InputError(f'{path}: {error}') from error
-    minutes = settings.get('time_limit_minutes') if isinstance(settings, dict) else None
-    need(
-        type(minutes) in (float, int) and 0 < minutes <= MAX_SECONDS / 60,
-        f'{path}: time_limit_minutes must be a positive number up to {MAX_SECONDS // 60}.',
-    )
-    return minutes * 60
 
 
 def run_store(root: Path, out: Path, default_name: str = 'massar_v2_output') -> Path:
@@ -115,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
                     args.seconds = (
                         DEFAULT_SECONDS
                         if args.deterministic_work
-                        else _configured_seconds(root / 'settings/solver.json')
+                        else read_rules(root / 'settings')['time_limit_minutes'] * 60
                     )
                 if args.total_seconds is not None:
                     args.seconds = min(args.seconds, args.total_seconds)
@@ -259,7 +244,7 @@ def _argument_parser():
     parser.add_argument(
         '--seconds',
         type=float,
-        help='Override settings/solver.json for this run, in seconds (maximum: 24 hours).',
+        help='Override time_limit_minutes in settings/rules.csv for this run, in seconds (maximum: 24 hours).',
     )
     parser.add_argument(
         '--workers',
@@ -353,7 +338,7 @@ def _previous_solution(out, input_sha256, exact=False, legacy=None):
     if not exact:
         print(
             'No earlier timetable to start from. A first run can need 10 minutes or more; '
-            'raise time_limit_minutes in settings/solver.json if it stops without a timetable.',
+            'raise time_limit_minutes in settings/rules.csv if it stops without a timetable.',
             flush=True,
         )
     return None

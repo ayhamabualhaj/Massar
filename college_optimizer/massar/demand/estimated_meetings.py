@@ -1,10 +1,9 @@
 """Explicitly approved contact-time estimates for missing degree-plan courses."""
 
 import copy
-import json
-from pathlib import Path
 
 from massar.errors import need
+from massar.project_data import read_data
 from massar.records import Data
 from massar.sections import course_types
 from massar.validation import prepare
@@ -39,7 +38,7 @@ def with_estimated_meetings(reference: Data, curriculum: Data, course_codes: lis
         if not (s['course_code'] in approved - existing and s['status'] == 'no_meeting_days')
     ]
     kinds = course_types()
-    policy = json.loads((Path(__file__).resolve().parents[2] / 'settings/meeting_patterns.json').read_text())
+    policy = read_data('meeting_patterns.json')
     for code in sorted(approved - existing):
         row = index[code]
         credits = row['credit_hours']
@@ -51,7 +50,7 @@ def with_estimated_meetings(reference: Data, curriculum: Data, course_codes: lis
             need(
                 patterns
                 and all(pid in output['patterns'] and output['patterns'][pid]['starts'] for pid in patterns),
-                f'{code}: unknown or empty estimate pattern in settings/meeting_patterns.json.',
+                f'{code}: unknown or empty estimate pattern in data/meeting_patterns.json.',
             )
         else:
             patterns = []

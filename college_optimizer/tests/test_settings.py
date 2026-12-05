@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from massar.demand.enrollment import read_intakes
-from massar.settings import (read_settings, read_course_switches, read_major_totals,
+from massar.settings import (read_rules, read_settings, read_course_switches, read_major_totals,
                              apply_room_capacities, apply_student_counts, apply_major_totals)
 from massar.errors import InputError
 
@@ -109,3 +109,23 @@ class SettingsTests(unittest.TestCase):
             (path/'student'/'students.csv').write_text('year,semester,major,students\n2026,1,SE,169\n')
             with self.assertRaisesRegex(InputError, 'capacity must be a positive integer'):
                 read_settings(path)
+
+    def test_rules_file_values_defaults_and_mistakes(self):
+        rules = read_rules(ROOT/'settings')
+        self.assertEqual((rules['current_year'], rules['current_semester']), (2026, 1))
+        self.assertIs(rules['extra_hours_shared_evenly'], False)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            self.assertEqual(read_rules(path)['time_limit_minutes'], 15)  # No file: defaults.
+            (path/'rules.csv').write_text('setting,value\ntime_limit_minutes,0.5\n')
+            self.assertEqual(read_rules(path), dict(time_limit_minutes=0.5, extra_hours_shared_evenly=True,
+                                                    extra_only_after_every_base_load_is_full=True))
+            for text, message in [('current_semester,3', 'current_semester must be 1 or 2'),
+                                  ('extra_hours_shared_evenly,yes', 'must be 0 or 1'),
+                                  ('time_limit_minutes,nan', 'positive number'),
+                                  ('time_limt_minutes,5', 'unknown setting'),
+                                  ('current_year,2026\ncurrent_year,2027', 'listed twice')]:
+                with self.subTest(text=text):
+                    (path/'rules.csv').write_text('setting,value\n' + text + '\n')
+                    with self.assertRaisesRegex(InputError, message):
+                        read_rules(path)

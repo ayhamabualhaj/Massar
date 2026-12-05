@@ -1,4 +1,4 @@
-"""Read and validate department room, intake, course and teacher settings.
+"""Read and validate department rules, room, intake, course and teacher settings.
 
 Every ``read_`` function opens files in ``settings/`` and checks them, naming the file and line of
 any mistake. Every ``apply_`` function returns an updated copy of its input and never changes it.
@@ -6,10 +6,10 @@ any mistake. Every ``apply_`` function returns an updated copy of its input and 
 
 import copy
 import csv
-import json
 from pathlib import Path
 
-from .errors import InputError, need
+from .errors import need
+from .project_data import read_data
 from .records import Data, Record
 
 Row = dict[str, str]
@@ -31,6 +31,71 @@ def _rows(path: Path | str, columns: list[str], *, allow_empty: bool = False) ->
         f'{path}: every row must have exactly {len(columns)} columns.',
     )
     return rows
+
+
+# Rules
+
+MAX_TIME_LIMIT_MINUTES = 24 * 60
+
+
+def _minutes(text: str) -> int | float | None:
+    try:
+        minutes = float(text)
+    except ValueError:
+        return None
+    if not 0 < minutes <= MAX_TIME_LIMIT_MINUTES:  # Also rejects nan and inf.
+        return None
+    return int(minutes) if minutes.is_integer() else minutes
+
+
+def _year(text: str) -> int | None:
+    return int(text) if text.isdecimal() and 2000 <= int(text) <= 2100 else None
+
+
+def _semester(text: str) -> int | None:
+    return int(text) if text in ('1', '2') else None
+
+
+def _switch(text: str) -> bool | None:
+    return text == '1' if text in ('0', '1') else None
+
+
+RULES = {
+    'time_limit_minutes': (_minutes, f'a positive number of minutes up to {MAX_TIME_LIMIT_MINUTES}'),
+    'current_year': (_year, 'a year such as 2026'),
+    'current_semester': (_semester, '1 or 2'),
+    'extra_only_after_every_base_load_is_full': (_switch, '0 or 1'),
+    'extra_hours_shared_evenly': (_switch, '0 or 1'),
+}
+"""Each setting in ``rules.csv``, how its value is read, and what the value must be."""
+RULE_DEFAULTS = {
+    'time_limit_minutes': 15,
+    'extra_only_after_every_base_load_is_full': True,
+    'extra_hours_shared_evenly': True,
+}
+"""Values for settings left out of ``rules.csv``. The current year and semester have none."""
+
+
+def read_rules(directory: Path | str) -> dict[str, int | float | bool]:
+    """Read ``rules.csv``: the time limit, the current term and the teacher load switches.
+
+    A setting left out of the file, or a missing file, takes its value from ``RULE_DEFAULTS``.
+    """
+    path = Path(directory) / 'rules.csv'
+    rules = dict(RULE_DEFAULTS)
+    if not path.exists():
+        return rules
+    seen = set()
+    for line, row in enumerate(_rows(path, ['setting', 'value']), 2):
+        name, text = row['setting'].strip(), row['value'].strip()
+        need(name in RULES, f'{path}:{line}: unknown setting {name!r}; the settings are {", ".join(RULES)}.')
+        need(name not in seen, f'{path}:{line}: {name} is listed twice.')
+        seen.add(name)
+        parse, expected = RULES[name]
+        value = parse(text)
+        need(value is not None, f'{path}:{line}: {name} must be {expected}, not {text!r}.')
+        rules[name] = value
+    return rules
 
 
 # Rooms
@@ -255,7 +320,6 @@ TEACHER_COLUMNS = [
 # Department rule: base teaching load (نصاب) by rank, plus at most six extra hours.
 RANK_BASE_HOURS = {'مدرس': 15, 'دكتور': 12, 'أستاذ دكتور': 9}
 DEFAULT_MAX_EXTRA_HOURS = 6
-LOAD_RULES = ('extra_only_after_every_base_load_is_full', 'extra_hours_shared_evenly')
 FACULTY_CATEGORIES = ('Faculty Requirements', 'Faculty-College Elective Courses', 'Major Elective Courses')
 COURSE_SEPARATOR = ';'
 # The first four digits of an IT course code name the major that owns it.
@@ -318,9 +382,8 @@ def _read_teacher_list(
 
 
 def _faculty_course_names(settings: Path, catalog_codes: set[str]) -> dict[str, str]:
-    """Faculty-taught courses (from ``courses/All Courses/courses.csv``, minus ``external.json``)."""
-    with (settings / 'external.json').open(encoding='utf-8-sig') as stream:
-        outside = json.load(stream)['courses']
+    """Faculty-taught courses (from ``courses/All Courses/courses.csv``, minus ``data/external.json``)."""
+    outside = read_data('external.json')['courses']
     catalog = _rows(settings / 'courses/All Courses/courses.csv', COURSE_COLUMNS)
     faculty = {
         r['course_code'].strip(): ' '.join(r['course_name'].split())
@@ -379,46 +442,27 @@ def _teacher_courses(
     return choices
 
 
-def _read_load_rules(path: Path) -> tuple[bool, bool]:
-    """Read the optional ``load_rules.json``; both rules default to true."""
-    if not path.exists():
-        return True, True
-    try:
-        loaded = json.loads(path.read_text(encoding='utf-8-sig'))
-    except ValueError as error:
-        raise InputError(f'{path}: {error}') from error
-    need(
-        isinstance(loaded, dict)
-        and set(loaded) <= set(LOAD_RULES)
-        and all(type(loaded.get(key, True)) is bool for key in LOAD_RULES),
-        f'{path}: {LOAD_RULES[0]} and {LOAD_RULES[1]} must be true or false.',
-    )
-    extra_after_base, shared_evenly = (loaded.get(key, True) for key in LOAD_RULES)
-    return extra_after_base, shared_evenly
-
-
 def read_teachers(directory: Path | str, catalog_codes: set[str]) -> Data | None:
     """Read active teachers, the courses each may teach, and the load rules.
 
-    Reads ``teachers/`` (teachers.csv, load_rules.json) and, to recognise the
-    course names in the ``courses`` column, ``external.json`` and ``courses/All Courses/courses.csv``.
+    Reads ``teachers/teachers.csv``, the load switches in ``rules.csv`` and, to recognise the
+    course names in the ``courses`` column, ``courses/All Courses/courses.csv`` and ``data/external.json``.
     Returns None when ``teachers/teachers.csv`` does not exist (teachers off).
     """
     settings = Path(directory)
-    folder = settings / 'teachers'
-    path = folder / 'teachers.csv'
+    path = settings / 'teachers/teachers.csv'
     if not path.exists():
         return None
     teachers, names, courses = _read_teacher_list(path)
     labels = course_labels(_faculty_course_names(settings, catalog_codes))
     qualifications = _teacher_courses(path, labels, names, courses, teachers)
     unrestricted = {code for code, ids in qualifications.items() if set(ids) == teachers.keys()}
-    extra_after_base, shared_evenly = _read_load_rules(folder / 'load_rules.json')
+    rules = read_rules(settings)
     return dict(
         teachers=list(teachers.values()),
         qualifications=qualifications,
-        extra_after_base=extra_after_base,
-        shared_evenly=shared_evenly,
+        extra_after_base=rules['extra_only_after_every_base_load_is_full'],
+        shared_evenly=rules['extra_hours_shared_evenly'],
         unrestricted_courses=sorted(unrestricted),
         source='settings/teachers/',
     )
