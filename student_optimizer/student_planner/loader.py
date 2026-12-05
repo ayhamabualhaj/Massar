@@ -179,8 +179,9 @@ def load_timetable(run, college=DEFAULT_COLLEGE):
     rooms = _rows(settings / "rooms.csv", "room_id")
     teachers = _rows(settings / "teachers/teachers.csv", "teacher_id")
     kinds = read_json(college / "data/course_types.json")
-    operations = read_json(settings / "operations.json")
-    travel = {(a, b): gap for a, routes in operations["travel_minutes"].items()
+    operations_path = settings / "operations.json"  # Optional: travel times and course buildings.
+    operations = read_json(operations_path) if operations_path.exists() else {}
+    travel = {(a, b): gap for a, routes in operations.get("travel_minutes", {}).items()
               for b, gap in routes.items()}
     if any(not integer(gap, 0) for gap in travel.values()):
         raise ValueError("وقت التنقل غير صالح.")

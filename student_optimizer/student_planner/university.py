@@ -85,8 +85,9 @@ def load_university_timetable(path=UNIVERSITY_TIMETABLE, college=DEFAULT_COLLEGE
     settings = college / "settings"
     names, credits, programs, scope = _catalog(college)
     kinds = read_json(college / "data/course_types.json")
-    operations = read_json(settings / "operations.json")
-    travel = {(a, b): gap for a, routes in operations["travel_minutes"].items()
+    operations_path = settings / "operations.json"  # Optional: travel times and course buildings.
+    operations = read_json(operations_path) if operations_path.exists() else {}
+    travel = {(a, b): gap for a, routes in operations.get("travel_minutes", {}).items()
               for b, gap in routes.items()}
     rules = operations.get("course_rules", {})
     external_path = college / "data/external.json"

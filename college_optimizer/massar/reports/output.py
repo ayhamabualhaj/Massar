@@ -318,7 +318,7 @@ def _same_table(active, archived):
     """True when the active timetable holds exactly the archived rows.
 
     Reordering columns (for example in a spreadsheet) is not an edit: the column
-    order is a setting (operations.json timetable_columns), and the same cells
+    order can be set (timetable_columns in the optional operations.json), and the same cells
     under the same headers are kept. Any changed, added or removed cell is an edit.
     """
     active, archived = Path(active).read_bytes(), Path(archived).read_bytes()

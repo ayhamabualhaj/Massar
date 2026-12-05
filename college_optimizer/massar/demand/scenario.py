@@ -125,7 +125,8 @@ def _project_intakes(root, data, reference, curriculum, student_counts):
 def _load_input(root, input_path):
     """Read the scheduling input and split off its department controls and forecast settings.
 
-    The default input takes its controls from settings/operations.json, its forecast from
+    The default input takes its controls from settings/operations.json if that file exists
+    (pinned sections, course caps, travel times, teacher preferences), its forecast from
     data/forecast.json and the current term from settings/rules.csv; a standalone section list
     carries its own.
     """
@@ -136,7 +137,8 @@ def _load_input(root, input_path):
     if input_path is not None:
         controls = {key: data.pop(key) for key in CONTROL_FIELDS if key in data}
         return data, controls, data.get('enrollment_generation', {})
-    controls = _read_json(root / 'settings/operations.json')
+    operations = root / 'settings/operations.json'
+    controls = _read_json(operations) if operations.exists() else {}
     forecast = _read_json(root / 'data/forecast.json')
     rules = read_rules(root / 'settings')
     for key in ('current_year', 'current_semester'):

@@ -2,7 +2,7 @@
 
 Department rule: supervising a team counts as one weekly teaching hour, and a teacher
 supervises at most three teams (fifteen students). Rows written by hand in
-settings/operations.json under ``supervision`` are kept and count toward the
+the optional settings/operations.json under ``supervision`` are kept and count toward the
 three-team limit.
 
 Supervisors are chosen after the timetable is solved, from each teacher's actual

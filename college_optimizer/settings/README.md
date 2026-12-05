@@ -18,7 +18,7 @@ Save your settings before running `main.py`.
   - A teacher qualified for fewer hours than their base load is exempt from the last two rules and gets no extra.
   - Every timetable is checked against these rules before it is published.
   - `historical_weekly_hours` is reference only.
-- `courses` (last column of `teachers.csv`): the courses this teacher may teach, written by course name and separated by `;`, for example `نظم قواعد البيانات; مختبر نظم قواعد البيانات`. Several teachers may list the same course. Only faculty courses go here; courses owned by departments in `external.json` need no IT teacher. If a course has demand and no active teacher lists it, the run names the course and stops. An exact section assignment can be set in `operations.json`.
+- `courses` (last column of `teachers.csv`): the courses this teacher may teach, written by course name and separated by `;`, for example `نظم قواعد البيانات; مختبر نظم قواعد البيانات`. Several teachers may list the same course. Only faculty courses go here; courses owned by departments in `external.json` need no IT teacher. If a course has demand and no active teacher lists it, the run names the course and stops. An exact section assignment can be pinned in the optional `operations.json` (below).
   - Field training has one course per major, each with its own supervisor, so write it with the major: `التدريب الميداني - CS`, `- CIS`, `- SE`, `- AI` or `- CYBER`.
   - `الحوسبة عالية الأداء والبيانات الضخمة` has two codes (`0615334` for CS, CIS and SE, `0615434` for AI) but is one course with one teacher, so its name covers both.
   - A misspelt or unknown course name stops the run and names the teacher and the course.
@@ -35,9 +35,9 @@ Turning off a course removes its projected sections from the next normal intake-
 
 Saving a CSV does not update the existing timetable. The next run you start will use the new values and write its effective input to `the private run directory as input_snapshot.json`.
 
-## Department commitments
+## Optional overrides (operations.json)
 
-Edit `operations.json` for the default scenario. For a standalone `--input`, put the same fields at the top level of the input JSON. Use stable section and teacher IDs. The bundled column order preserves the existing edited timetable. The example below illustrates the format with fictitious commitments. Supply the department-approved values for the term.
+There is no `operations.json` now: the solver decides every time, room and teacher itself. Create `settings/operations.json` only when you need to override it, for example to pin an agreed section, cap a course, add travel time between buildings or record a teacher's preferred hours. For a standalone `--input`, put the same fields at the top level of the input JSON. Use stable section and teacher IDs. The example below illustrates the format with fictitious commitments. Supply the department-approved values for the term.
 
 ```json
 {
