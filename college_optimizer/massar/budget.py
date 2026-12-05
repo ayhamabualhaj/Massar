@@ -1,4 +1,5 @@
 """Share the command's wall-clock deadline across forecast and timetable searches."""
+
 from contextlib import contextmanager
 from contextvars import ContextVar
 from time import monotonic
@@ -18,7 +19,7 @@ def run_budget(seconds, deterministic_work=None):
         _work.reset(work_token)
 
 
-def remaining(seconds):
+def remaining(seconds: float) -> float:
     deadline = _deadline.get()
     if deadline is None:
         return seconds
@@ -38,6 +39,6 @@ def configure_search(solver):
     solver.parameters.max_time_in_seconds = remaining(solver.parameters.max_time_in_seconds)
 
 
-def phase_time(seconds):
+def phase_time(seconds: float) -> float:
     """A deterministic search uses the same per-phase work limit on every machine."""
     return 2.0 if _work.get() is not None else seconds

@@ -3,6 +3,7 @@
 These scenarios protect plausible course combinations. They are not registrations
 or a reconstruction of actual students, majors, semesters, or passed courses.
 """
+
 import copy
 import math
 from collections import Counter, defaultdict
@@ -10,10 +11,10 @@ from collections import Counter, defaultdict
 from ortools.sat.python import cp_model
 
 from massar.budget import configure_search
-
+from massar.errors import InputError, need
+from massar.records import Data
 from massar.sections import section_pool
-from massar.validation import need, prepare
-
+from massar.validation import prepare
 
 DEFAULT_POLICY = {
     'enabled': True,
@@ -34,11 +35,12 @@ def prerequisite_levels(records, max_credits=18):
         code = record['course_code']
         need(code not in index, f'Duplicate degree-plan course: {code}')
         index[code] = record
-    levels = {code: math.ceil((r.get('minimum_completed_hours') or 0) / max_credits)
-              for code, r in index.items()}
+    levels = {
+        code: math.ceil((r.get('minimum_completed_hours') or 0) / max_credits) for code, r in index.items()
+    }
     for record in records:
         for req in record['requirements']:
-            need(req['course_code'] in index, f"Missing prerequisite {req['course_code']} in plan.")
+            need(req['course_code'] in index, f'Missing prerequisite {req["course_code"]} in plan.')
     for _ in range(len(index) + 1):
         changed = False
         for code, record in sorted(index.items()):
@@ -49,7 +51,7 @@ def prerequisite_levels(records, max_credits=18):
                     changed = True
         if not changed:
             return levels
-    need(False, 'Degree-plan prerequisites contain an inconsistent cycle.')
+    raise InputError('Degree-plan prerequisites contain an inconsistent cycle.')
 
 
 def _assumed_completed(codes, index):
@@ -76,8 +78,13 @@ def _calendar_check(section_ids, sections, patterns, cache):
     model = cp_model.CpModel()
     daily = defaultdict(list)
     for index, key in enumerate(keys):
-        pattern_ids = sorted({s['pattern_id'] for s in sections.values()
-                              if s['status'] == 'scheduled' and section_pool(s, patterns) == key})
+        pattern_ids = sorted(
+            {
+                s['pattern_id']
+                for s in sections.values()
+                if s['status'] == 'scheduled' and section_pool(s, patterns) == key
+            }
+        )
         alternatives = []
         for pattern_id in pattern_ids:
             pattern = patterns[pattern_id]
@@ -85,11 +92,15 @@ def _calendar_check(section_ids, sections, patterns, cache):
                 continue
             chosen = model.new_bool_var(f'pattern@{index}@{pattern_id}')
             alternatives.append(chosen)
-            start = model.new_int_var_from_domain(cp_model.Domain.from_values(pattern['starts']),
-                                                   f'start@{index}@{pattern_id}')
+            start = model.new_int_var_from_domain(
+                cp_model.Domain.from_values(pattern['starts']), f'start@{index}@{pattern_id}'
+            )
             for day in pattern['days']:
-                daily[day].append(model.new_optional_fixed_size_interval_var(
-                    start, pattern['duration'], chosen, f'lesson@{index}@{pattern_id}@{day}'))
+                daily[day].append(
+                    model.new_optional_fixed_size_interval_var(
+                        start, pattern['duration'], chosen, f'lesson@{index}@{pattern_id}@{day}'
+                    )
+                )
         model.add_exactly_one(alternatives)
     for intervals in daily.values():
         model.add_no_overlap(intervals)
@@ -102,12 +113,17 @@ def _calendar_check(section_ids, sections, patterns, cache):
     return cache[keys]
 
 
-def with_plan_groups(data, curriculum, policy=None):
+def with_plan_groups(data: Data, curriculum: Data, policy: dict | None = None) -> Data:
     """Return a copy with inferred groups and a transparent enrollment-coverage report."""
     config = dict(DEFAULT_POLICY, **(policy or data.get('group_generation', {})))
     need(config['method'] == DEFAULT_POLICY['method'], 'Unsupported group generation method.')
-    for name in ('max_group_credits', 'max_group_courses', 'max_program_elective_credits',
-                 'max_university_elective_credits', 'max_university_basket_credits'):
+    for name in (
+        'max_group_credits',
+        'max_group_courses',
+        'max_program_elective_credits',
+        'max_university_elective_credits',
+        'max_university_basket_credits',
+    ):
         need(type(config[name]) is int and config[name] > 0, f'Invalid group policy: {name}')
     output = copy.deepcopy(data)
     # Validate the scheduling inputs independently of the obsolete group list.
@@ -129,7 +145,7 @@ def with_plan_groups(data, curriculum, policy=None):
     quotas = defaultdict(dict)
     allocation = {}
     reasons = {}
-    for code, ss in sorted(by_course.items()):
+    for code, _ss in sorted(by_course.items()):
         matches = [p for p, index in indexes.items() if code in index]
         if not matches:
             reasons[code] = 'no_exact_plan_code_match'
@@ -137,8 +153,12 @@ def with_plan_groups(data, curriculum, policy=None):
         if any(indexes[p][code]['credit_hours'] == 0 for p in matches):
             reasons[code] = 'zero_credit_or_remedial_track_not_inferred'
             continue
-        required = [p for p in matches if indexes[p][code]['category'] != 'تخصص اختياري'
-                    and indexes[p][code]['category'] != 'جامعة اختياري']
+        required = [
+            p
+            for p in matches
+            if indexes[p][code]['category'] != 'تخصص اختياري'
+            and indexes[p][code]['category'] != 'جامعة اختياري'
+        ]
         eligible = sorted(required or matches)
         base, extra = divmod(demand[code], len(eligible))
         allocation[code] = {p: base + int(i < extra) for i, p in enumerate(eligible)}
@@ -156,10 +176,21 @@ def with_plan_groups(data, curriculum, policy=None):
             sequence = 0
             while len(frontier) >= 2:
                 # Compulsory classes first, then lab/lecture neighbors, then electives.
-                order = sorted(frontier, key=lambda code: (
-                    'اختياري' in index[code]['category'],
-                    next((r['course_code'] for r in index[code]['requirements']
-                          if r['concurrent_allowed'] and r['course_code'] in frontier), code), code))
+                order = sorted(
+                    frontier,
+                    key=lambda code: (
+                        'اختياري' in index[code]['category'],
+                        next(
+                            (
+                                r['course_code']
+                                for r in index[code]['requirements']
+                                if r['concurrent_allowed'] and r['course_code'] in frontier
+                            ),
+                            code,
+                        ),
+                        code,
+                    ),
+                )
                 selected, selected_ids = [], []
                 credits, elective, uni_elective = 0, 0, 0
                 baskets = Counter()
@@ -172,14 +203,19 @@ def with_plan_groups(data, curriculum, policy=None):
                     hours = row['credit_hours']
                     university = row['category'] == 'جامعة اختياري'
                     optional = row['category'] == 'تخصص اختياري'
-                    if len(selected) >= config['max_group_courses'] or credits + hours > config['max_group_credits']:
+                    if (
+                        len(selected) >= config['max_group_courses']
+                        or credits + hours > config['max_group_credits']
+                    ):
                         continue
                     if optional and elective + hours > config['max_program_elective_credits']:
                         continue
-                    if university and (uni_elective + hours > config['max_university_elective_credits']
-                                       or baskets[row['elective_basket']] + hours > config['max_university_basket_credits']):
+                    if university and (
+                        uni_elective + hours > config['max_university_elective_credits']
+                        or baskets[row['elective_basket']] + hours > config['max_university_basket_credits']
+                    ):
                         continue
-                    proposed = selected_ids + [section['id']]
+                    proposed = [*selected_ids, section['id']]
                     if not _calendar_check(proposed, ctx['sections'], ctx['patterns'], calendar_cache):
                         continue
                     selected.append(code)
@@ -190,24 +226,40 @@ def with_plan_groups(data, curriculum, policy=None):
                     baskets[row['elective_basket']] += hours if university else 0
                 if len(selected) < 2:
                     break
-                students = min(min(counts[code] for code in selected), min(remaining[sid] for sid in selected_ids))
+                students = min(
+                    *(counts[code] for code in selected), *(remaining[sid] for sid in selected_ids)
+                )
                 need(students > 0, 'Inferred group must have students.')
                 sequence += 1
-                groups.append(dict(
-                    id=f'PLAN_{program}_L{level+1:02d}_{sequence:02d}', students=students,
-                    section_ids=selected_ids, status='inferred_from_degree_plan',
-                    program_id=program, program_name=program_name, prerequisite_level=level+1,
-                    course_codes=selected, credit_hours=credits,
-                    course_evidence=[dict(course_code=code, course_name=index[code]['course_name'],
-                                          credit_hours=index[code]['credit_hours'],
-                                          category=index[code]['category'],
-                                          prerequisites=copy.deepcopy(index[code]['requirements']),
-                                          source_image=index[code].get('source_image', ''),
-                                          notes=index[code].get('notes', '')) for code in selected],
-                    assumed_completed_course_codes=_assumed_completed(selected, index),
-                    basis='Exact plan codes, prerequisite depth, permitted concurrency, bounded elective choices and available patterns; inferred co-enrollment, not registrations.',
-                    requirements_source=config['source']))
-                for code, sid in zip(selected, selected_ids):
+                groups.append(
+                    dict(
+                        id=f'PLAN_{program}_L{level + 1:02d}_{sequence:02d}',
+                        students=students,
+                        section_ids=selected_ids,
+                        status='inferred_from_degree_plan',
+                        program_id=program,
+                        program_name=program_name,
+                        prerequisite_level=level + 1,
+                        course_codes=selected,
+                        credit_hours=credits,
+                        course_evidence=[
+                            dict(
+                                course_code=code,
+                                course_name=index[code]['course_name'],
+                                credit_hours=index[code]['credit_hours'],
+                                category=index[code]['category'],
+                                prerequisites=copy.deepcopy(index[code]['requirements']),
+                                source_image=index[code].get('source_image', ''),
+                                notes=index[code].get('notes', ''),
+                            )
+                            for code in selected
+                        ],
+                        assumed_completed_course_codes=_assumed_completed(selected, index),
+                        basis='Exact plan codes, prerequisite depth, permitted concurrency, bounded elective choices and available patterns; inferred co-enrollment, not registrations.',
+                        requirements_source=config['source'],
+                    )
+                )
+                for code, sid in zip(selected, selected_ids, strict=True):
                     counts[code] -= students
                     remaining[sid] -= students
                 frontier = {code for code in frontier if counts[code] > 0}
@@ -224,13 +276,24 @@ def with_plan_groups(data, curriculum, policy=None):
     for code in sorted(demand):
         missing = demand[code] - modeled[code]
         need(missing >= 0, f'{code}: groups exceed course enrollment.')
-        coverage.append(dict(course_code=code, course_name=by_course[code][0]['name_ar'],
-                             students=demand[code], modeled_students=modeled[code], unmodeled_students=missing,
-                             program_allocation=allocation.get(code, {}),
-                             reason=reasons.get(code, 'fully_modeled' if missing == 0 else
-                                                'unpaired_remainder_or_group_limits')))
+        coverage.append(
+            dict(
+                course_code=code,
+                course_name=by_course[code][0]['name_ar'],
+                students=demand[code],
+                modeled_students=modeled[code],
+                unmodeled_students=missing,
+                program_allocation=allocation.get(code, {}),
+                reason=reasons.get(
+                    code, 'fully_modeled' if missing == 0 else 'unpaired_remainder_or_group_limits'
+                ),
+            )
+        )
     report = dict(
-        method=config['method'], inferred=True, actual_registrations=False, policy=config,
+        method=config['method'],
+        inferred=True,
+        actual_registrations=False,
+        policy=config,
         assumptions=[
             'Prerequisite levels are graph depths, not official semesters or student progress.',
             'External prerequisites are assumed completed for each inferred scenario; no transcripts are available.',
@@ -239,17 +302,25 @@ def with_plan_groups(data, curriculum, policy=None):
             'Only exact course codes are matched. No legacy-code or similar-name substitutions.',
             'Zero-credit/remedial courses are not assigned to regular inferred cohorts.',
             'Only groups of at least two available courses create conflict protection; leftover enrollment remains explicitly unmodeled.',
-            'Groups cannot exceed configured credits/elective limits or their own available time patterns.'
+            'Groups cannot exceed configured credits/elective limits or their own available time patterns.',
         ],
-        group_count=len(groups), inferred_group_students=sum(g['students'] for g in groups),
-        scheduled_courses=len(demand), exact_plan_matched_courses=len(demand.keys() & {r['course_code'] for r in records}),
-        grouped_courses=len(modeled), modeled_course_enrollments=sum(modeled.values()),
+        group_count=len(groups),
+        inferred_group_students=sum(g['students'] for g in groups),
+        scheduled_courses=len(demand),
+        exact_plan_matched_courses=len(demand.keys() & {r['course_code'] for r in records}),
+        grouped_courses=len(modeled),
+        modeled_course_enrollments=sum(modeled.values()),
         total_course_enrollments=sum(demand.values()),
-        unmodeled_course_enrollments=sum(demand.values())-sum(modeled.values()),
-        course_coverage=coverage)
+        unmodeled_course_enrollments=sum(demand.values()) - sum(modeled.values()),
+        course_coverage=coverage,
+    )
     output['group_inference'] = report
     provenance = output.setdefault('provenance', {})
-    provenance['plans'] = 'Nine 2026 degree-plan photos transcribed in course_requirements/five_majors_degree_plans.json; used for inferred co-enrollment scenarios, not actual registrations.'
-    provenance['group_basis'] = 'Generated from program-specific prerequisite levels and concurrency; enrollment-bounded, exact code matching, and documented assumptions in group_inference.'
+    provenance['plans'] = (
+        'Nine 2026 degree-plan photos transcribed in course_requirements/five_majors_degree_plans.json; used for inferred co-enrollment scenarios, not actual registrations.'
+    )
+    provenance['group_basis'] = (
+        'Generated from program-specific prerequisite levels and concurrency; enrollment-bounded, exact code matching, and documented assumptions in group_inference.'
+    )
     prepare(output)
     return output

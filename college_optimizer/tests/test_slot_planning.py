@@ -11,9 +11,11 @@ from unittest.mock import patch
 from ortools.sat.python import cp_model
 from massar.budget import run_budget
 from massar.scheduling.slot_planning import solve_slot_sections
-from massar.scheduling.planning import _check_enrollments, assign_teachers, solve_sections
+from massar.scheduling.checker import check_enrollments
+from massar.scheduling.planning import assign_teachers, solve_sections
 from massar.sections import planned_data
-from massar.validation import prepare, InputError
+from massar.errors import InputError
+from massar.validation import prepare
 from massar.scheduling.checker import inspect_solution
 from massar.reports.timetable import table_rows
 from test_planning import fixture
@@ -59,7 +61,7 @@ class CompactSlotTests(unittest.TestCase):
         effective = planned_data(data, plan)
         effective.update(teachers_enabled=True, teachers=[dict(id='A')])
         effective['sections'][0]['teacher_ids'] = ['A']
-        with patch('massar.scheduling.solver._solve_fixed') as staff_search:
+        with patch('massar.scheduling.fixed.solve_fixed') as staff_search:
             assign_teachers(plan, effective, seconds=0)
             staff_search.assert_not_called()
         self.assertFalse(plan['has_solution'])
@@ -78,7 +80,7 @@ class CompactSlotTests(unittest.TestCase):
         self.assertEqual(result['section_plan']['opened_sections'],sections)
         effective=planned_data(data,result)
         ctx=prepare(effective)
-        _check_enrollments(prepare(data),ctx)
+        check_enrollments(prepare(data),ctx)
         self.assertTrue(inspect_solution(ctx,result['assignments'])['valid'])
         self.assertEqual(data,before)
         return result,effective
@@ -101,7 +103,7 @@ class CompactSlotTests(unittest.TestCase):
         self.assertTrue(all(len(g['section_ids'])==2 for g in effective['groups']))
         bad=copy.deepcopy(effective)
         bad['groups'][0]['section_ids'].pop()
-        with self.assertRaises(InputError):_check_enrollments(prepare(data),prepare(bad))
+        with self.assertRaises(InputError):check_enrollments(prepare(data),prepare(bad))
 
     def test_course_time_can_share_students_across_multiple_rooms(self):
         data=fixture((40,),capacity=20)

@@ -10,7 +10,8 @@ from pathlib import Path
 from massar.demand.teachers import with_teachers
 from massar.scheduling.solver import solve
 from massar.settings import read_teachers
-from massar.validation import InputError, prepare
+from massar.errors import InputError
+from massar.validation import prepare
 from massar.sections import planned_data
 from massar.scheduling.checker import inspect_solution
 

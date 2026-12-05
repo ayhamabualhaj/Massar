@@ -13,7 +13,7 @@ from massar.reports.output import (PublishError, is_publishable, prune_runs, pub
 from massar.reports.timetable import major_views
 from massar.scheduling.planning import improve_preferences, solve_sections
 from massar.scheduling.solver import solve
-from massar.validation import InputError
+from massar.errors import InputError
 
 from test_engine import fixture as engine_fixture
 from test_planning import fixture as planning_fixture
@@ -240,7 +240,7 @@ class PreferencePhaseTests(unittest.TestCase):
         original = copy.deepcopy(result['assignments'])
         stopped = dict(status='UNKNOWN', has_solution=False, diagnostics=['stopped'],
                        search_statistics=dict(stopped_for_memory=True, observed_peak_rss_mb=1))
-        with patch('massar.scheduling.solver._solve_fixed', return_value=stopped):
+        with patch('massar.scheduling.fixed.solve_fixed', return_value=stopped):
             improve_preferences(result, data, seconds=5)
         self.assertEqual(result['assignments'], original)
         self.assertEqual(result['preference_search']['kept'], 'first_timetable')
@@ -248,7 +248,7 @@ class PreferencePhaseTests(unittest.TestCase):
     def test_first_timetable_is_kept_when_preference_search_errors(self):
         data, result = self._first_timetable()
         original = copy.deepcopy(result['assignments'])
-        with patch('massar.scheduling.solver._solve_fixed', side_effect=InputError('mismatch')):
+        with patch('massar.scheduling.fixed.solve_fixed', side_effect=InputError('mismatch')):
             improve_preferences(result, data, seconds=5)
         self.assertEqual(result['assignments'], original)
         self.assertEqual(result['preference_status'], 'ERROR')

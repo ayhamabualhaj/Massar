@@ -8,7 +8,8 @@ from pathlib import Path
 from massar.demand.student_groups import with_plan_groups, prerequisite_levels
 from massar.reports.groups import write_group_reports
 from massar.scheduling.solver import solve
-from massar.validation import InputError, prepare
+from massar.errors import InputError
+from massar.validation import prepare
 from test_planning import fixture
 
 

@@ -10,7 +10,7 @@ from massar.demand.enrollment import with_intake_enrollments, read_intakes, _che
 from massar.reports.groups import write_group_reports
 from massar.reports.enrollment import write_enrollment_reports
 from massar.scheduling.solver import solve
-from massar.validation import InputError
+from massar.errors import InputError
 from test_planning import fixture
 
 ROOT=Path(__file__).resolve().parents[1]

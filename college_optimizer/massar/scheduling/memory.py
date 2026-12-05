@@ -1,4 +1,5 @@
 """Stop a CP-SAT search when the process reaches its memory budget."""
+
 import math
 import threading
 import time
@@ -24,6 +25,7 @@ def memory_mb():
 
 class _SectionHandoff(cp_model.CpSolverSolutionCallback):
     """Give later phases their turn once a section plan exists and its time share is up."""
+
     def __init__(self, handoff_at):
         super().__init__()
         self.handoff_at = handoff_at
@@ -63,8 +65,11 @@ def solve_with_memory_limit(solver, model, memory_limit_mb, *, handoff_at=None):
         return cp_model.UNKNOWN, True, peak[0]
     configure_search(solver)
     # Deterministic work budgets must not depend on the speed of the machine.
-    handoff = (_SectionHandoff(handoff_at)
-               if handoff_at is not None and math.isfinite(solver.parameters.max_time_in_seconds) else None)
+    handoff = (
+        _SectionHandoff(handoff_at)
+        if handoff_at is not None and math.isfinite(solver.parameters.max_time_in_seconds)
+        else None
+    )
     watcher = threading.Thread(target=monitor, daemon=True)
     watcher.start()
     try:

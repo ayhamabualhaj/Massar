@@ -14,7 +14,8 @@ from massar.demand.requests import with_course_requests
 from massar.scheduling.solver import solve
 from massar.scheduling.checker import inspect_solution
 from massar.sections import planned_data
-from massar.validation import InputError, prepare
+from massar.errors import InputError
+from massar.validation import prepare
 from test_planning import fixture
 
 

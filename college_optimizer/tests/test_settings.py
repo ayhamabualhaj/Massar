@@ -7,7 +7,7 @@ from pathlib import Path
 from massar.demand.enrollment import read_intakes
 from massar.settings import (read_settings, read_course_switches, read_major_totals,
                              apply_room_capacities, apply_student_counts, apply_major_totals)
-from massar.validation import InputError
+from massar.errors import InputError
 
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -1,11 +1,14 @@
 """Attach the editable teacher settings to every teaching section."""
+
 import copy
 
-from massar.validation import need, prepare
+from massar.errors import need
+from massar.records import Data
+from massar.validation import prepare
 from massar.weekdays import sunday_input
 
 
-def with_teachers(data, staff):
+def with_teachers(data: Data, staff: dict) -> Data:
     """Enable teacher constraints using the active teachers and their qualified courses.
 
     Courses taught outside IT need no IT teacher. A course with no qualification row
@@ -23,19 +26,27 @@ def with_teachers(data, staff):
             outside.add(code)
             continue
         qualified = sorted(staff['qualifications'].get(code, []))
-        need(qualified or code not in staff['qualifications'],
-             f'{code}: no active teacher selected. Check settings/teachers/faculty_courses/ and teachers.csv.')
+        need(
+            qualified or code not in staff['qualifications'],
+            f'{code}: no active teacher selected. Check settings/teachers/faculty_courses/ and teachers.csv.',
+        )
         if not qualified:
             qualified = active
         if code not in staff['qualifications'] or code in unrestricted:
             any_teacher.add(code)
         section.update(teacher_ids=qualified, teacher_required=True)
-    output.update(teachers_enabled=True, teachers=copy.deepcopy(staff['teachers']),
-                  teacher_extra_after_base=staff.get('extra_after_base', True),
-                  teacher_extra_shared_evenly=staff.get('shared_evenly', True),
-                  teacher_assignment=dict(
-                      source=staff['source'], active_teachers=len(active),
-                      courses_any_teacher=sorted(any_teacher), courses_outside_it=sorted(outside),
-                      basis='Qualifications and limits are editable settings, not verified department assignments.'))
+    output.update(
+        teachers_enabled=True,
+        teachers=copy.deepcopy(staff['teachers']),
+        teacher_extra_after_base=staff.get('extra_after_base', True),
+        teacher_extra_shared_evenly=staff.get('shared_evenly', True),
+        teacher_assignment=dict(
+            source=staff['source'],
+            active_teachers=len(active),
+            courses_any_teacher=sorted(any_teacher),
+            courses_outside_it=sorted(outside),
+            basis='Qualifications and limits are editable settings, not verified department assignments.',
+        ),
+    )
     prepare(output)
     return output

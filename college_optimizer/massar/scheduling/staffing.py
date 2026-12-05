@@ -13,6 +13,7 @@ Department load rules, for teachers with a base load (نصاب):
 A teacher who is qualified for fewer hours than their base load cannot reach it;
 they are exempt from the last two rules and get no extra hours.
 """
+
 from collections import defaultdict
 
 DEFAULT_EXTRA_SPREAD_MINUTES = 180
@@ -70,16 +71,23 @@ def _add_load_rules(model, ctx, sections, workload, opened):
     for tid, teacher in ruled.items():
         base = teacher['base_weekly_minutes']
         limit = teacher.get('max_extra_minutes') or 0
-        eligible = sum(_weekly_minutes(ctx, section) * (opened[sid] if opened is not None else 1)
-                       for sid, section in sections.items() if tid in (section.get('teacher_ids') or ()))
-        eligible += sum(r['weekly_minutes'] for r in ctx['data'].get('supervision', []) if r['teacher_id'] == tid)
+        eligible = sum(
+            _weekly_minutes(ctx, section) * (opened[sid] if opened is not None else 1)
+            for sid, section in sections.items()
+            if tid in (section.get('teacher_ids') or ())
+        )
+        eligible += sum(
+            r['weekly_minutes'] for r in ctx['data'].get('supervision', []) if r['teacher_id'] == tid
+        )
         reachable = model.new_bool_var(f'reachable@{tid}')
         model.add(eligible >= base).only_enforce_if(reachable)
         model.add(eligible < base).only_enforce_if(reachable.Not())
         reachable_base[tid] = reachable
         extras[tid] = model.new_int_var(0, limit, f'extra@{tid}')
         model.add_max_equality(extras[tid], [0, sum(workload[tid]) - base])
-    largest = model.new_int_var(0, max(t.get('max_extra_minutes') or 0 for t in ruled.values()), 'largest_extra')
+    largest = model.new_int_var(
+        0, max(t.get('max_extra_minutes') or 0 for t in ruled.values()), 'largest_extra'
+    )
     model.add_max_equality(largest, list(extras.values()))
     if not base_first(ctx):
         model.load_cost = EXTRA_MINUTE_WEIGHT * sum(extras.values()) + LARGEST_EXTRA_WEIGHT * largest
@@ -90,7 +98,8 @@ def _add_load_rules(model, ctx, sections, workload, opened):
     for tid, teacher in ruled.items():
         if strict:
             model.add(sum(workload[tid]) >= teacher['base_weekly_minutes']).only_enforce_if(
-                [overtime, reachable_base[tid]])
+                [overtime, reachable_base[tid]]
+            )
             model.add(extras[tid] >= largest - spread).only_enforce_if(reachable_base[tid])
         elif shared_evenly(ctx):
             # Extra hours are allowed while others are below base; they are shared
@@ -118,15 +127,21 @@ def add_teacher_constraints(model, ctx, starts, sections=None, opened=None):
             choices[sid][tid] = selected
             workload[tid].append(len(pattern['days']) * pattern['duration'] * selected)
             for day in pattern['days']:
-                daily[tid, day].append(model.new_optional_fixed_size_interval_var(
-                    starts[sid], pattern['duration'], selected, f'teacher@{sid}@{tid}@{day}'))
+                daily[tid, day].append(
+                    model.new_optional_fixed_size_interval_var(
+                        starts[sid], pattern['duration'], selected, f'teacher@{sid}@{tid}@{day}'
+                    )
+                )
         model.add(sum(choices[sid].values()) == (opened[sid] if opened is not None else 1))
     for row in ctx['data'].get('supervision', []):
         workload[row['teacher_id']].append(row['weekly_minutes'])
     for tid, teacher in ctx['teachers'].items():
         for i, closure in enumerate(teacher['blackouts']):
-            daily[tid, closure['day']].append(model.new_fixed_size_interval_var(
-                closure['start'], closure['end']-closure['start'], f'teacher_closed@{tid}@{i}'))
+            daily[tid, closure['day']].append(
+                model.new_fixed_size_interval_var(
+                    closure['start'], closure['end'] - closure['start'], f'teacher_closed@{tid}@{i}'
+                )
+            )
         if teacher.get('max_weekly_minutes') is not None:
             model.add(sum(workload[tid]) <= teacher['max_weekly_minutes'])
     _add_load_rules(model, ctx, sections if sections is not None else ctx['events'], workload, opened)
@@ -158,9 +173,9 @@ def check_teachers(ctx, scheduled, errors):
         if type(start) is not int:
             continue
         pattern = ctx['patterns'][event['pattern_id']]
-        workload[tid] += len(pattern['days'])*pattern['duration']
+        workload[tid] += len(pattern['days']) * pattern['duration']
         for day in pattern['days']:
-            daily[tid, day].append((start, start+pattern['duration'], eid))
+            daily[tid, day].append((start, start + pattern['duration'], eid))
     for row in ctx['data'].get('supervision', []):
         workload[row['teacher_id']] += row['weekly_minutes']
     for tid, teacher in ctx['teachers'].items():
@@ -183,13 +198,15 @@ def check_teachers(ctx, scheduled, errors):
         largest = max(extra.values())
         for tid in counted if shared_evenly(ctx) else ():
             if extra[tid] < largest - spread:
-                errors.append(f'{tid}: extra hours not shared evenly ({extra[tid] // 60} h; largest {largest // 60} h).')
+                errors.append(
+                    f'{tid}: extra hours not shared evenly ({extra[tid] // 60} h; largest {largest // 60} h).'
+                )
     for tid, teacher in ctx['teachers'].items():
         for closure in teacher['blackouts']:
             daily[tid, closure['day']].append((closure['start'], closure['end'], 'BLACKOUT'))
     for (tid, day), meetings in daily.items():
         for i, first in enumerate(meetings):
-            for second in meetings[i+1:]:
+            for second in meetings[i + 1 :]:
                 if max(first[0], second[0]) < min(first[1], second[1]):
                     errors.append(f'Teacher clash {tid}, day {day}: {first[2]}, {second[2]}.')
     return load_score(ctx, workload)
@@ -206,7 +223,7 @@ def add_teacher_day_rules(model, ctx, sections, starts, choices, score=False):
                 for day in pattern['days']:
                     daily[tid, day].append((starts[sid], pattern['duration'], selected))
     penalties = []
-    for (tid, day), meetings in daily.items():
+    for (tid, _day), meetings in daily.items():
         policy = policies[tid]
         minutes = sum(duration * active for _, duration, active in meetings)
         model.add(minutes <= policy.get('max_daily_minutes', 1440))
@@ -221,8 +238,10 @@ def add_teacher_day_rules(model, ctx, sections, starts, choices, score=False):
             firsts.append(first)
             lasts.append(last)
             if score and policy.get('preference_weight'):
-                for distance in (policy.get('preferred_start', 0) - first,
-                                 last - policy.get('preferred_end', 1440)):
+                for distance in (
+                    policy.get('preferred_start', 0) - first,
+                    last - policy.get('preferred_end', 1440),
+                ):
                     cost = model.new_int_var(0, 1440, 'outside_preference')
                     model.add_max_equality(cost, [0, distance])
                     penalties.append(policy['preference_weight'] * cost)
@@ -231,7 +250,7 @@ def add_teacher_day_rules(model, ctx, sections, starts, choices, score=False):
         model.add_min_equality(first, firsts)
         model.add_max_equality(last, lasts)
         span = model.new_int_var(0, policy.get('max_daily_span', 1440), 'teacher_span')
-        model.add_max_equality(span, [0, last-first])
+        model.add_max_equality(span, [0, last - first])
         if score and policy.get('idle_weight'):
             penalties.append(policy['idle_weight'] * (span - minutes))
     return sum(penalties)
@@ -250,12 +269,14 @@ def check_teacher_days(ctx, scheduled, errors):
     cost = 0
     for (tid, day), meetings in daily.items():
         policy = policies[tid]
-        teaching = sum(end-start for start,end in meetings)
+        teaching = sum(end - start for start, end in meetings)
         span = max(end for _, end in meetings) - min(start for start, _ in meetings)
         if teaching > policy.get('max_daily_minutes', 1440) or span > policy.get('max_daily_span', 1440):
             errors.append(f'{tid}: daily limit exceeded on day {day}.')
-        cost += policy.get('idle_weight', 0) * (span-teaching)
+        cost += policy.get('idle_weight', 0) * (span - teaching)
         for start, end in meetings:
-            cost += policy.get('preference_weight', 0) * (max(0, policy.get('preferred_start', 0)-start)
-                                                         + max(0, end-policy.get('preferred_end', 1440)))
+            cost += policy.get('preference_weight', 0) * (
+                max(0, policy.get('preferred_start', 0) - start)
+                + max(0, end - policy.get('preferred_end', 1440))
+            )
     return cost

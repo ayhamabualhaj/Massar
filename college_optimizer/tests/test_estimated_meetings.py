@@ -8,7 +8,7 @@ from massar.demand.estimated_meetings import with_estimated_meetings
 from massar.demand.enrollment import with_intake_enrollments, read_intakes
 from massar.scheduling.solver import solve
 from massar.reports.timetable import table_rows
-from massar.validation import InputError
+from massar.errors import InputError
 
 ROOT=Path(__file__).resolve().parents[1]
 

@@ -3,7 +3,8 @@ from functools import partial
 from pathlib import Path
 
 from massar.scheduling.solver import solve
-from massar.validation import InputError, prepare
+from massar.errors import InputError
+from massar.validation import prepare
 from massar.scheduling.checker import inspect_solution
 from massar.reports.timetable import table_rows
 

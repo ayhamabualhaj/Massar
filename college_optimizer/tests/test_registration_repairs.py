@@ -12,7 +12,7 @@ from massar.reports.historical_audit import audit_historical_schedule
 from massar.demand.requests import with_course_requests
 from massar.scheduling.solver import solve
 from massar.reports.timetable import table_rows
-from massar.validation import InputError
+from massar.errors import InputError
 from test_planning import fixture
 
 ROOT=Path(__file__).resolve().parents[1]

@@ -7,7 +7,8 @@ from collections import Counter
 
 from massar.demand.room_free import with_room_free_activities, allocate_room_free_activity
 from massar.demand.supervision import _solve, check_project_supervisors
-from massar.validation import prepare,InputError
+from massar.errors import InputError
+from massar.validation import prepare
 from massar.cli import run_store
 
 ROOT=Path(__file__).resolve().parents[1]

@@ -11,28 +11,26 @@ hours and never exceeds a weekly limit. The chosen rows are saved in the run's
 result (``result['supervision']``) rather than in its input, so an unchanged input
 still matches earlier runs and their timetables can be reused.
 """
+
 from collections import defaultdict
 
 from ortools.sat.python import cp_model
 
-from massar.validation import need
-from .room_free import PROJECT_SUPERVISION_MINUTES, PROJECT_TEAMS_PER_TEACHER, is_graduation_project
+from massar.errors import need
+from massar.records import Data, Record, Result
+from massar.scheduling.checker import inspect_solution
+from massar.sections import (
+    PROJECT_SUPERVISION_MINUTES,
+    PROJECT_TEAMS_PER_TEACHER,
+    is_graduation_project,
+    planned_data,
+    with_result_supervision,
+)
+from massar.validation import prepare
 
 
-def project_teams(data):
+def project_teams(data: Data) -> list[Record]:
     return [s for s in data['sections'] if is_graduation_project(s) and s.get('students')]
-
-
-def all_supervision(data, result=None):
-    """Hand-written rows from the input plus the rows chosen for this run."""
-    return list(data.get('supervision', [])) + list((result or {}).get('supervision', []))
-
-
-def with_result_supervision(data, result):
-    """The input as reports and checks see it once this run's supervisors are added."""
-    if not (result or {}).get('supervision'):
-        return data
-    return dict(data, supervision=all_supervision(data, result))
 
 
 def _pending(data):
@@ -58,9 +56,10 @@ def _shortage(pending, taken):
         if len(teams) > room:
             students = sum(team['students'] for team in teams)
             messages.append(
-                f"{code}: {students} students form {len(teams)} teams, but its qualified "
-                f"supervisors ({', '.join(teachers) or 'none'}) can take only {room} more "
-                f"(at most {PROJECT_TEAMS_PER_TEACHER} teams each).")
+                f'{code}: {students} students form {len(teams)} teams, but its qualified '
+                f'supervisors ({", ".join(teachers) or "none"}) can take only {room} more '
+                f'(at most {PROJECT_TEAMS_PER_TEACHER} teams each).'
+            )
     return messages
 
 
@@ -74,7 +73,7 @@ def _solve(pending, taken, room_minutes=None, base_minutes=None):
         if not options:
             return None
         for tid in options:
-            choices[team['id'], tid] = model.new_bool_var(f"supervise@{team['id']}@{tid}")
+            choices[team['id'], tid] = model.new_bool_var(f'supervise@{team["id"]}@{tid}')
             teams_of[tid].append(choices[team['id'], tid])
         model.add_exactly_one(choices[team['id'], tid] for tid in options)
     largest = model.new_int_var(0, PROJECT_TEAMS_PER_TEACHER, 'most_teams')
@@ -85,7 +84,9 @@ def _solve(pending, taken, room_minutes=None, base_minutes=None):
         if room_minutes is not None and room_minutes.get(tid) is not None:
             model.add(minutes <= room_minutes[tid])
         if base_minutes is not None and base_minutes.get(tid) is not None:
-            over = model.new_int_var(0, PROJECT_SUPERVISION_MINUTES * PROJECT_TEAMS_PER_TEACHER, f'extra@{tid}')
+            over = model.new_int_var(
+                0, PROJECT_SUPERVISION_MINUTES * PROJECT_TEAMS_PER_TEACHER, f'extra@{tid}'
+            )
             model.add(over >= minutes - base_minutes[tid])
             extra.append(over)
     model.add(largest <= PROJECT_TEAMS_PER_TEACHER)
@@ -96,24 +97,32 @@ def _solve(pending, taken, room_minutes=None, base_minutes=None):
     solver.parameters.max_time_in_seconds = 30.0
     if solver.solve(model) not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         return None
-    return [dict(section_id=team['id'], teacher_id=tid, weekly_minutes=PROJECT_SUPERVISION_MINUTES)
-            for team in pending for tid in team['teacher_ids'] if solver.value(choices[team['id'], tid])]
+    return [
+        dict(section_id=team['id'], teacher_id=tid, weekly_minutes=PROJECT_SUPERVISION_MINUTES)
+        for team in pending
+        for tid in team['teacher_ids']
+        if solver.value(choices[team['id'], tid])
+    ]
 
 
-def check_project_supervisors(data):
+def check_project_supervisors(data: Data) -> None:
     """Stop early when a project has more teams than its marked supervisors may take."""
     if not data.get('teachers_enabled'):
         return
     pending, taken = _pending(data)
     for team in pending:
-        need(team.get('teacher_ids'), f"{team['id']}: no teacher is qualified to supervise this project.")
+        need(team.get('teacher_ids'), f'{team["id"]}: no teacher is qualified to supervise this project.')
     if pending and _solve(pending, taken) is None:
         reasons = ' '.join(_shortage(pending, taken)) or 'the shared supervisors cannot cover every team.'
-        need(False, 'Graduation project supervision is impossible: ' + reasons
-             + ' Mark more supervisors with 1 in settings/teachers/faculty_courses/.')
+        need(
+            False,
+            'Graduation project supervision is impossible: '
+            + reasons
+            + ' Mark more supervisors with 1 in settings/teachers/faculty_courses/.',
+        )
 
 
-def assign_project_supervision(data, result):
+def assign_project_supervision(data: Data, result: Result) -> None:
     """Add this run's supervisors to a solved result and check the whole timetable again."""
     if not data.get('teachers_enabled') or not result.get('has_solution') or 'supervision' in result:
         return
@@ -137,18 +146,25 @@ def assign_project_supervision(data, result):
             room[tid] = max(0, min(limits) - teaching[tid])
     rows = _solve(pending, taken, room, base)
     if rows is None:
-        result.update(has_solution=False, status='UNKNOWN', diagnostics=result['diagnostics'] + [
-            'The timetable was found, but graduation project teams cannot all be supervised within '
-            'the teachers\' weekly limits (one hour per team, at most three teams each). Mark more '
-            'supervisors in settings/teachers/faculty_courses/ or raise max_extra_hours.'])
+        result.update(
+            has_solution=False,
+            status='UNKNOWN',
+            diagnostics=result['diagnostics']
+            + [
+                'The timetable was found, but graduation project teams cannot all be supervised within '
+                "the teachers' weekly limits (one hour per team, at most three teams each). Mark more "
+                'supervisors in settings/teachers/faculty_courses/ or raise max_extra_hours.'
+            ],
+        )
         return
     result['supervision'] = rows
-    from massar.scheduling.checker import inspect_solution
-    from massar.sections import planned_data
-    from massar.validation import prepare
-    validation = inspect_solution(prepare(planned_data(with_result_supervision(data, result), result)),
-                                  result['assignments'])
+    validation = inspect_solution(
+        prepare(planned_data(with_result_supervision(data, result), result)), result['assignments']
+    )
     result['validation'] = validation
     if not validation['valid']:
-        result.update(has_solution=False, status='VALIDATION_FAILED',
-                      diagnostics=result['diagnostics'] + validation['errors'])
+        result.update(
+            has_solution=False,
+            status='VALIDATION_FAILED',
+            diagnostics=result['diagnostics'] + validation['errors'],
+        )

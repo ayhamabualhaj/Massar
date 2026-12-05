@@ -8,7 +8,8 @@ from massar.demand.enrollment import DEFAULT_POLICY, _check_study_plan, _study_p
 from massar.scheduling.checker import inspect_solution
 from massar.scheduling.solver import solve
 from massar.sections import minimum_enrollment, planned_data
-from massar.validation import InputError, prepare
+from massar.errors import InputError
+from massar.validation import prepare
 
 from test_planning import fixture
 

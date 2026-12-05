@@ -1,9 +1,10 @@
 """Section grouping and schedule reconstruction shared by demand, planning, and reports."""
 
-
-import math
 import json
+import math
 from pathlib import Path
+
+from massar.records import Data, Record, Result
 
 
 def course_types():
@@ -11,7 +12,7 @@ def course_types():
     return json.loads(path.read_text(encoding='utf-8'))
 
 
-def activity_type(section):
+def activity_type(section: Record) -> str | None:
     if not section.get('room_free_activity'):
         return None
     if section.get('activity_type'):
@@ -20,20 +21,40 @@ def activity_type(section):
     return 'graduation_project' if 'مشروع تخرج' in section['name_ar'] else 'field_training'
 
 
+def is_graduation_project(section: Record) -> bool:
+    """Identify project sections that need small student groups but no classroom."""
+    return activity_type(section) == 'graduation_project'
 
-def section_pool(section, patterns):
+
+# Department rule: a team has at most five students. Supervising one team counts as one
+# teaching hour, and a teacher supervises at most three teams (fifteen students).
+PROJECT_GROUP_SIZE = 5
+PROJECT_SUPERVISION_MINUTES = 60
+PROJECT_TEAMS_PER_TEACHER = 3
+
+
+def section_pool(section: Record, patterns: dict) -> tuple:
     """Identify interchangeable sections with the same course, delivery, room type and weekly minutes."""
     pattern = patterns[section['pattern_id']]
-    return (section['course_code'], section['delivery'],
-            section['room_requirement'], len(pattern['days']) * pattern['duration'])
+    return (
+        section['course_code'],
+        section['delivery'],
+        section['room_requirement'],
+        len(pattern['days']) * pattern['duration'],
+    )
 
 
-def planned_data(data, result):
+def planned_data(data: Data, result: Result) -> Data:
     """Reconstruct the chosen input for reporting or independent checking."""
     if 'planned_sections' not in result:
         return data
-    return dict(data, sections=result['planned_sections'],
-                groups=result['planned_groups'], shared_classes=[], section_pattern_options={})
+    return dict(
+        data,
+        sections=result['planned_sections'],
+        groups=result['planned_groups'],
+        shared_classes=[],
+        section_pattern_options={},
+    )
 
 
 def minimum_enrollment(capacity, pool_demand, fill):
@@ -46,3 +67,15 @@ def minimum_enrollment(capacity, pool_demand, fill):
     if not fill:
         return 1 if pool_demand else 0
     return max(1, min(math.ceil(fill * capacity), pool_demand))
+
+
+def all_supervision(data: Data, result: Result | None = None) -> list[Record]:
+    """Hand-written rows from the input plus the rows chosen for this run."""
+    return list(data.get('supervision', [])) + list((result or {}).get('supervision', []))
+
+
+def with_result_supervision(data: Data, result: Result | None) -> Data:
+    """The input as reports and checks see it once this run's supervisors are added."""
+    if not (result or {}).get('supervision'):
+        return data
+    return dict(data, supervision=all_supervision(data, result))

@@ -10,11 +10,12 @@ from pathlib import Path
 from massar.reports.audit import data_quality, write_audit_reports
 from massar.scheduling.checker import inspect_solution
 from massar.demand.enrollment import with_intake_enrollments
-from massar.scheduling.planning import _check_enrollments
+from massar.scheduling.checker import check_enrollments
 from massar.sections import planned_data
 from massar.demand.requests import with_course_requests
 from massar.scheduling.solver import solve
-from massar.validation import InputError, prepare
+from massar.errors import InputError
+from massar.validation import prepare
 from test_planning import fixture
 from test_enrollment import REFERENCE, CURRICULUM, INTAKES, SNAPSHOT
 
@@ -54,7 +55,7 @@ class SectioningRegressionTests(unittest.TestCase):
         self.assertTrue(result['section_plan']['minimum_proven'])
         self.assertEqual(result['section_plan']['opened_sections'],2)
         self.assertEqual(sum(g['students'] for g in result['planned_groups']),60)
-        _check_enrollments(prepare(data),prepare(planned_data(data,result)))
+        check_enrollments(prepare(data),prepare(planned_data(data,result)))
 
     def test_explicit_intact_groups_remain_intact(self):
         data=self.batch_fixture()
@@ -74,10 +75,10 @@ class SectioningRegressionTests(unittest.TestCase):
         ctx=prepare(planned_data(data,result))
         self.assertTrue(inspect_solution(ctx,result['assignments'])['valid'])
         self.assertTrue(all(len(g['section_ids'])==2 for g in result['planned_groups']))
-        _check_enrollments(prepare(data),ctx)
+        check_enrollments(prepare(data),ctx)
         broken=copy.deepcopy(planned_data(data,result))
         broken['groups'][0]['section_ids'].pop()
-        with self.assertRaises(InputError):_check_enrollments(prepare(data),prepare(broken))
+        with self.assertRaises(InputError):check_enrollments(prepare(data),prepare(broken))
 
     def test_split_groups_can_use_smaller_available_rooms(self):
         data=fixture((40,),capacity=20)
