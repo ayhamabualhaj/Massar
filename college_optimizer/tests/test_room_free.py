@@ -53,9 +53,8 @@ class RoomFreeActivityTests(unittest.TestCase):
         # Compare the active timetable with the input of the run that published it.
         store = run_store(ROOT, ROOT/'massar_v2_output')
         marker = store/'PUBLISHED_RUN.txt'
-        if not marker.is_file():
-            self.skipTest('No published run in this checkout yet.')
-        run = store/'runs'/marker.read_text().strip()
+        # A fresh clone has no private runs; the reference folder holds the same run as the timetable.
+        run = store/'runs'/marker.read_text().strip() if marker.is_file() else ROOT/'extra information/massar_v2_output'
         with (ROOT/'massar_v2_output/timetable.csv').open(encoding='utf-8-sig') as f:rows=list(csv.DictReader(f))
         snapshot = json.loads((run/'input_snapshot.json').read_text())
         activities = [s for s in snapshot['sections'] if s.get('room_free_activity')]

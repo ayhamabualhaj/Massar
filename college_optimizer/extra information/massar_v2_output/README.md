@@ -1,5 +1,15 @@
-# Bundled scheduling run
+# Reference scheduling run
 
-This directory records the November 22 forecast used in the project examples. Its result, input snapshot, major views and teacher views belong to that run. The public timetable preserves its subsequently edited column order. The archive contains older scenarios and test fixtures.
+This folder holds the run that produced the committed timetable (`massar_v2_output/timetable.csv`):
+its result, input snapshot, major views and teacher views. `PUBLISHED_RUN.txt` names that run.
+Real runs are stored privately (see the project [run instructions](../../README.md)), so a fresh
+clone has none; tests then read this folder instead.
 
-Current runs use the private state directory. Read the project [run instructions](../../README.md) for the active run pointer, file checksums, recovery, output locations and official release checks.
+After publishing a timetable you intend to commit, refresh this folder from the same run:
+
+```bash
+../.venv/bin/python tools/refresh_reference_run.py
+```
+
+The tool copies nothing unless the published run's timetable equals the committed one.
+The `archive/` folder contains older scenarios and test fixtures.
