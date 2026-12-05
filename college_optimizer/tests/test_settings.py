@@ -6,7 +6,7 @@ from pathlib import Path
 
 from massar.demand.enrollment import read_intakes
 from massar.settings import (read_rules, read_room_inventory, read_course_switches, read_major_totals,
-                             apply_room_capacities, apply_student_counts, apply_major_totals, intake_counts)
+                             apply_room_inventory, apply_student_counts, apply_major_totals, intake_counts)
 from massar.errors import InputError
 
 
@@ -16,8 +16,8 @@ NAMES = {'SE':'هندسة البرمجيات', 'CS':'علم الحاسوب', 'AI
 
 
 def _settings():
-    """Room capacities from rooms.csv, and each cohort's intake from the intake source."""
-    rooms = {rid: room['capacity'] for rid, room in read_room_inventory(ROOT/'settings').items()}
+    """The rooms in rooms.csv, and each cohort's intake from the intake source."""
+    rooms = read_room_inventory(ROOT/'settings')
     return rooms, intake_counts(read_intakes(ROOT/'extra information/student_numbers/student_expected_number_for_each_semester.csv'), NAMES)
 
 
@@ -54,9 +54,11 @@ class SettingsTests(unittest.TestCase):
     def test_current_settings_preserve_source_counts_and_capacities(self):
         rooms, students = _settings()
         data = json.loads((ROOT/'data/massar_section_templates.json').read_text())
-        adjusted = apply_room_capacities(data, rooms)
-        self.assertEqual({r['id']: r['capacity'] for r in adjusted['rooms']}, rooms)
-        self.assertEqual(data, adjusted)
+        before = json.dumps(data, sort_keys=True)
+        adjusted = apply_room_inventory(data, rooms)
+        self.assertEqual({r['id']: r['capacity'] for r in adjusted['rooms'] if r['id'] in rooms},
+                         {rid: room['capacity'] for rid, room in rooms.items()})
+        self.assertEqual(json.dumps(data, sort_keys=True), before)  # The input is not changed.
         source = read_intakes(ROOT/'extra information/student_numbers/student_expected_number_for_each_semester.csv')
         names = NAMES
         self.assertEqual(apply_student_counts(source, students, names), source)
@@ -66,9 +68,9 @@ class SettingsTests(unittest.TestCase):
         data = json.loads((ROOT/'data/massar_section_templates.json').read_text())
         source = read_intakes(ROOT/'extra information/student_numbers/student_expected_number_for_each_semester.csv')
         names = NAMES
-        rooms['T101'] = 80
+        rooms['T101']['capacity'] = 80
         students['2026', '1', 'SE'] = 170
-        changed = apply_room_capacities(data, rooms)
+        changed = apply_room_inventory(data, rooms)
         intakes = apply_student_counts(source, students, names)
         self.assertEqual(next(r['capacity'] for r in changed['rooms'] if r['id']=='T101'), 80)
         self.assertEqual(next(r['capacity'] for r in data['rooms'] if r['id']=='T101'), 73)

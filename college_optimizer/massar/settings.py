@@ -150,18 +150,6 @@ def apply_room_inventory(data: Data, rooms: dict[str, Record]) -> Data:
     return output
 
 
-def apply_room_capacities(data: Data, capacities: dict[str, int]) -> Data:
-    """Change only the capacities of rooms the input already has."""
-    output = copy.deepcopy(data)
-    unknown = sorted(set(capacities) - {room['id'] for room in output['rooms']})
-    need(not unknown, f'Missing identity for new room {unknown[0] if unknown else ""}.')
-    _check_room_settings(output, capacities)
-    for room in output['rooms']:
-        if room['id'] in capacities:
-            room['capacity'] = capacities[room['id']]
-    return output
-
-
 # Students
 
 
