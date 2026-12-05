@@ -26,11 +26,7 @@ Save your settings before running `main.py`.
 
 Delete `teachers/teachers.csv` to schedule without teachers.
 
-The other course folders are category lists for browsing. Edit the `enabled` column in `All Courses/courses.csv`; the category lists have no separate switches.
-
-The course folders are `Faculty Requirements`, `University Requirements`, `University Elective Courses`, `Faculty-College Elective Courses`, and `Major Elective Courses`. The source catalog has no faculty/college elective type, and the current timetable has no university courses, so those three CSVs currently contain headers only. Source types `كلية إجباري` and `تخصص إجباري` both appear under `Faculty Requirements`; `تخصص اختياري` appears under `Major Elective Courses` unless the same course is required by another major. Keep the course codes unique across the folders.
-
-To find every timetable course listed as `تخصص اختياري` for at least one major, open `courses/Major Elective Courses/all_elective_roles.csv`. It lists all 49 such course codes and the majors where each is elective. Edit their switches in `All Courses/courses.csv`.
+`courses/All Courses/courses.csv` is the only course file. Its `category_folder` column gives each course's category (`Faculty Requirements`, `University Requirements`, `University Elective Courses`, `Faculty-College Elective Courses` or `Major Elective Courses`), and `catalog_types` lists its roles in the majors; filter on `تخصص اختياري` to see the major electives.
 
 The program validates these files, applies the room capacities to its scheduling input, and uses the major totals and cohort weights when projecting course demand. It recalculates the displayed semester totals. Explicit `--requests` runs use their supplied registrations instead of these major totals. The historical source CSV under `extra information/student_numbers/` is kept as reference. Update the compatibility table when introducing a new room type.
 

@@ -215,7 +215,7 @@ def apply_student_counts(
 
 # Courses
 
-COURSE_FOLDERS = (
+COURSE_CATEGORIES = (
     'Faculty Requirements',
     'University Requirements',
     'University Elective Courses',
@@ -223,36 +223,21 @@ COURSE_FOLDERS = (
     'Major Elective Courses',
 )
 COURSE_COLUMNS = ['course_code', 'course_name', 'category_folder', 'catalog_types', 'enabled']
-CATEGORY_COLUMNS = ['course_code', 'course_name', 'catalog_types']
 
 
 def read_course_switches(directory: Path | str, catalog_codes: set[str]) -> dict[str, bool]:
-    """Read the single editable on/off switch for each listed course code."""
-    directory = Path(directory)
+    """Read ``All Courses/courses.csv``, the one course list: each course's on/off switch."""
     switches = {}
-    categories = {}
-    path = directory / 'All Courses' / 'courses.csv'
+    path = Path(directory) / 'All Courses' / 'courses.csv'
     for line, row in enumerate(_rows(path, COURSE_COLUMNS), 2):
         code = row['course_code'].strip()
         flag = row['enabled'].strip()
-        folder = row['category_folder'].strip()
+        category = row['category_folder'].strip()
         need(code in catalog_codes, f'{path}:{line}: unknown catalog course {code}.')
         need(code not in switches, f'{path}:{line}: duplicate course {code}.')
-        need(folder in COURSE_FOLDERS, f'{path}:{line}: invalid category folder for {code}.')
+        need(category in COURSE_CATEGORIES, f'{path}:{line}: invalid category for {code}.')
         need(flag in ('0', '1'), f'{path}:{line}: {code} enabled must be 1 or 0.')
         switches[code] = flag == '1'
-        categories[code] = folder
-    listed = set()
-    for folder in COURSE_FOLDERS:
-        path = directory / folder / 'courses.csv'
-        for row in _rows(path, CATEGORY_COLUMNS, allow_empty=True):
-            code = row['course_code'].strip()
-            need(
-                code not in listed and categories.get(code) == folder,
-                f'{path}: course {code} is missing or in the wrong category.',
-            )
-            listed.add(code)
-    need(listed == set(switches), f'{directory}: category lists do not match All Courses.')
     return switches
 
 
