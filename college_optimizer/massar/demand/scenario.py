@@ -7,11 +7,12 @@ from pathlib import Path
 from massar.operations import CONTROL_FIELDS, apply_controls
 from massar.settings import (
     apply_major_totals,
-    apply_room_capacities,
+    apply_room_inventory,
     apply_student_counts,
     read_course_switches,
     read_major_totals,
-    read_settings,
+    read_room_inventory,
+    read_student_counts,
     read_teachers,
 )
 from massar.weekdays import sunday_input
@@ -60,9 +61,9 @@ def _apply_course_requirements(reference, curriculum, meeting_codes, room_free_c
     return reference
 
 
-def _teaching_reference(historical, curriculum, forecast, room_capacities):
+def _teaching_reference(historical, curriculum, forecast, rooms):
     """Build the list of enabled sections with the rooms and meeting patterns they can use."""
-    reference = apply_room_capacities(historical, room_capacities)
+    reference = apply_room_inventory(historical, rooms)
     enabled = set(forecast['enabled_course_codes'])
     reference = _apply_course_requirements(
         reference,
@@ -197,8 +198,9 @@ def prepare_scenario(
     data, controls, forecast = _load_input(root, input_path)
     # An explicit section list supplies its own room inventory and capacities.
     if input_path is None or forecast.get('enabled'):
-        room_capacities, student_counts = read_settings(root / 'settings', full_rooms=True)
-        data = apply_room_capacities(data, room_capacities)
+        rooms = read_room_inventory(root / 'settings')
+        student_counts = read_student_counts(root / 'settings')
+        data = apply_room_inventory(data, rooms)
     reference = historical = data
     curriculum = None
 
@@ -214,7 +216,7 @@ def prepare_scenario(
         forecast = dict(forecast, enabled_course_codes=sorted(code for code in switches if switches[code]))
         data['enrollment_generation'] = forecast
         historical = sunday_input(_read_json(root / forecast['reference_source']))
-        reference = _teaching_reference(historical, curriculum, forecast, room_capacities)
+        reference = _teaching_reference(historical, curriculum, forecast, rooms)
 
     if requests_path:
         source = 'supplied_course_requests'

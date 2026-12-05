@@ -1,22 +1,32 @@
-"""Read and validate department room, intake, course and teacher settings."""
+"""Read and validate department room, intake, course and teacher settings.
+
+Every ``read_`` function opens files in ``settings/`` and checks them, naming the file and line of
+any mistake. Every ``apply_`` function returns an updated copy of its input and never changes it.
+"""
 
 import copy
 import csv
 import json
 from pathlib import Path
 
-from .errors import need
+from .errors import InputError, need
+from .records import Data, Record
 from .weekdays import DAY_NUMBERS
 
+Row = dict[str, str]
+StudentKey = tuple[str, str, str]
+"""(year, semester, major), for example ('2026', '1', 'SE')."""
 
-def _rows(path, columns):
-    """Read a settings CSV and check its column names before using its values."""
+
+def _rows(path: Path | str, columns: list[str], *, allow_empty: bool = False) -> list[Row]:
+    """Read a settings CSV and check its column names and row lengths before using its values."""
     path = Path(path)
     with path.open(encoding='utf-8-sig', newline='') as stream:
         reader = csv.DictReader(stream)
         need(reader.fieldnames == columns, f'{path}: expected columns {columns}.')
         rows = list(reader)
-    need(bool(rows), f'{path}: no data rows.')
+    if not allow_empty:
+        need(bool(rows), f'{path}: no data rows.')
     need(
         all(None not in row and all(value is not None for value in row.values()) for row in rows),
         f'{path}: every row must have exactly {len(columns)} columns.',
@@ -24,7 +34,11 @@ def _rows(path, columns):
     return rows
 
 
-def read_room_inventory(directory):
+# Rooms
+
+
+def read_room_inventory(directory: Path | str) -> dict[str, Record]:
+    """Read ``rooms.csv``: every IT room with its name, type, capacity and optional building."""
     rooms = {}
     path = Path(directory) / 'rooms.csv'
     required = ['room_id', 'room_name', 'room_type', 'capacity']
@@ -50,14 +64,47 @@ def read_room_inventory(directory):
     return rooms
 
 
-def read_settings(directory, *, full_rooms=False):
-    """Return validated settings; an empty second-semester count means unknown."""
-    directory = Path(directory)
-    rooms = read_room_inventory(directory)
-    if not full_rooms:
-        rooms = {rid: row['capacity'] for rid, row in rooms.items()}
+def _check_room_settings(data: Data, settings: dict) -> None:
+    """Every IT room in the input must have a row in ``rooms.csv``."""
+    internal = {room['id'] for room in data['rooms'] if room.get('location') != 'outside_it'}
+    need(internal <= set(settings), f'Missing room settings: {sorted(internal - set(settings))}.')
+
+
+def apply_room_inventory(data: Data, rooms: dict[str, Record]) -> Data:
+    """Replace the input's IT rooms with the ``rooms.csv`` inventory; rooms outside IT stay."""
+    output = copy.deepcopy(data)
+    output['rooms'] = [
+        room for room in output['rooms'] if room['id'] in rooms or room.get('location') == 'outside_it'
+    ]
+    present = {room['id'] for room in output['rooms']}
+    for rid in sorted(set(rooms) - present):
+        output['rooms'].append(dict(rooms[rid], blackouts=[], capacity_status='unverified'))
+    _check_room_settings(output, rooms)
+    for room in output['rooms']:
+        if room['id'] in rooms:
+            room.update(rooms[room['id']])
+    return output
+
+
+def apply_room_capacities(data: Data, capacities: dict[str, int]) -> Data:
+    """Change only the capacities of rooms the input already has."""
+    output = copy.deepcopy(data)
+    unknown = sorted(set(capacities) - {room['id'] for room in output['rooms']})
+    need(not unknown, f'Missing identity for new room {unknown[0] if unknown else ""}.')
+    _check_room_settings(output, capacities)
+    for room in output['rooms']:
+        if room['id'] in capacities:
+            room['capacity'] = capacities[room['id']]
+    return output
+
+
+# Students
+
+
+def read_student_counts(directory: Path | str) -> dict[StudentKey, int | None]:
+    """Read ``student/students.csv``; a blank second-semester count means unknown (None)."""
     students = {}
-    path = directory / 'student' / 'students.csv'
+    path = Path(directory) / 'student' / 'students.csv'
     for line, row in enumerate(_rows(path, ['year', 'semester', 'major', 'students']), 2):
         year, semester, major = (row[key].strip() for key in ('year', 'semester', 'major'))
         value = row['students'].strip()
@@ -75,10 +122,16 @@ def read_settings(directory, *, full_rooms=False):
             semester == '2' or value != '', f'{path}:{line}: {key}: first-semester students cannot be blank.'
         )
         students[key] = None if value == '' else int(value)
-    return rooms, students
+    return students
 
 
-def read_major_totals(directory, program_names):
+def read_settings(directory: Path | str) -> tuple[dict[str, int], dict[StudentKey, int | None]]:
+    """Return the room capacities and student counts, for use with :func:`apply_room_capacities`."""
+    rooms = read_room_inventory(directory)
+    return {rid: row['capacity'] for rid, row in rooms.items()}, read_student_counts(directory)
+
+
+def read_major_totals(directory: Path | str, program_names: dict[str, str]) -> dict[str, int]:
     """Read editable active-student totals for every configured major."""
     path = Path(directory) / 'student' / 'major_students.csv'
     totals = {}
@@ -96,7 +149,9 @@ def read_major_totals(directory, program_names):
     return totals
 
 
-def apply_major_totals(counts, totals):
+def apply_major_totals(
+    counts: dict[StudentKey, int | None], totals: dict[str, int]
+) -> dict[StudentKey, int | None]:
     """Allocate each major's total across known cohorts using their CSV weights.
 
     Unknown second-semester cohorts stay unknown. Largest remainders preserve the
@@ -126,79 +181,9 @@ def apply_major_totals(counts, totals):
     return output
 
 
-COURSE_FOLDERS = (
-    'Faculty Requirements',
-    'University Requirements',
-    'University Elective Courses',
-    'Faculty-College Elective Courses',
-    'Major Elective Courses',
-)
-COURSE_COLUMNS = ['course_code', 'course_name', 'category_folder', 'catalog_types', 'enabled']
-
-
-def read_course_switches(directory, catalog_codes):
-    """Read the single editable on/off switch for each listed course code."""
-    directory = Path(directory)
-    switches = {}
-    categories = {}
-    path = directory / 'All Courses' / 'courses.csv'
-    for line, row in enumerate(_rows(path, COURSE_COLUMNS), 2):
-        code = row['course_code'].strip()
-        flag = row['enabled'].strip()
-        folder = row['category_folder'].strip()
-        need(code in catalog_codes, f'{path}:{line}: unknown catalog course {code}.')
-        need(code not in switches, f'{path}:{line}: duplicate course {code}.')
-        need(folder in COURSE_FOLDERS, f'{path}:{line}: invalid category folder for {code}.')
-        need(flag in ('0', '1'), f'{path}:{line}: {code} enabled must be 1 or 0.')
-        switches[code] = flag == '1'
-        categories[code] = folder
-    listed = set()
-    for folder in COURSE_FOLDERS:
-        path = directory / folder / 'courses.csv'
-        with path.open(encoding='utf-8-sig', newline='') as stream:
-            reader = csv.DictReader(stream)
-            need(
-                reader.fieldnames == ['course_code', 'course_name', 'catalog_types'],
-                f'{path}: invalid columns.',
-            )
-            for row in reader:
-                need(
-                    None not in row and all(value is not None for value in row.values()),
-                    f'{path}: invalid row.',
-                )
-                code = row['course_code'].strip()
-                need(
-                    code not in listed and categories.get(code) == folder,
-                    f'{path}: course {code} is missing or in the wrong category.',
-                )
-                listed.add(code)
-    need(listed == set(switches), f'{directory}: category lists do not match All Courses.')
-    return switches
-
-
-def apply_room_capacities(data, capacities):
-    """Overlay capacities on an input without changing its source object."""
-    output = copy.deepcopy(data)
-    if capacities and all(isinstance(v, dict) for v in capacities.values()):
-        output['rooms'] = [
-            room
-            for room in output['rooms']
-            if room['id'] in capacities or room.get('location') == 'outside_it'
-        ]
-    available = {room['id'] for room in output['rooms']}
-    for rid in sorted(set(capacities) - available):
-        need(isinstance(capacities[rid], dict), f'Missing identity for new room {rid}.')
-        output['rooms'].append(dict(capacities[rid], blackouts=[], capacity_status='unverified'))
-    internal = {room['id'] for room in output['rooms'] if room.get('location') != 'outside_it'}
-    need(internal <= set(capacities), f'Missing room settings: {sorted(internal - set(capacities))}.')
-    for room in output['rooms']:
-        if room['id'] in capacities:
-            value = capacities[room['id']]
-            room.update(value if isinstance(value, dict) else {'capacity': value})
-    return output
-
-
-def apply_student_counts(intakes, counts, program_names):
+def apply_student_counts(
+    intakes: list[Row], counts: dict[StudentKey, int | None], program_names: dict[str, str]
+) -> list[Row]:
     """Replace individual-major counts and recalculate displayed totals."""
     output = copy.deepcopy(intakes)
     names = {name: code for code, name in program_names.items()}
@@ -228,6 +213,51 @@ def apply_student_counts(intakes, counts, program_names):
     return output
 
 
+# Courses
+
+COURSE_FOLDERS = (
+    'Faculty Requirements',
+    'University Requirements',
+    'University Elective Courses',
+    'Faculty-College Elective Courses',
+    'Major Elective Courses',
+)
+COURSE_COLUMNS = ['course_code', 'course_name', 'category_folder', 'catalog_types', 'enabled']
+CATEGORY_COLUMNS = ['course_code', 'course_name', 'catalog_types']
+
+
+def read_course_switches(directory: Path | str, catalog_codes: set[str]) -> dict[str, bool]:
+    """Read the single editable on/off switch for each listed course code."""
+    directory = Path(directory)
+    switches = {}
+    categories = {}
+    path = directory / 'All Courses' / 'courses.csv'
+    for line, row in enumerate(_rows(path, COURSE_COLUMNS), 2):
+        code = row['course_code'].strip()
+        flag = row['enabled'].strip()
+        folder = row['category_folder'].strip()
+        need(code in catalog_codes, f'{path}:{line}: unknown catalog course {code}.')
+        need(code not in switches, f'{path}:{line}: duplicate course {code}.')
+        need(folder in COURSE_FOLDERS, f'{path}:{line}: invalid category folder for {code}.')
+        need(flag in ('0', '1'), f'{path}:{line}: {code} enabled must be 1 or 0.')
+        switches[code] = flag == '1'
+        categories[code] = folder
+    listed = set()
+    for folder in COURSE_FOLDERS:
+        path = directory / folder / 'courses.csv'
+        for row in _rows(path, CATEGORY_COLUMNS, allow_empty=True):
+            code = row['course_code'].strip()
+            need(
+                code not in listed and categories.get(code) == folder,
+                f'{path}: course {code} is missing or in the wrong category.',
+            )
+            listed.add(code)
+    need(listed == set(switches), f'{directory}: category lists do not match All Courses.')
+    return switches
+
+
+# Teachers
+
 TEACHER_COLUMNS = [
     'teacher_id',
     'teacher_name',
@@ -242,22 +272,11 @@ RANK_BASE_HOURS = {'مدرس': 15, 'دكتور': 12, 'أستاذ دكتور': 9}
 DEFAULT_MAX_EXTRA_HOURS = 6
 QUALIFICATION_COLUMNS = ['course_code', 'course_name', 'teacher_id', 'teacher_name', 'source']
 UNAVAILABLE_COLUMNS = ['teacher_id', 'day', 'from', 'to']
+LOAD_RULES = ('extra_only_after_every_base_load_is_full', 'extra_hours_shared_evenly')
+FACULTY_CATEGORIES = ('Faculty Requirements', 'Faculty-College Elective Courses', 'Major Elective Courses')
 
 
-def _optional_rows(path, columns):
-    """Read a settings CSV that may legitimately have no data rows."""
-    with Path(path).open(encoding='utf-8-sig', newline='') as stream:
-        reader = csv.DictReader(stream)
-        need(reader.fieldnames == columns, f'{path}: expected columns {columns}.')
-        rows = list(reader)
-    need(
-        all(None not in row and all(v is not None for v in row.values()) for row in rows),
-        f'{path}: every row must have exactly {len(columns)} columns.',
-    )
-    return rows
-
-
-def _minutes(text, path):
+def _minutes(text: str, path: Path) -> int:
     """Parse HH:MM into minutes after midnight."""
     hours, _, minutes = text.strip().partition(':')
     need(
@@ -267,7 +286,7 @@ def _minutes(text, path):
     return int(hours) * 60 + int(minutes)
 
 
-def _hours(text, default, label):
+def _hours(text: str, default: float, label: str) -> float:
     """Read a number of weekly hours, using the default when the cell is blank."""
     text = text.strip()
     if not text:
@@ -280,61 +299,8 @@ def _hours(text, default, label):
     return hours
 
 
-def _faculty_teacher_choices(directory, names, active, catalog_codes):
-    """Read each teacher's faculty course selections into the scheduler's course lists."""
-    folder = directory / 'faculty_courses'
-    if not folder.exists():
-        return {}
-    settings = directory.parent
-    with (settings / 'external.json').open(encoding='utf-8-sig') as stream:
-        outside = json.load(stream)['courses']
-    catalog = _rows(settings / 'courses/All Courses/courses.csv', COURSE_COLUMNS)
-    faculty = {
-        r['course_code']: r['course_name']
-        for r in catalog
-        if r['category_folder']
-        in ('Faculty Requirements', 'Faculty-College Elective Courses', 'Major Elective Courses')
-        and r['course_code'] not in outside
-    }
-    files = {path.name: path for path in folder.glob('*.csv')}
-    expected = {f'{tid} {name}.csv' for tid, name in names.items()}
-    need(
-        expected == files.keys(),
-        f'{folder}: missing teacher files {sorted(expected - files.keys())}, unexpected files {sorted(files.keys() - expected)}.',
-    )
-    choices = {code: [] for code in faculty}
-    for tid, name in names.items():
-        path = files[f'{tid} {name}.csv']
-        seen = set()
-        for line, row in enumerate(_rows(path, ['course_code', 'course_name', 'can_teach']), 2):
-            code = row['course_code'].strip()
-            need(
-                code in catalog_codes and code in faculty and code not in seen,
-                f'{path}:{line}: unknown, external or duplicate faculty course {code}.',
-            )
-            seen.add(code)
-            need(
-                row['course_name'].strip() == faculty[code],
-                f'{path}:{line}: incorrect course name for {code}.',
-            )
-            flag = row['can_teach'].strip()
-            need(flag in ('0', '1'), f'{path}:{line}: {code}: enter 1 to allow or 0 to remove.')
-            if flag == '1' and tid in active:
-                choices[code].append(tid)
-        need(seen == faculty.keys(), f'{path}: missing faculty courses {sorted(faculty.keys() - seen)}.')
-    return choices
-
-
-def read_teachers(directory, catalog_codes):
-    """Read active teachers, their qualified courses, and unavailable times.
-
-    Returns None when ``settings/teachers/teachers.csv`` does not exist (teachers off).
-    Faculty course selections take precedence over the legacy qualification list.
-    """
-    directory = Path(directory) / 'teachers'
-    path = directory / 'teachers.csv'
-    if not path.exists():
-        return None
+def _read_teacher_list(path: Path) -> tuple[dict[str, Record], set[str], dict[str, str]]:
+    """Read ``teachers.csv``: the active teachers, the inactive IDs, and every teacher's name."""
     teachers, inactive, names = {}, set(), {}
     for line, row in enumerate(_rows(path, TEACHER_COLUMNS), 2):
         tid, name = row['teacher_id'].strip(), row['teacher_name'].strip()
@@ -366,50 +332,146 @@ def read_teachers(directory, catalog_codes):
             max_weekly_minutes=round((base + extra) * 60),
         )
     need(bool(teachers), f'{path}: at least one active teacher is required.')
+    return teachers, inactive, names
+
+
+def _read_qualifications(
+    path: Path,
+    catalog_codes: set[str],
+    teachers: dict[str, Record],
+    inactive: set[str],
+    names: dict[str, str],
+) -> dict[str, list[str]]:
+    """Read the optional legacy ``qualifications.csv``: course code to active teacher IDs."""
     qualifications = {}
-    qpath = directory / 'qualifications.csv'
-    for line, row in enumerate(_optional_rows(qpath, QUALIFICATION_COLUMNS) if qpath.exists() else [], 2):
+    if not path.exists():
+        return qualifications
+    for line, row in enumerate(_rows(path, QUALIFICATION_COLUMNS, allow_empty=True), 2):
         code, tid = row['course_code'].strip(), row['teacher_id'].strip()
-        need(code in catalog_codes, f'{qpath}:{line}: unknown catalog course {code}.')
-        need(tid in teachers or tid in inactive, f'{qpath}:{line}: unknown teacher {tid}.')
+        need(code in catalog_codes, f'{path}:{line}: unknown catalog course {code}.')
+        need(tid in teachers or tid in inactive, f'{path}:{line}: unknown teacher {tid}.')
         need(
             row['teacher_name'].strip() == names[tid],
-            f'{qpath}:{line}: {code}, {tid} is named {row["teacher_name"].strip()!r}; teachers.csv says {names[tid]!r}.',
+            f'{path}:{line}: {code}, {tid} is named {row["teacher_name"].strip()!r}; teachers.csv says {names[tid]!r}.',
         )
         ids = qualifications.setdefault(code, [])
         if tid in teachers:
-            need(tid not in ids, f'{qpath}:{line}: duplicate row {code}, {tid}.')
+            need(tid not in ids, f'{path}:{line}: duplicate row {code}, {tid}.')
             ids.append(tid)
-    faculty = _faculty_teacher_choices(directory, names, teachers, catalog_codes)
+    return qualifications
+
+
+def _faculty_course_names(settings: Path) -> dict[str, str]:
+    """Faculty-taught courses (from ``courses/All Courses/courses.csv``, minus ``external.json``)."""
+    with (settings / 'external.json').open(encoding='utf-8-sig') as stream:
+        outside = json.load(stream)['courses']
+    catalog = _rows(settings / 'courses/All Courses/courses.csv', COURSE_COLUMNS)
+    return {
+        r['course_code']: r['course_name']
+        for r in catalog
+        if r['category_folder'] in FACULTY_CATEGORIES and r['course_code'] not in outside
+    }
+
+
+def _faculty_teacher_choices(
+    folder: Path,
+    faculty: dict[str, str],
+    names: dict[str, str],
+    active: dict[str, Record],
+    catalog_codes: set[str],
+) -> dict[str, list[str]]:
+    """Read one ``faculty_courses/<id> <name>.csv`` per teacher: course code to allowed active teachers."""
+    files = {path.name: path for path in folder.glob('*.csv')}
+    expected = {f'{tid} {name}.csv' for tid, name in names.items()}
+    need(
+        expected == files.keys(),
+        f'{folder}: missing teacher files {sorted(expected - files.keys())}, unexpected files {sorted(files.keys() - expected)}.',
+    )
+    choices = {code: [] for code in faculty}
+    for tid, name in names.items():
+        path = files[f'{tid} {name}.csv']
+        seen = set()
+        for line, row in enumerate(_rows(path, ['course_code', 'course_name', 'can_teach']), 2):
+            code = row['course_code'].strip()
+            need(
+                code in catalog_codes and code in faculty and code not in seen,
+                f'{path}:{line}: unknown, external or duplicate faculty course {code}.',
+            )
+            seen.add(code)
+            need(
+                row['course_name'].strip() == faculty[code],
+                f'{path}:{line}: incorrect course name for {code}.',
+            )
+            flag = row['can_teach'].strip()
+            need(flag in ('0', '1'), f'{path}:{line}: {code}: enter 1 to allow or 0 to remove.')
+            if flag == '1' and tid in active:
+                choices[code].append(tid)
+        need(seen == faculty.keys(), f'{path}: missing faculty courses {sorted(faculty.keys() - seen)}.')
+    return choices
+
+
+def _add_unavailable_times(path: Path, teachers: dict[str, Record], inactive: set[str]) -> None:
+    """Add the optional ``unavailable.csv`` times to each active teacher's blackouts."""
+    if not path.exists():
+        return
+    for line, row in enumerate(_rows(path, UNAVAILABLE_COLUMNS, allow_empty=True), 2):
+        tid, day = row['teacher_id'].strip(), row['day'].strip()
+        need(tid in teachers or tid in inactive, f'{path}:{line}: unknown teacher {tid}.')
+        need(day in DAY_NUMBERS, f'{path}:{line}: unknown day {day!r}; use an Arabic day name such as أحد.')
+        start, end = _minutes(row['from'], path), _minutes(row['to'], path)
+        need(start < end, f'{path}:{line}: {tid} unavailable time must end after it starts.')
+        if tid in teachers:
+            teachers[tid]['blackouts'].append(dict(day=DAY_NUMBERS[day], start=start, end=end))
+
+
+def _read_load_rules(path: Path) -> tuple[bool, bool]:
+    """Read the optional ``load_rules.json``; both rules default to true."""
+    if not path.exists():
+        return True, True
+    try:
+        loaded = json.loads(path.read_text(encoding='utf-8-sig'))
+    except ValueError as error:
+        raise InputError(f'{path}: {error}') from error
+    need(
+        isinstance(loaded, dict)
+        and set(loaded) <= set(LOAD_RULES)
+        and all(type(loaded.get(key, True)) is bool for key in LOAD_RULES),
+        f'{path}: {LOAD_RULES[0]} and {LOAD_RULES[1]} must be true or false.',
+    )
+    extra_after_base, shared_evenly = (loaded.get(key, True) for key in LOAD_RULES)
+    return extra_after_base, shared_evenly
+
+
+def read_teachers(directory: Path | str, catalog_codes: set[str]) -> Data | None:
+    """Read active teachers, their qualified courses, unavailable times and load rules.
+
+    Reads ``teachers/`` (teachers.csv, qualifications.csv, faculty_courses/, unavailable.csv,
+    load_rules.json) and, for the faculty course lists, ``external.json`` and
+    ``courses/All Courses/courses.csv``. Returns None when ``teachers/teachers.csv`` does not
+    exist (teachers off). Faculty course selections take precedence over the legacy
+    qualification list.
+    """
+    settings = Path(directory)
+    folder = settings / 'teachers'
+    path = folder / 'teachers.csv'
+    if not path.exists():
+        return None
+    teachers, inactive, names = _read_teacher_list(path)
+    qualifications = _read_qualifications(
+        folder / 'qualifications.csv', catalog_codes, teachers, inactive, names
+    )
+    faculty = {}
+    if (folder / 'faculty_courses').exists():
+        faculty = _faculty_teacher_choices(
+            folder / 'faculty_courses', _faculty_course_names(settings), names, teachers, catalog_codes
+        )
     # Preserve the audit of previously unrestricted courses while all staff remain eligible.
     unrestricted = {
         code for code, ids in faculty.items() if code not in qualifications and set(ids) == teachers.keys()
     }
     qualifications.update(faculty)
-    upath = directory / 'unavailable.csv'
-    for line, row in enumerate(_optional_rows(upath, UNAVAILABLE_COLUMNS) if upath.exists() else [], 2):
-        tid, day = row['teacher_id'].strip(), row['day'].strip()
-        need(tid in teachers or tid in inactive, f'{upath}:{line}: unknown teacher {tid}.')
-        need(day in DAY_NUMBERS, f'{upath}:{line}: unknown day {day!r}; use an Arabic day name such as أحد.')
-        start, end = _minutes(row['from'], upath), _minutes(row['to'], upath)
-        need(start < end, f'{upath}:{line}: {tid} unavailable time must end after it starts.')
-        if tid in teachers:
-            teachers[tid]['blackouts'].append(dict(day=DAY_NUMBERS[day], start=start, end=end))
-    extra_after_base = shared_evenly = True
-    rules = directory / 'load_rules.json'
-    if rules.exists():
-        try:
-            loaded = json.loads(rules.read_text(encoding='utf-8-sig'))
-        except ValueError as error:
-            need(False, f'{rules}: {error}')
-        keys = ('extra_only_after_every_base_load_is_full', 'extra_hours_shared_evenly')
-        need(
-            isinstance(loaded, dict)
-            and set(loaded) <= set(keys)
-            and all(type(loaded.get(key, True)) is bool for key in keys),
-            f'{rules}: {keys[0]} and {keys[1]} must be true or false.',
-        )
-        extra_after_base, shared_evenly = (loaded.get(key, True) for key in keys)
+    _add_unavailable_times(folder / 'unavailable.csv', teachers, inactive)
+    extra_after_base, shared_evenly = _read_load_rules(folder / 'load_rules.json')
     return dict(
         teachers=list(teachers.values()),
         qualifications=qualifications,
