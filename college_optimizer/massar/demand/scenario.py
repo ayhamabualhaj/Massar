@@ -228,6 +228,10 @@ def prepare_scenario(
     if requests_path:
         source = 'supplied_course_requests'
         data = with_course_requests(reference, _read_json(requests_path))
+        # The search settings in data/forecast.json apply to supplied requests too.
+        for key in ('solver_workers', 'solver_route_limit'):
+            if key in forecast:
+                data.setdefault(key, forecast[key])
         print('Demand source: supplied course requests.')
     elif forecast.get('enabled'):
         source = 'intake_forecast'
