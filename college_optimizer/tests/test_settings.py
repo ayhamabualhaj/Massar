@@ -118,9 +118,11 @@ class SettingsTests(unittest.TestCase):
             self.assertEqual(read_rules(path)['time_limit_minutes'], 15)  # No file: defaults.
             (path/'rules.csv').write_text('setting,value\ntime_limit_minutes,0.5\n')
             self.assertEqual(read_rules(path), dict(time_limit_minutes=0.5, extra_hours_shared_evenly=True,
-                                                    extra_only_after_every_base_load_is_full=True))
+                                                    extra_only_after_every_base_load_is_full=True,
+                                                    demand_source='forecast'))
             for text, message in [('current_semester,3', 'current_semester must be 1 or 2'),
                                   ('extra_hours_shared_evenly,yes', 'must be 0 or 1'),
+                                  ('demand_source,student', 'forecast or students'),
                                   ('time_limit_minutes,nan', 'positive number'),
                                   ('time_limt_minutes,5', 'unknown setting'),
                                   ('current_year,2026\ncurrent_year,2027', 'listed twice')]:

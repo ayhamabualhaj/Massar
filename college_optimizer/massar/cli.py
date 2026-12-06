@@ -96,11 +96,15 @@ def main(argv: list[str] | None = None) -> int:
         with state_lock(state, '.workflow.lock'):
             run_dir = new_run_dir(state)
             try:
+                rules = read_rules(root / 'settings')
+                need(
+                    rules['demand_source'] == 'forecast' or args.requests or args.input,
+                    'settings/rules.csv: demand_source is students, so the course demand comes from the '
+                    'student records. Run the root main.py, which builds it first, or pass --requests.',
+                )
                 if args.seconds is None:
                     args.seconds = (
-                        DEFAULT_SECONDS
-                        if args.deterministic_work
-                        else read_rules(root / 'settings')['time_limit_minutes'] * 60
+                        DEFAULT_SECONDS if args.deterministic_work else rules['time_limit_minutes'] * 60
                     )
                 if args.total_seconds is not None:
                     args.seconds = min(args.seconds, args.total_seconds)

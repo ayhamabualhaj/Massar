@@ -60,24 +60,33 @@ def _switch(text: str) -> bool | None:
     return text == '1' if text in ('0', '1') else None
 
 
+DEMAND_SOURCES = ('forecast', 'students')
+
+
+def _demand_source(text: str) -> str | None:
+    return text if text in DEMAND_SOURCES else None
+
+
 RULES = {
     'time_limit_minutes': (_minutes, f'a positive number of minutes up to {MAX_TIME_LIMIT_MINUTES}'),
     'current_year': (_year, 'a year such as 2026'),
     'current_semester': (_semester, '1 or 2'),
     'extra_only_after_every_base_load_is_full': (_switch, '0 or 1'),
     'extra_hours_shared_evenly': (_switch, '0 or 1'),
+    'demand_source': (_demand_source, 'forecast or students'),
 }
 """Each setting in ``rules.csv``, how its value is read, and what the value must be."""
 RULE_DEFAULTS = {
     'time_limit_minutes': 15,
     'extra_only_after_every_base_load_is_full': True,
     'extra_hours_shared_evenly': True,
+    'demand_source': 'forecast',
 }
 """Values for settings left out of ``rules.csv``. The current year and semester have none."""
 
 
-def read_rules(directory: Path | str) -> dict[str, int | float | bool]:
-    """Read ``rules.csv``: the time limit, the current term and the teacher load switches.
+def read_rules(directory: Path | str) -> dict[str, int | float | bool | str]:
+    """Read ``rules.csv``: the time limit, the current term, the teacher load switches and the demand source.
 
     A setting left out of the file, or a missing file, takes its value from ``RULE_DEFAULTS``.
     """

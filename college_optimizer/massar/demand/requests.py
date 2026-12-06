@@ -2,10 +2,15 @@
 
 A row represents one student (students=1), or an estimated batch with the
 same requested courses. Course codes remain strings, including leading zeros.
+
+A few courses were taught in more than one teaching pool. When the pools differ only in room
+type (a lecture hall or a computer lab), requests that do not name a pool are shared out by the
+reference's student numbers, as the intake forecast does. Pools that differ in delivery (online
+or in person) must be named with ``pool_source_ids``: that is the student's choice.
 """
 
 import copy
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from massar.errors import need, whole
 from massar.records import Data, Record
@@ -13,6 +18,42 @@ from massar.sections import activity_type, section_pool
 from massar.validation import index_records, prepare
 
 from .room_free import allocate_room_free_activity
+
+
+def _room_shares(indexed: dict[str, Record], pools: dict[tuple, list[Record]]) -> dict[str, dict[str, tuple]]:
+    """Place whole requests in a course's room pools so each pool keeps its reference share.
+
+    Applies to courses whose pools all have the same delivery, for requests that do not name a
+    pool. Requests are placed in id order, each in the pool furthest below its share.
+    """
+    by_course = defaultdict(list)
+    for key in pools:
+        by_course[key[0]].append(key)
+    shared = {
+        c: sorted(keys) for c, keys in by_course.items() if len(keys) > 1 and len({k[1] for k in keys}) == 1
+    }
+    placed = [
+        (rid, code, request['students'])
+        for rid, request in sorted(indexed.items())
+        if whole(request.get('students'), 1, 100000) and isinstance(request.get('course_codes'), list)
+        for code in request['course_codes']
+        if code in shared and code not in (request.get('pool_source_ids') or {})
+    ]
+    totals = Counter()
+    for _, code, students in placed:
+        totals[code] += students
+    weight = {
+        key: sum(s.get('students', 0) for s in pools[key]) or 1 for keys in shared.values() for key in keys
+    }
+    assigned = Counter()
+    choices = defaultdict(dict)
+    for rid, code, students in placed:
+        keys = shared[code]
+        total = sum(weight[k] for k in keys)
+        key = min(keys, key=lambda k: (assigned[k] - totals[code] * weight[k] / total, k))
+        assigned[key] += students
+        choices[rid][code] = key
+    return choices
 
 
 def with_course_requests(reference: Data, requests: list[Record]) -> Data:
@@ -32,6 +73,7 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
         pools[section_pool(section, reference['patterns'])].append(section)
     demand = defaultdict(int)
     bundles = {}
+    rooms = _room_shares(indexed, pools)
     for rid, request in indexed.items():
         need(whole(request.get('students'), 1, 100000), f'{rid}: invalid student count.')
         codes = request.get('course_codes')
@@ -63,6 +105,8 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
                     f'{rid}: invalid source pool for {code}.',
                 )
                 options = [section_pool(sources[sid], reference['patterns'])]
+            elif code in rooms.get(rid, {}):
+                options = [rooms[rid][code]]
             need(
                 len(options) == 1,
                 f'{rid}: {code} has no unique teaching pool; supply pool_source_ids or correct the course code.',

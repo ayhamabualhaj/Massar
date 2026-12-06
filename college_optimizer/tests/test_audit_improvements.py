@@ -171,6 +171,16 @@ class ForecastAndRequestTests(unittest.TestCase):
         result=with_course_requests(reference,[request])
         self.assertEqual(result['sections'][0]['delivery'],'online')
 
+    def test_requests_share_room_pools_by_reference_numbers(self):
+        reference=fixture((30,10))
+        reference['rooms'].append(dict(id='L',name_ar='مختبر',type='computer_lab',capacity=40,blackouts=[]))
+        reference['sections'][1]['room_requirement']='computers'
+        requests=[dict(id='A',students=2,course_codes=['C']),dict(id='B',students=1,course_codes=['C']),
+                  dict(id='D',students=1,course_codes=['C'])]
+        result=with_course_requests(reference,requests)
+        self.assertEqual({s['room_requirement']:s['students'] for s in result['sections']},
+                         {'lecture':3,'computers':1})
+
     def test_unknown_request_course_is_never_silently_dropped(self):
         with self.assertRaises(InputError):
             with_course_requests(fixture(),[dict(id='A',students=1,course_codes=['missing'])])
