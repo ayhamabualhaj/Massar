@@ -42,18 +42,22 @@ def check_student(table, record, wanted):
     return NONE, courses, conflict.get("explanation", "")
 
 
-def seat_shortages(table, wanted_by_student):
+def seats_by_course(timetable_csv):
+    """Each course's seats: the sum of its sections' maximum (الحد الأقصى للطلبة)."""
+    seats = Counter()
+    with Path(timetable_csv).open(encoding="utf-8-sig", newline="") as stream:
+        for row in csv.DictReader(stream):
+            limit = row["الحد الأقصى للطلبة"].strip()
+            if limit.isdigit():
+                seats[row["رقم المادة"].strip()] += int(limit)
+    return seats
+
+
+def seat_shortages(seats, wanted_by_student):
     """Courses wanted by more students than their sections hold: code -> (wanted, seats)."""
     wanted = Counter(c for courses in wanted_by_student for c in courses)
-    short = {}
-    for code, count in wanted.items():
-        sections = table.sections.get(code, ())
-        if not sections:
-            continue  # Reported per student as a course with no section.
-        seats = sum(s.planned_size for s in sections)
-        if seats and count > seats:
-            short[code] = (count, seats)
-    return short
+    return {code: (count, seats[code]) for code, count in wanted.items()
+            if seats[code] and count > seats[code]}
 
 
 def main(argv=None):
@@ -84,7 +88,8 @@ def main(argv=None):
         blocking.update(missing)
         rows.append([name, request.program_id, status, "; ".join(choice.courses),
                      "; ".join(missing), reason])
-    short = seat_shortages(table, [choice.courses for _, _, choice, _ in choices.values()])
+    short = seat_shortages(seats_by_course(combined),
+                           [choice.courses for _, _, choice, _ in choices.values()])
     with args.output.open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(["student", "program", "status", "wanted_courses", "problem_courses",
