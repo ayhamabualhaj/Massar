@@ -1,0 +1,117 @@
+{
+  "program_id": "CIS",
+  "previously_enrolled": [
+    {
+      "course_code": "0202099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612112",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613101",
+      "status": "passed"
+    },
+    {
+      "course_code": "1900120",
+      "status": "passed"
+    },
+    {
+      "course_code": "0102141",
+      "status": "passed"
+    },
+    {
+      "course_code": "0201099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612117",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612118",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613102",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613313",
+      "status": "passed"
+    },
+    {
+      "course_code": "0614204",
+      "status": "passed"
+    },
+    {
+      "course_code": "0614101",
+      "status": "passed"
+    },
+    {
+      "course_code": "0616151",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612214",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612215",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612331",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612312",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613316",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613456",
+      "status": "passed"
+    },
+    {
+      "course_code": "0615432",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612222",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612332",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612316",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612341",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612317",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613457",
+      "status": "passed"
+    },
+    {
+      "course_code": "0614422",
+      "status": "passed"
+    }
+  ]
+}

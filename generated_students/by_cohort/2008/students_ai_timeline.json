@@ -1,0 +1,1554 @@
+{
+  "currentSemester": "2026/2027 FIRST",
+  "totalStudents": 258,
+  "students": [
+    {
+      "studentFileId": "2008_CIS_001",
+      "universityId": "120260623001",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_002",
+      "universityId": "120260623002",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_003",
+      "universityId": "120260623003",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_004",
+      "universityId": "120260623004",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_005",
+      "universityId": "120260623005",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_006",
+      "universityId": "120260623006",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_007",
+      "universityId": "120260623007",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_008",
+      "universityId": "120260623008",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_009",
+      "universityId": "120260623009",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_010",
+      "universityId": "120260623010",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_011",
+      "universityId": "120260623011",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_012",
+      "universityId": "120260623012",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_013",
+      "universityId": "120260623013",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_014",
+      "universityId": "120260623014",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_015",
+      "universityId": "120260623015",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_016",
+      "universityId": "120260623016",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_017",
+      "universityId": "120260623017",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_018",
+      "universityId": "120260623018",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_019",
+      "universityId": "120260623019",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_020",
+      "universityId": "120260623020",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_021",
+      "universityId": "120260623021",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_022",
+      "universityId": "120260623022",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_023",
+      "universityId": "120260623023",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_024",
+      "universityId": "120260623024",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_025",
+      "universityId": "120260623025",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_026",
+      "universityId": "120260623026",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_027",
+      "universityId": "120260623027",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_028",
+      "universityId": "120260623028",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_029",
+      "universityId": "120260623029",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_030",
+      "universityId": "120260623030",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_031",
+      "universityId": "120260623031",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_032",
+      "universityId": "120260623032",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_033",
+      "universityId": "120260623033",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_034",
+      "universityId": "120260623034",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_035",
+      "universityId": "120260623035",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_036",
+      "universityId": "120260623036",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_037",
+      "universityId": "120260623037",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_038",
+      "universityId": "120260623038",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_039",
+      "universityId": "120260623039",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_040",
+      "universityId": "120260623040",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_041",
+      "universityId": "120260623041",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_042",
+      "universityId": "120260623042",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_043",
+      "universityId": "120260623043",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_044",
+      "universityId": "120260623044",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_045",
+      "universityId": "120260623045",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_046",
+      "universityId": "120260623046",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_047",
+      "universityId": "120260623047",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_048",
+      "universityId": "120260623048",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_049",
+      "universityId": "120260623049",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_050",
+      "universityId": "120260623050",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_051",
+      "universityId": "120260623051",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_052",
+      "universityId": "120260623052",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CIS_053",
+      "universityId": "120260623053",
+      "program_id": "CIS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_001",
+      "universityId": "120260624001",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_002",
+      "universityId": "120260624002",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_003",
+      "universityId": "120260624003",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_004",
+      "universityId": "120260624004",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_005",
+      "universityId": "120260624005",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_006",
+      "universityId": "120260624006",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_007",
+      "universityId": "120260624007",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_008",
+      "universityId": "120260624008",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_009",
+      "universityId": "120260624009",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_010",
+      "universityId": "120260624010",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_011",
+      "universityId": "120260624011",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_012",
+      "universityId": "120260624012",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_013",
+      "universityId": "120260624013",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_014",
+      "universityId": "120260624014",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_015",
+      "universityId": "120260624015",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_016",
+      "universityId": "120260624016",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_017",
+      "universityId": "120260624017",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_018",
+      "universityId": "120260624018",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_019",
+      "universityId": "120260624019",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_020",
+      "universityId": "120260624020",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_021",
+      "universityId": "120260624021",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_022",
+      "universityId": "120260624022",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_023",
+      "universityId": "120260624023",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_024",
+      "universityId": "120260624024",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_025",
+      "universityId": "120260624025",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_026",
+      "universityId": "120260624026",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_027",
+      "universityId": "120260624027",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_028",
+      "universityId": "120260624028",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_029",
+      "universityId": "120260624029",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_030",
+      "universityId": "120260624030",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_031",
+      "universityId": "120260624031",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_032",
+      "universityId": "120260624032",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_033",
+      "universityId": "120260624033",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_034",
+      "universityId": "120260624034",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_035",
+      "universityId": "120260624035",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_036",
+      "universityId": "120260624036",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_037",
+      "universityId": "120260624037",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_038",
+      "universityId": "120260624038",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_039",
+      "universityId": "120260624039",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_040",
+      "universityId": "120260624040",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_041",
+      "universityId": "120260624041",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_042",
+      "universityId": "120260624042",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_043",
+      "universityId": "120260624043",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_044",
+      "universityId": "120260624044",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_045",
+      "universityId": "120260624045",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_046",
+      "universityId": "120260624046",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_047",
+      "universityId": "120260624047",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_048",
+      "universityId": "120260624048",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_049",
+      "universityId": "120260624049",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_050",
+      "universityId": "120260624050",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_051",
+      "universityId": "120260624051",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_052",
+      "universityId": "120260624052",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_SE_053",
+      "universityId": "120260624053",
+      "program_id": "SE",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_001",
+      "universityId": "120260622001",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_002",
+      "universityId": "120260622002",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_003",
+      "universityId": "120260622003",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_004",
+      "universityId": "120260622004",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_005",
+      "universityId": "120260622005",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_006",
+      "universityId": "120260622006",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_007",
+      "universityId": "120260622007",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_008",
+      "universityId": "120260622008",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_009",
+      "universityId": "120260622009",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_010",
+      "universityId": "120260622010",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_011",
+      "universityId": "120260622011",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_012",
+      "universityId": "120260622012",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_013",
+      "universityId": "120260622013",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_014",
+      "universityId": "120260622014",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_015",
+      "universityId": "120260622015",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_016",
+      "universityId": "120260622016",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_017",
+      "universityId": "120260622017",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_018",
+      "universityId": "120260622018",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_019",
+      "universityId": "120260622019",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_020",
+      "universityId": "120260622020",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_021",
+      "universityId": "120260622021",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_022",
+      "universityId": "120260622022",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_023",
+      "universityId": "120260622023",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_024",
+      "universityId": "120260622024",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_025",
+      "universityId": "120260622025",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_026",
+      "universityId": "120260622026",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_027",
+      "universityId": "120260622027",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_028",
+      "universityId": "120260622028",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_029",
+      "universityId": "120260622029",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_030",
+      "universityId": "120260622030",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_031",
+      "universityId": "120260622031",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_032",
+      "universityId": "120260622032",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_033",
+      "universityId": "120260622033",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_034",
+      "universityId": "120260622034",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_035",
+      "universityId": "120260622035",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_036",
+      "universityId": "120260622036",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_037",
+      "universityId": "120260622037",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_038",
+      "universityId": "120260622038",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_039",
+      "universityId": "120260622039",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_040",
+      "universityId": "120260622040",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_041",
+      "universityId": "120260622041",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_042",
+      "universityId": "120260622042",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_043",
+      "universityId": "120260622043",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_044",
+      "universityId": "120260622044",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_045",
+      "universityId": "120260622045",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_046",
+      "universityId": "120260622046",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_047",
+      "universityId": "120260622047",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_048",
+      "universityId": "120260622048",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_049",
+      "universityId": "120260622049",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_050",
+      "universityId": "120260622050",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_051",
+      "universityId": "120260622051",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CS_052",
+      "universityId": "120260622052",
+      "program_id": "CS",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_001",
+      "universityId": "120260625001",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_002",
+      "universityId": "120260625002",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_003",
+      "universityId": "120260625003",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_004",
+      "universityId": "120260625004",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_005",
+      "universityId": "120260625005",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_006",
+      "universityId": "120260625006",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_007",
+      "universityId": "120260625007",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_008",
+      "universityId": "120260625008",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_009",
+      "universityId": "120260625009",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_010",
+      "universityId": "120260625010",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_011",
+      "universityId": "120260625011",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_012",
+      "universityId": "120260625012",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_013",
+      "universityId": "120260625013",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_014",
+      "universityId": "120260625014",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_015",
+      "universityId": "120260625015",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_016",
+      "universityId": "120260625016",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_017",
+      "universityId": "120260625017",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_018",
+      "universityId": "120260625018",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_019",
+      "universityId": "120260625019",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_020",
+      "universityId": "120260625020",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_021",
+      "universityId": "120260625021",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_022",
+      "universityId": "120260625022",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_023",
+      "universityId": "120260625023",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_024",
+      "universityId": "120260625024",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_025",
+      "universityId": "120260625025",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_026",
+      "universityId": "120260625026",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_027",
+      "universityId": "120260625027",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_028",
+      "universityId": "120260625028",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_029",
+      "universityId": "120260625029",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_030",
+      "universityId": "120260625030",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_031",
+      "universityId": "120260625031",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_032",
+      "universityId": "120260625032",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_033",
+      "universityId": "120260625033",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_034",
+      "universityId": "120260625034",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_035",
+      "universityId": "120260625035",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_036",
+      "universityId": "120260625036",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_037",
+      "universityId": "120260625037",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_038",
+      "universityId": "120260625038",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_039",
+      "universityId": "120260625039",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_040",
+      "universityId": "120260625040",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_041",
+      "universityId": "120260625041",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_042",
+      "universityId": "120260625042",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_043",
+      "universityId": "120260625043",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_044",
+      "universityId": "120260625044",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_045",
+      "universityId": "120260625045",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_046",
+      "universityId": "120260625046",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_047",
+      "universityId": "120260625047",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_048",
+      "universityId": "120260625048",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_049",
+      "universityId": "120260625049",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_050",
+      "universityId": "120260625050",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_051",
+      "universityId": "120260625051",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_AI_052",
+      "universityId": "120260625052",
+      "program_id": "AI",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_001",
+      "universityId": "120260626001",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_002",
+      "universityId": "120260626002",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_003",
+      "universityId": "120260626003",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_004",
+      "universityId": "120260626004",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_005",
+      "universityId": "120260626005",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_006",
+      "universityId": "120260626006",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_007",
+      "universityId": "120260626007",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_008",
+      "universityId": "120260626008",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_009",
+      "universityId": "120260626009",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_010",
+      "universityId": "120260626010",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_011",
+      "universityId": "120260626011",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_012",
+      "universityId": "120260626012",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_013",
+      "universityId": "120260626013",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_014",
+      "universityId": "120260626014",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_015",
+      "universityId": "120260626015",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_016",
+      "universityId": "120260626016",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_017",
+      "universityId": "120260626017",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_018",
+      "universityId": "120260626018",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_019",
+      "universityId": "120260626019",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_020",
+      "universityId": "120260626020",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_021",
+      "universityId": "120260626021",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_022",
+      "universityId": "120260626022",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_023",
+      "universityId": "120260626023",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_024",
+      "universityId": "120260626024",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_025",
+      "universityId": "120260626025",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_026",
+      "universityId": "120260626026",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_027",
+      "universityId": "120260626027",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_028",
+      "universityId": "120260626028",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_029",
+      "universityId": "120260626029",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_030",
+      "universityId": "120260626030",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_031",
+      "universityId": "120260626031",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_032",
+      "universityId": "120260626032",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_033",
+      "universityId": "120260626033",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_034",
+      "universityId": "120260626034",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_035",
+      "universityId": "120260626035",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_036",
+      "universityId": "120260626036",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_037",
+      "universityId": "120260626037",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_038",
+      "universityId": "120260626038",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_039",
+      "universityId": "120260626039",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_040",
+      "universityId": "120260626040",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_041",
+      "universityId": "120260626041",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_042",
+      "universityId": "120260626042",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_043",
+      "universityId": "120260626043",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_044",
+      "universityId": "120260626044",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_045",
+      "universityId": "120260626045",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_046",
+      "universityId": "120260626046",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_047",
+      "universityId": "120260626047",
+      "program_id": "CYBER",
+      "courses": []
+    },
+    {
+      "studentFileId": "2008_CYBER_048",
+      "universityId": "120260626048",
+      "program_id": "CYBER",
+      "courses": []
+    }
+  ]
+}

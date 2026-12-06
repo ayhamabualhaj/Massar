@@ -1,0 +1,198 @@
+{
+  "program_id": "SE",
+  "previously_enrolled": [
+    {
+      "course_code": "0612099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0302106",
+      "status": "passed"
+    },
+    {
+      "course_code": "0302100",
+      "status": "passed"
+    },
+    {
+      "course_code": "0303106",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612112",
+      "status": "passed"
+    },
+    {
+      "course_code": "0201099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0202099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612117",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612118",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612102",
+      "status": "passed"
+    },
+    {
+      "course_code": "0302241",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613101",
+      "status": "passed"
+    },
+    {
+      "course_code": "0614101",
+      "status": "passed"
+    },
+    {
+      "course_code": "0113112",
+      "status": "passed"
+    },
+    {
+      "course_code": "0302131",
+      "status": "passed"
+    },
+    {
+      "course_code": "0100102",
+      "status": "passed"
+    },
+    {
+      "course_code": "0201101",
+      "status": "passed"
+    },
+    {
+      "course_code": "0701105",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612214",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612215",
+      "status": "passed"
+    },
+    {
+      "course_code": "0202101",
+      "status": "passed"
+    },
+    {
+      "course_code": "0100104",
+      "status": "passed"
+    },
+    {
+      "course_code": "0614100",
+      "status": "passed"
+    },
+    {
+      "course_code": "0250100",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612341",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613102",
+      "status": "passed"
+    },
+    {
+      "course_code": "0614204",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612222",
+      "status": "passed"
+    },
+    {
+      "course_code": "0511231",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613313",
+      "status": "passed"
+    },
+    {
+      "course_code": "0615334",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612342",
+      "status": "passed"
+    },
+    {
+      "course_code": "0202100",
+      "status": "passed"
+    },
+    {
+      "course_code": "0511233",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613456",
+      "status": "passed"
+    },
+    {
+      "course_code": "0614323",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612223",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612331",
+      "status": "passed"
+    },
+    {
+      "course_code": "0614351",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613457",
+      "status": "passed"
+    },
+    {
+      "course_code": "0614211",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612316",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612317",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612347",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612332",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612321",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612312",
+      "status": "passed"
+    }
+  ],
+  "credit_limits": {
+    "min": 9,
+    "max": 18
+  },
+  "target_credits": 13
+}
