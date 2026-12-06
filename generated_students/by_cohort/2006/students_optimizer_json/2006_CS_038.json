@@ -1,0 +1,113 @@
+{
+  "program_id": "CS",
+  "previously_enrolled": [
+    {
+      "course_code": "0201099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612112",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613101",
+      "status": "passed"
+    },
+    {
+      "course_code": "0303106",
+      "status": "passed"
+    },
+    {
+      "course_code": "0614100",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612117",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612118",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612102",
+      "status": "failed"
+    },
+    {
+      "course_code": "0302106",
+      "status": "passed"
+    },
+    {
+      "course_code": "0201101",
+      "status": "passed"
+    },
+    {
+      "course_code": "0614101",
+      "status": "passed"
+    },
+    {
+      "course_code": "0100104",
+      "status": "passed"
+    },
+    {
+      "course_code": "0202099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612102",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612214",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612215",
+      "status": "passed"
+    },
+    {
+      "course_code": "0250100",
+      "status": "passed"
+    },
+    {
+      "course_code": "0712107",
+      "status": "passed"
+    },
+    {
+      "course_code": "0100102",
+      "status": "passed"
+    },
+    {
+      "course_code": "0206101",
+      "status": "passed"
+    },
+    {
+      "course_code": "0202100",
+      "status": "passed"
+    },
+    {
+      "course_code": "0202101",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612100",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612222",
+      "status": "failed"
+    },
+    {
+      "course_code": "0302241",
+      "status": "failed"
+    },
+    {
+      "course_code": "0302131",
+      "status": "passed"
+    }
+  ]
+}
