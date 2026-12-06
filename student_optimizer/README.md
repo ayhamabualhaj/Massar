@@ -251,6 +251,25 @@ registrar data. The planner produces a proposed schedule and does not register t
 Existing integrations that already provide an eligibility list can continue using
 `eligible_courses` without a `program_id`.
 
+## Every student at once
+
+These two steps use all the records in `students/mock/` (generated test data, see its README).
+The root `main.py` runs them when `demand_source` is `students` in
+`college_optimizer/settings/rules.csv`; each also runs alone:
+
+```bash
+../.venv/bin/python -m student_planner.demand   # every student's next-term courses
+../.venv/bin/python -m student_planner.check    # check the published timetable against them
+```
+
+- `demand` writes `output/course_requests.json` (students with the same timetable courses,
+  grouped, for the college optimizer's `--requests`) and `output/course_choices.csv` (one row
+  per student). Courses switched off in `courses.csv` are never chosen.
+- `check` plans every student's week with those courses on the published timetable and writes
+  `output/timetable_check.csv`. It reports how many students get their full list, which
+  courses stop the rest, and the courses wanted by more students than their sections' seats.
+  It exits with 1 when some students cannot get their courses.
+
 ## Library and tests
 
 ```python

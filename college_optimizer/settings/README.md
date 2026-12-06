@@ -4,7 +4,7 @@ Five files, all edited by the department. Save them before running `main.py`; a 
 
 | File | What it sets |
 |---|---|
-| `rules.csv` | the time limit, the term being scheduled, and two teacher-load switches |
+| `rules.csv` | the time limit, the term being scheduled, two teacher-load switches, and where the course demand comes from |
 | `major_students.csv` | how many students each major has |
 | `rooms.csv` | the rooms and their capacities |
 | `courses.csv` | which courses are offered this term |
@@ -19,6 +19,9 @@ One `setting,value` row each. A setting left out takes the default shown; a miss
 - `current_year` and `current_semester` (`1` or `2`): the term being scheduled. They have no default.
 - `extra_only_after_every_base_load_is_full` (`1` or `0`, default 1): `1` applies the department rule that nobody teaches extra hours while another teacher is below base. `0` (the current setting) lets a teacher take up to their extra hours even then; the timetable score still prefers filling base loads first and spreading extra hours, so extra hours appear only where the qualifications need them (`teacher_load_score` in the results).
 - `extra_hours_shared_evenly` (`1` or `0`, default 1): `1` keeps every teacher's extra within 3 hours of the largest (with the previous switch at 0: among teachers at their base load). It is `0` now: T12 alone must teach about 5 extra hours, and some teachers at base have no further course they may teach, so strict sharing has no timetable.
+- `demand_source` (`forecast` or `students`, default `forecast`): where the course demand comes from.
+  - `forecast`: the run projects demand from `major_students.csv` through the degree plans.
+  - `students`: the demand comes from the student records in `student_optimizer/students/mock/`. Each student's next-term courses are chosen with the student planner's rules (failed courses first, then required courses in plan order, then electives spread evenly; field training alone once nothing else is left), students with the same courses are grouped, and every student is checked against the new timetable afterwards. Run it with the root `main.py`; the college `main.py` alone refuses this mode unless it is given `--requests`.
 
 ## major_students.csv
 
