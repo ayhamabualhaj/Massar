@@ -1,0 +1,77 @@
+{
+  "program_id": "SE",
+  "previously_enrolled": [
+    {
+      "course_code": "0612112",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613101",
+      "status": "passed"
+    },
+    {
+      "course_code": "0614101",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612103",
+      "status": "passed"
+    },
+    {
+      "course_code": "0201099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0202099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612117",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612118",
+      "status": "passed"
+    },
+    {
+      "course_code": "0614204",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613313",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612102",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613102",
+      "status": "passed"
+    },
+    {
+      "course_code": "0250100",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612214",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612215",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612331",
+      "status": "passed"
+    },
+    {
+      "course_code": "0614323",
+      "status": "passed"
+    }
+  ]
+}

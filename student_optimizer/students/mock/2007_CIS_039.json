@@ -1,0 +1,49 @@
+{
+  "program_id": "CIS",
+  "previously_enrolled": [
+    {
+      "course_code": "0201099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0202099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612112",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613101",
+      "status": "passed"
+    },
+    {
+      "course_code": "0412100",
+      "status": "passed"
+    },
+    {
+      "course_code": "1900120",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612117",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612118",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613102",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613313",
+      "status": "passed"
+    }
+  ]
+}

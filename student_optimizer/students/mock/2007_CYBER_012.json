@@ -1,0 +1,45 @@
+{
+  "program_id": "CYBER",
+  "previously_enrolled": [
+    {
+      "course_code": "0202099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612102",
+      "status": "failed"
+    },
+    {
+      "course_code": "0612112",
+      "status": "passed"
+    },
+    {
+      "course_code": "0411102",
+      "status": "passed"
+    },
+    {
+      "course_code": "0613100",
+      "status": "passed"
+    },
+    {
+      "course_code": "0201099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612099",
+      "status": "passed"
+    },
+    {
+      "course_code": "0612102",
+      "status": "passed"
+    },
+    {
+      "course_code": "0250100",
+      "status": "passed"
+    },
+    {
+      "course_code": "0100104",
+      "status": "passed"
+    }
+  ]
+}
