@@ -1,38 +1,4 @@
 {
-  "courses": {
-    "0202100": [
-      "languages",
-      false
-    ],
-    "0302106": [
-      "science",
-      false
-    ],
-    "0302131": [
-      "science",
-      false
-    ],
-    "0302241": [
-      "science",
-      false
-    ],
-    "0303106": [
-      "science",
-      false
-    ],
-    "0511231": [
-      "engineering",
-      false
-    ],
-    "0511233": [
-      "engineering",
-      false
-    ],
-    "0511234": [
-      "engineering",
-      true
-    ]
-  },
   "rooms": [
     {
       "id": "EXT_LANG_1",

@@ -1,0 +1,83 @@
+{
+  "$defs": {
+    "Attempt": {
+      "additionalProperties": false,
+      "properties": {
+        "course_code": {
+          "pattern": "^\\d{7}$",
+          "title": "Course Code",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "in_progress",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "course_code",
+        "status"
+      ],
+      "title": "Attempt",
+      "type": "object"
+    },
+    "Student": {
+      "additionalProperties": false,
+      "properties": {
+        "student_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Student Id",
+          "type": "string"
+        },
+        "program_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Program Id",
+          "type": "string"
+        },
+        "previously_enrolled": {
+          "default": [],
+          "description": "Every earlier attempt, oldest first. A course can appear more than once.",
+          "items": {
+            "$ref": "#/$defs/Attempt"
+          },
+          "title": "Previously Enrolled",
+          "type": "array"
+        }
+      },
+      "required": [
+        "student_id",
+        "program_id"
+      ],
+      "title": "Student",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "students": {
+      "items": {
+        "$ref": "#/$defs/Student"
+      },
+      "title": "Students",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "students"
+  ],
+  "title": "StudentsFile",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "students.schema.json"
+}

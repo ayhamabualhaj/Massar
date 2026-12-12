@@ -1,0 +1,120 @@
+{
+  "$defs": {
+    "Course": {
+      "additionalProperties": false,
+      "description": "One course of the university catalog that appears in at least one study plan.",
+      "properties": {
+        "code": {
+          "pattern": "^\\d{7}$",
+          "title": "Code",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "credit_hours": {
+          "maximum": 30,
+          "minimum": 0,
+          "title": "Credit Hours",
+          "type": "integer"
+        },
+        "kind": {
+          "default": "lecture",
+          "description": "lab, field_training and graduation_project are taught differently.",
+          "enum": [
+            "lecture",
+            "lab",
+            "field_training",
+            "graduation_project"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "scheduled_by_college": {
+          "default": false,
+          "description": "True for the courses the IT college itself timetables (the old courses.csv list).",
+          "title": "Scheduled By College",
+          "type": "boolean"
+        },
+        "offered": {
+          "default": false,
+          "description": "Offered this term. Only used when scheduled_by_college is true.",
+          "title": "Offered",
+          "type": "boolean"
+        },
+        "room": {
+          "anyOf": [
+            {
+              "enum": [
+                "classroom",
+                "lab",
+                "both",
+                "online",
+                "no_room"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the course meets. Blank keeps the room type of its historical sections. Only used when scheduled_by_college is true.",
+          "title": "Room"
+        },
+        "outside_department": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The faculty that teaches it for the college (for example science), or null.",
+          "title": "Outside Department"
+        },
+        "outside_needs_lab": {
+          "default": false,
+          "description": "The outside course needs a lab, not a classroom.",
+          "title": "Outside Needs Lab",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "credit_hours"
+      ],
+      "title": "Course",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "courses": {
+      "items": {
+        "$ref": "#/$defs/Course"
+      },
+      "title": "Courses",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "courses"
+  ],
+  "title": "CoursesFile",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "courses.schema.json"
+}

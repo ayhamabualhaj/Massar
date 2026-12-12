@@ -1,12 +1,14 @@
-import copy,json,unittest
+import copy
+import json
+import unittest
 from functools import partial
 from pathlib import Path
 
-from massar.scheduling.solver import solve
-from massar.errors import InputError
-from massar.validation import prepare
-from massar.scheduling.checker import inspect_solution
-from massar.reports.timetable import table_rows
+from massar.adapters.reports.timetable import table_rows
+from massar.core.errors import InputError
+from massar.core.scheduling.checker import inspect_solution
+from massar.core.scheduling.solver import solve
+from massar.core.validation import prepare
 
 # These tests exercise scheduling an explicitly fixed section list.
 solve = partial(solve, plan_sections=False)
@@ -124,7 +126,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(solve(d)['validation']['metrics']['group_idle_minutes'],0)
 
     def test_retiming_keeps_clash_pairs_apart_that_the_hints_kept_apart(self):
-        from massar.scheduling.fixed import solve_fixed
+        from massar.core.scheduling.fixed import solve_fixed
         d=fixture();d['groups']=[];d['rooms'].append(dict(d['rooms'][0],id='R2'))
         for s in d['sections']:
             s['source_start']=510  # The real schedule pulls both courses to 08:30.

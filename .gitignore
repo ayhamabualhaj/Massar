@@ -23,3 +23,7 @@ college_optimizer/extra information/massar_v2_output/**/*.publishing
 *.publish-staged
 *.publish-previous
 .*.massar-publish.lock
+
+# Built by "pip install -e ." (massar_input)
+*.egg-info/
+.awb/

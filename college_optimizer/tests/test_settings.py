@@ -4,11 +4,18 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from massar.demand.enrollment import read_intakes
-from massar.settings import (read_rules, read_room_inventory, read_course_switches, read_major_totals,
-                             apply_room_inventory, apply_student_counts, apply_major_totals, intake_counts)
-from massar.errors import InputError
-
+from massar.adapters import inputs
+from massar.config.settings import (
+    apply_major_totals,
+    apply_room_inventory,
+    apply_student_counts,
+    intake_counts,
+    read_intakes,
+    read_major_totals,
+    read_rules,
+)
+from massar.core.errors import InputError
+from massar_input.testing import copy_input, using_input, write_input
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = {'SE':'هندسة البرمجيات', 'CS':'علم الحاسوب', 'AI':'علم البيانات والذكاء الاصطناعي',
@@ -16,18 +23,17 @@ NAMES = {'SE':'هندسة البرمجيات', 'CS':'علم الحاسوب', 'AI
 
 
 def _settings():
-    """The rooms in rooms.csv, and each cohort's intake from the intake source."""
-    rooms = read_room_inventory(ROOT/'settings')
+    """The rooms in massar_input/data/rooms.json, and each cohort's intake from the intake source."""
+    rooms = inputs.room_inventory()
     return rooms, intake_counts(read_intakes(ROOT/'extra information/student_numbers/student_expected_number_for_each_semester.csv'), NAMES)
 
 
 class SettingsTests(unittest.TestCase):
     def test_course_switches_cover_current_timetable_and_allow_disabling(self):
-        catalog = json.loads((ROOT/'course_requirements/five_majors_degree_plans.json').read_text())
-        codes = {record['course_code'] for record in catalog['records']}
-        switches = read_course_switches(ROOT/'settings', codes)
-        # Every college course of the plans, except those taught in other colleges (data/external.json).
-        outside = set(json.loads((ROOT/'data/external.json').read_text())['courses'])
+        catalog = inputs.curriculum()
+        switches = inputs.course_switches()
+        # Every college course of the plans, except those taught in other colleges.
+        outside = set(inputs.external_settings()['courses'])
         self.assertEqual(set(switches), {record['course_code'] for record in catalog['records']
                                          if record['category'] in ('كلية إجباري', 'تخصص إجباري', 'تخصص اختياري')}
                          - outside)
@@ -35,24 +41,17 @@ class SettingsTests(unittest.TestCase):
         with (ROOT/'extra information/university_schedule/real_university_schedule.tsv').open(
                 encoding='utf-8-sig', newline='') as stream:
             real_codes = {row['رقم المادة'] for row in csv.DictReader(stream, delimiter='\t')}
-        with (ROOT/'settings/courses.csv').open(encoding='utf-8', newline='') as stream:
-            rows = list(csv.DictReader(stream))
-        self.assertTrue(all(not switches[row['course_code']] for row in rows
-            if 'تخصص اختياري' in row['catalog_types'] and row['course_code'] not in real_codes))
+        electives = {r['course_code'] for r in catalog['records'] if r['category'] == 'تخصص اختياري'}
+        self.assertTrue(all(not on for code, on in switches.items() if code in electives - real_codes))
         self.assertTrue(switches['0612112'])
-        with tempfile.TemporaryDirectory() as directory:
-            base = Path(directory)
-            target = base/'courses.csv'
-            target.write_bytes((ROOT/'settings/courses.csv').read_bytes())
-            with target.open(encoding='utf-8', newline='') as stream:
-                rows = list(csv.DictReader(stream))
-            row = next(row for row in rows if row['course_code'] == '0612112')
-            row['enabled'] = '0'
-            with target.open('w', encoding='utf-8', newline='') as stream:
-                writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
-                writer.writeheader()
-                writer.writerows(rows)
-            self.assertFalse(read_course_switches(base, codes)['0612112'])
+
+        def switch_off(name, items):
+            if name == 'courses.json':
+                return [dict(c, offered=False) if c['code'] == '0612112' else c for c in items]
+            return None
+
+        with tempfile.TemporaryDirectory() as directory, using_input(copy_input(directory, switch_off)):
+            self.assertFalse(inputs.course_switches()['0612112'])
 
     def test_current_settings_preserve_source_counts_and_capacities(self):
         rooms, students = _settings()
@@ -103,20 +102,19 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(cohort_weights['2023','1','SE'], 169)
 
     def test_invalid_room_capacity_is_rejected(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory)
-            with (path/'rooms.csv').open('w', newline='') as stream:
-                writer = csv.writer(stream)
-                writer.writerow(['room_id','room_name','room_type','capacity'])
-                writer.writerow(['T101','101','classroom','zero'])
-            with self.assertRaisesRegex(InputError, 'capacity must be a positive integer'):
-                read_room_inventory(path)
+        course = dict(code='0612102', name='Math', credit_hours=3)
+        for capacity in ('zero', 0, 40.5):
+            room = dict(room_id='T101', name='101', type='classroom', capacity=capacity)
+            with self.subTest(capacity=capacity), tempfile.TemporaryDirectory() as directory:
+                with using_input(write_input(directory, courses=[course], rooms=[room])):
+                    with self.assertRaisesRegex(InputError, r'(?s)rooms\.json.*capacity'):
+                        inputs.room_inventory()
 
     def test_rules_file_values_defaults_and_mistakes(self):
         rules = read_rules(ROOT/'settings')
         self.assertEqual((rules['current_year'], rules['current_semester']), (2026, 1))
         self.assertIs(rules['extra_hours_shared_evenly'], False)
-        self.assertEqual(rules['minimum_section_fill_percent'], 75)
+        self.assertEqual(rules['minimum_section_fill_percent'], 50)
         self.assertEqual(rules['minimum_course_fill_percent'], 30)
         self.assertEqual(rules['registration_percent'], 80)
         self.assertIs(rules['sections_may_have_no_teacher'], True)

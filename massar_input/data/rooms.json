@@ -1,0 +1,101 @@
+{
+ "schema_version": 1,
+ "rooms": [
+  {
+   "room_id": "T101",
+   "name": "101تكنولوجيا",
+   "type": "classroom",
+   "capacity": 73
+  },
+  {
+   "room_id": "T102",
+   "name": "102تكنولوجيا",
+   "type": "classroom",
+   "capacity": 70
+  },
+  {
+   "room_id": "T103",
+   "name": "103تكنولوجيا",
+   "type": "classroom",
+   "capacity": 69
+  },
+  {
+   "room_id": "T104",
+   "name": "104تكنولوجيا",
+   "type": "classroom",
+   "capacity": 70
+  },
+  {
+   "room_id": "T105",
+   "name": "105تكنولوجيا",
+   "type": "classroom",
+   "capacity": 78
+  },
+  {
+   "room_id": "T204",
+   "name": "204تكنولوجيا",
+   "type": "classroom",
+   "capacity": 75
+  },
+  {
+   "room_id": "LAB_DUAL",
+   "name": "م.ح دراسات الثنائية",
+   "type": "computer_lab",
+   "capacity": 30
+  },
+  {
+   "room_id": "LAB1",
+   "name": "م.ح.ت.م1",
+   "type": "computer_lab",
+   "capacity": 38
+  },
+  {
+   "room_id": "LAB2",
+   "name": "م.ح.ت.م2",
+   "type": "computer_lab",
+   "capacity": 38
+  },
+  {
+   "room_id": "LAB3",
+   "name": "م.ح.ت.م3",
+   "type": "computer_lab",
+   "capacity": 28
+  },
+  {
+   "room_id": "LAB4",
+   "name": "م.ح.ت.م4",
+   "type": "computer_lab",
+   "capacity": 28
+  },
+  {
+   "room_id": "LAB5",
+   "name": "م.ح.ت.م5",
+   "type": "computer_lab",
+   "capacity": 27
+  },
+  {
+   "room_id": "LAB6",
+   "name": "م.ح.ت.م6",
+   "type": "computer_lab",
+   "capacity": 28
+  },
+  {
+   "room_id": "LAB7",
+   "name": "م.ح.ت.م7",
+   "type": "computer_lab",
+   "capacity": 21
+  },
+  {
+   "room_id": "LAB_IOT",
+   "name": "مختبر انترنت الأشياء",
+   "type": "computer_lab",
+   "capacity": 13
+  },
+  {
+   "room_id": "LAB_GIZ",
+   "name": "مختبر GIZ",
+   "type": "computer_lab",
+   "capacity": 20
+  }
+ ]
+}

@@ -5,12 +5,13 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from massar.demand.student_groups import with_plan_groups, prerequisite_levels
-from massar.reports.groups import write_group_reports
-from massar.scheduling.solver import solve
-from massar.errors import InputError
-from massar.validation import prepare
 from test_planning import fixture
+
+from massar.adapters.reports.groups import write_group_reports
+from massar.core.demand.student_groups import prerequisite_levels, with_plan_groups
+from massar.core.errors import InputError
+from massar.core.scheduling.solver import solve
+from massar.core.validation import prepare
 
 
 def course(code, requirements=(), program='P', category='تخصص إجباري', hours=3, basket='', minimum=None):

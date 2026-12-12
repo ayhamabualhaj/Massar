@@ -15,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from massar.cli import run_store  # noqa: E402
-from massar.reports.output import verify_run  # noqa: E402
+from massar.adapters.reports.output import verify_run  # noqa: E402
+from massar.cli.main import run_store  # noqa: E402
 
 REFERENCE = ROOT / 'extra information' / 'massar_v2_output'
 TIMETABLE = ROOT / 'massar_v2_output' / 'timetable.csv'

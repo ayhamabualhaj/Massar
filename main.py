@@ -28,9 +28,9 @@ PYTHON = sys.executable
 FORECAST = (("College optimizer", COLLEGE, [PYTHON, "main.py"]),
             ("Student planner", STUDENT, [PYTHON, "main.py"]))
 STUDENTS = (("Course demand from student records", STUDENT,
-             [PYTHON, "-m", "student_planner.demand", "--output", str(REQUESTS)]),
+             [PYTHON, "-m", "student_planner.cli.demand", "--output", str(REQUESTS)]),
             ("College optimizer", COLLEGE, [PYTHON, "main.py", "--requests", str(REQUESTS)]),
-            ("Timetable check for every student", STUDENT, [PYTHON, "-m", "student_planner.check"]),
+            ("Timetable check for every student", STUDENT, [PYTHON, "-m", "student_planner.cli.check"]),
             ("Student planner", STUDENT, [PYTHON, "main.py"]))
 # The timetable check exits with 1 when some students cannot get their courses: a finding
 # to read, not a failure that stops the run.

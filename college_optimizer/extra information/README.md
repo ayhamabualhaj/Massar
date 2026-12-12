@@ -16,7 +16,7 @@ The active intake model also writes cohort counts, inferred semester plans, cour
 
 ## model_audit
 
-تقارير جودة البيانات، سعات القاعات وافتراضاتها، مقارنة أعداد الشعب المرجعية بالطلب المتوقع، والمواد المخططة التي لا توجد لها شعب معروضة. راجع أيضًا `docs/archive/GITHUB_COMPARISON_AND_AUDIT.md`.
+تقارير جودة البيانات، سعات القاعات وافتراضاتها، مقارنة أعداد الشعب المرجعية بالطلب المتوقع، والمواد المخططة التي لا توجد لها شعب معروضة. راجع أيضًا `docs/archive/GITHUB_COMPARISON_AND_AUDIT.md` (في هذا المجلد).
 
 ## external_courses
 

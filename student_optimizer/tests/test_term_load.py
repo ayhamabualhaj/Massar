@@ -2,7 +2,7 @@
 import unittest
 
 from student_planner import parse_request
-from student_planner.request import load_limits, outside_suggestion, resolve_load
+from student_planner.core.request import load_limits, outside_suggestion, resolve_load
 
 
 def profile(settings=None, **fields):

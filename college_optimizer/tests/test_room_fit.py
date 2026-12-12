@@ -1,11 +1,12 @@
 import unittest
 
-from massar.reports.fill import section_fill
-from massar.scheduling.checker import inspect_solution
-from massar.scheduling.room_fit import fit_rooms
-from massar.sections import close_small_courses
-from massar.validation import prepare
 from test_planning import fixture
+
+from massar.adapters.reports.fill import section_fill
+from massar.core.scheduling.checker import inspect_solution
+from massar.core.scheduling.room_fit import fit_rooms
+from massar.core.sections import close_small_courses
+from massar.core.validation import prepare
 
 
 def rooms_fixture():
@@ -91,7 +92,7 @@ if __name__ == '__main__':
 
 class EvenSplitFillTests(unittest.TestCase):
     def test_a_course_too_big_for_one_room_may_split_evenly_under_the_fill(self):
-        from massar.sections import minimum_enrollment
+        from massar.core.sections import minimum_enrollment
         # 80 students, biggest room 78: two sections of 40, although 75% of 69 seats is 52.
         self.assertEqual(minimum_enrollment(69, 80, 0.75, largest=78), 40)
         self.assertEqual(minimum_enrollment(69, 80, 0.75), 52)  # Without the biggest room: as before.
@@ -101,7 +102,7 @@ class EvenSplitFillTests(unittest.TestCase):
 
 class CourseRoomTests(unittest.TestCase):
     def test_the_room_column_sets_where_each_course_may_meet(self):
-        from massar.sections import with_course_rooms
+        from massar.core.sections import with_course_rooms
         data = rooms_fixture()
         for section in data['sections']:
             section['teaching_location'] = 'it_college'
@@ -115,7 +116,7 @@ class CourseRoomTests(unittest.TestCase):
 
 class TrainingSupervisorTests(unittest.TestCase):
     def test_field_training_shows_its_one_supervisor(self):
-        from massar.reports.timetable import _training_supervisor
+        from massar.adapters.reports.timetable import _training_supervisor
         training = dict(room_free_activity=True, activity_type='field_training', teacher_ids=['T02'])
         self.assertEqual(_training_supervisor(training), 'T02')
         self.assertIsNone(_training_supervisor(dict(training, teacher_ids=['T02', 'T03'])))
@@ -124,19 +125,16 @@ class TrainingSupervisorTests(unittest.TestCase):
 
 class NotOfferedTests(unittest.TestCase):
     def test_every_course_without_a_section_is_listed_with_its_reason(self):
-        import tempfile
-        from pathlib import Path
-        from massar.reports.not_offered import not_offered_rows
+        from types import SimpleNamespace
+
+        from massar.adapters.reports.not_offered import not_offered_rows
         data = rooms_fixture()
         data['closed_courses'] = [dict(course_code='L', students=2)]
         data['sections'].append(dict(data['sections'][0], id='M_1', course_code='M', students=4))
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / 'courses.csv'
-            path.write_text('course_code,course_name,category,catalog_types,enabled,room\n'
-                            + ''.join(f'{c},name {c},Faculty Requirements,x,{on},\n'
-                                      for c, on in (('C', 1), ('D', 1), ('L', 1), ('M', 1), ('N', 1), ('O', 0))))
-            result = dict(has_solution=True, planned_sections=data['sections'][:2])
-            rows = not_offered_rows(path, data, result)
+        courses = [SimpleNamespace(code=c, name=f'name {c}', offered=on)
+                   for c, on in (('C', True), ('D', True), ('L', True), ('M', True), ('N', True), ('O', False))]
+        result = dict(has_solution=True, planned_sections=data['sections'][:2])
+        rows = not_offered_rows(courses, data, result)
         self.assertEqual([(r['رقم المادة'], r['عدد الطلبة'], r['السبب']) for r in rows],
                          [('L', 2, 'عدد طلبة قليل'), ('M', 4, 'لم تتسع لها الجداول'),
                           ('N', 0, 'لا يوجد طلبة'), ('O', '', 'غير مفعّلة')])
@@ -144,8 +142,8 @@ class NotOfferedTests(unittest.TestCase):
 
 class NoRoomTests(unittest.TestCase):
     def test_no_room_is_only_for_activities_without_class_meetings(self):
-        from massar.errors import InputError
-        from massar.sections import with_course_rooms
+        from massar.core.errors import InputError
+        from massar.core.sections import with_course_rooms
         data = rooms_fixture()
         data['sections'].append(dict(id='P', course_code='P', name_ar='مشروع تخرج', status='no_meeting_days',
                                      room_free_activity=True, students=5))
@@ -156,7 +154,7 @@ class NoRoomTests(unittest.TestCase):
 
 class OnlineRoomTests(unittest.TestCase):
     def test_online_moves_a_course_out_of_its_room_and_back(self):
-        from massar.sections import with_course_rooms
+        from massar.core.sections import with_course_rooms
         data = rooms_fixture()
         for section in data['sections']:
             section['teaching_location'] = 'it_college'

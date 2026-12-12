@@ -1,0 +1,1139 @@
+{
+ "schema_version": 1,
+ "courses": [
+  {
+   "code": "0612098",
+   "name": "امتحان مستوى الحاسوب",
+   "credit_hours": 0
+  },
+  {
+   "code": "0202098",
+   "name": "امتحان مستوى اللغة الإنجليزية",
+   "credit_hours": 0
+  },
+  {
+   "code": "0201098",
+   "name": "امتحان مستوى اللغة العربية",
+   "credit_hours": 0
+  },
+  {
+   "code": "0202099",
+   "name": "الإنجليزية الاستدراكية",
+   "credit_hours": 0
+  },
+  {
+   "code": "0612099",
+   "name": "حاسوب استدراكي",
+   "credit_hours": 0
+  },
+  {
+   "code": "0201099",
+   "name": "العربية الاستدراكية",
+   "credit_hours": 0
+  },
+  {
+   "code": "0614100",
+   "name": "المهارات الرقمية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0250100",
+   "name": "التربية الوطنية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0201101",
+   "name": "اللغة العربية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0202101",
+   "name": "اللغة الإنجليزية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0100102",
+   "name": "العلوم العسكرية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0100104",
+   "name": "القيادة والمسؤولية المجتمعية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0206101",
+   "name": "مدخل إلى علم المكتبات",
+   "credit_hours": 3
+  },
+  {
+   "code": "0213101",
+   "name": "الثقافة الإسلامية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0204101",
+   "name": "اللغة الفرنسية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0202102",
+   "name": "مهارات الاتصال باللغة الإنجليزية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0201102",
+   "name": "مهارات الاتصال باللغة العربية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0100105",
+   "name": "المهارات الحياتية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0113112",
+   "name": "مبادئ علم النفس",
+   "credit_hours": 3
+  },
+  {
+   "code": "0102141",
+   "name": "مبادئ التربية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0100171",
+   "name": "مبادئ التربية الرياضية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0412100",
+   "name": "الاقتصاد في حياتنا",
+   "credit_hours": 3
+  },
+  {
+   "code": "0217100",
+   "name": "تاريخ القدس",
+   "credit_hours": 3
+  },
+  {
+   "code": "1408100",
+   "name": "القانون في حياتنا",
+   "credit_hours": 3
+  },
+  {
+   "code": "0701100",
+   "name": "مساهمة الأردن في الحضارة الإنسانية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0411102",
+   "name": "أساسيات الإدارة",
+   "credit_hours": 3
+  },
+  {
+   "code": "0411104",
+   "name": "الريادة والابتكار",
+   "credit_hours": 3
+  },
+  {
+   "code": "0701105",
+   "name": "التراث الحضاري والناس",
+   "credit_hours": 3
+  },
+  {
+   "code": "0712107",
+   "name": "فن الضيافة والإتيكيت",
+   "credit_hours": 3
+  },
+  {
+   "code": "0441110",
+   "name": "مبادئ التجارة الإلكترونية",
+   "credit_hours": 3
+  },
+  {
+   "code": "1408141",
+   "name": "تشريعات انتخابية وحزبية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0205181",
+   "name": "التربية الإعلامية والرقمية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0302100",
+   "name": "تاريخ الرياضيات",
+   "credit_hours": 3
+  },
+  {
+   "code": "0303100",
+   "name": "مقدمة في علم الفلك",
+   "credit_hours": 3
+  },
+  {
+   "code": "0503100",
+   "name": "مبادئ السلامة العامة",
+   "credit_hours": 3
+  },
+  {
+   "code": "0507100",
+   "name": "مبادئ صيانة السيارات",
+   "credit_hours": 3
+  },
+  {
+   "code": "0511100",
+   "name": "مقدمة في أمن المعلومات والشبكات",
+   "credit_hours": 3
+  },
+  {
+   "code": "0612100",
+   "name": "مهارات الإنترنت ومواقع التواصل الاجتماعي",
+   "credit_hours": 3
+  },
+  {
+   "code": "0613100",
+   "name": "مبادئ الحكومة الإلكترونية",
+   "credit_hours": 3
+  },
+  {
+   "code": "2903100",
+   "name": "الأمن والأمان الإشعاعي",
+   "credit_hours": 3
+  },
+  {
+   "code": "0502101",
+   "name": "التنمية والبيئة",
+   "credit_hours": 3
+  },
+  {
+   "code": "0612103",
+   "name": "الثقافة الرقمية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0100106",
+   "name": "السلامة المرورية",
+   "credit_hours": 3
+  },
+  {
+   "code": "0501110",
+   "name": "المصادر الطبيعية في الأردن",
+   "credit_hours": 3
+  },
+  {
+   "code": "0301111",
+   "name": "الكيمياء والإنسان",
+   "credit_hours": 3
+  },
+  {
+   "code": "1900120",
+   "name": "الإسعافات الأولية",
+   "credit_hours": 3
+  },
+  {
+   "code": "1900160",
+   "name": "مبادئ الصحة العامة",
+   "credit_hours": 3
+  },
+  {
+   "code": "0613101",
+   "name": "أساسيات في تكنولوجيا المعلومات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0612102",
+   "name": "الرياضيات المتقطعة",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0303106",
+   "name": "الفيزياء العامة لطلبة الحاسوب",
+   "credit_hours": 3,
+   "outside_department": "science"
+  },
+  {
+   "code": "0302106",
+   "name": "تفاضل وتكامل لطلبة الحاسوب",
+   "credit_hours": 3,
+   "outside_department": "science"
+  },
+  {
+   "code": "0612112",
+   "name": "لغة برمجة (1)",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0302131",
+   "name": "مبادئ في الإحصاء والاحتمالات",
+   "credit_hours": 3,
+   "outside_department": "science"
+  },
+  {
+   "code": "0302241",
+   "name": "جبر خطي (1)",
+   "credit_hours": 3,
+   "outside_department": "science"
+  },
+  {
+   "code": "0202100",
+   "name": "مهارات اللغة الإنجليزية في تكنولوجيا",
+   "credit_hours": 3,
+   "outside_department": "languages"
+  },
+  {
+   "code": "0612117",
+   "name": "لغة برمجة (2)",
+   "credit_hours": 2,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0612118",
+   "name": "مختبر لغة برمجة (2)",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0615201",
+   "name": "برمجة علوم البيانات والذكاء الاصطناعي",
+   "credit_hours": 2,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0615204",
+   "name": "مختبر برمجة علوم البيانات والذكاء الاصطناعي",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0615205",
+   "name": "أساسيات علم البيانات",
+   "credit_hours": 2,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0615206",
+   "name": "مختبر أساسيات علم البيانات",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0615207",
+   "name": "هندسة البيانات",
+   "credit_hours": 2,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0615208",
+   "name": "مختبر هندسة البيانات",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0612312",
+   "name": "تحليل النظم",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0612214",
+   "name": "البرمجة الشيئية (1)",
+   "credit_hours": 2,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0612215",
+   "name": "مختبر البرمجة الشيئية (1)",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0612222",
+   "name": "تراكيب البيانات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0612223",
+   "name": "مختبر تراكيب البيانات",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0613313",
+   "name": "نظم قواعد البيانات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0612321",
+   "name": "خوارزميات الحاسوب",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0612331",
+   "name": "نظم تشغيل الحاسوب",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0612332",
+   "name": "مقدمة في شبكات الحاسوب",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0612333",
+   "name": "مختبر خوارزميات الحاسوب",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0612342",
+   "name": "الذكاء الاصطناعي",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0615343",
+   "name": "التعلم الآلي",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0615344",
+   "name": "معالجة اللغات الطبيعية",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0615345",
+   "name": "الشبكات العصبية والتعلم العميق",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0615390",
+   "name": "التدريب الميداني",
+   "credit_hours": 3,
+   "kind": "field_training",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "no_room"
+  },
+  {
+   "code": "0615431",
+   "name": "الحوسبة السحابية",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0615432",
+   "name": "تنقيب البيانات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0615433",
+   "name": "إنترنت الأشياء",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0615434",
+   "name": "الحوسبة عالية الأداء والبيانات الضخمة",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0615435",
+   "name": "مختبر إنترنت الأشياء",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0613453",
+   "name": "استرجاع المعلومات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0615454",
+   "name": "الإبصار الحاسوبي",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0615490",
+   "name": "مشروع تخرج - علم البيانات والذكاء الاصطناعي",
+   "credit_hours": 3,
+   "kind": "graduation_project",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "no_room"
+  },
+  {
+   "code": "0614101",
+   "name": "التسويق الإلكتروني",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0614204",
+   "name": "مقدمة في هندسة البرمجيات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0613324",
+   "name": "نمذجة ومحاكاة النظم",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0612341",
+   "name": "برمجة الإنترنت",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0615354",
+   "name": "الروبوتات المتنقلة الذكية",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0614422",
+   "name": "تفاعل الإنسان مع الحاسوب والواجهات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0613434",
+   "name": "نظم الوسائط المتعددة",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "online"
+  },
+  {
+   "code": "0613435",
+   "name": "أمن نظم المعلومات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0612435",
+   "name": "أمن الحاسوب والشبكات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0615441",
+   "name": "ذكاء الأعمال",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0615442",
+   "name": "نمذجة البيانات ومحاكاتها",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0613443",
+   "name": "تطوير تطبيقات الهواتف الذكية",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0615491",
+   "name": "موضوعات خاصة في علم البيانات والذكاء الاصطناعي",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "online"
+  },
+  {
+   "code": "0612201",
+   "name": "النظرية الاحتسابية",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0614211",
+   "name": "قضايا مهنية وأخلاقية في الحوسبة",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0511231",
+   "name": "تصميم الدارات المنطقية",
+   "credit_hours": 3,
+   "outside_department": "engineering"
+  },
+  {
+   "code": "0612316",
+   "name": "البرمجة بلغة مرئية (1)",
+   "credit_hours": 2,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0613316",
+   "name": "مقدمة في برمجة الذكاء الاصطناعي",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0612317",
+   "name": "مختبر البرمجة بلغة مرئية (1)",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0612318",
+   "name": "البرمجة الشيئية (2)",
+   "credit_hours": 2,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0612329",
+   "name": "مختبر البرمجة الشيئية (2)",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0612347",
+   "name": "مختبر برمجة الإنترنت",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0612390",
+   "name": "التدريب الميداني",
+   "credit_hours": 3,
+   "kind": "field_training",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "no_room"
+  },
+  {
+   "code": "0612412",
+   "name": "تصميم المترجمات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0612413",
+   "name": "البرمجة بلغة مرئية (2)",
+   "credit_hours": 2,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0612414",
+   "name": "مختبر البرمجة بلغة مرئية (2)",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0613458",
+   "name": "نظم دعم القرار وذكاء الأعمال",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0612490",
+   "name": "مشروع تخرج - علم الحاسوب",
+   "credit_hours": 3,
+   "kind": "graduation_project",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "no_room"
+  },
+  {
+   "code": "0511233",
+   "name": "معمارية الحاسوب",
+   "credit_hours": 3,
+   "outside_department": "engineering"
+  },
+  {
+   "code": "0615334",
+   "name": "الحوسبة عالية الأداء والبيانات الضخمة",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0614351",
+   "name": "إدارة المشاريع البرمجية وجودتها",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0613445",
+   "name": "تطبيقات الذكاء الاصطناعي في التجارة",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0613456",
+   "name": "إدارة نظم قواعد البيانات",
+   "credit_hours": 2,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0613457",
+   "name": "مختبر إدارة نظم قواعد البيانات",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "lab"
+  },
+  {
+   "code": "0612491",
+   "name": "موضوعات خاصة في علم الحاسوب",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "online"
+  },
+  {
+   "code": "0616151",
+   "name": "أساسيات الأمن السيبراني",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0616212",
+   "name": "برمجة الأمن السيبراني والذكاء الاصطناعي",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0511234",
+   "name": "مختبر تصميم الدارات المنطقية",
+   "credit_hours": 1,
+   "kind": "lab",
+   "outside_department": "engineering",
+   "outside_needs_lab": true
+  },
+  {
+   "code": "0511336",
+   "name": "مختبر شبكات الحاسوب",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0616352",
+   "name": "التشفير",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0616353",
+   "name": "بروتوكولات الاتصالات الآمنة",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0616390",
+   "name": "التدريب الميداني",
+   "credit_hours": 3,
+   "kind": "field_training",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "no_room"
+  },
+  {
+   "code": "0512443",
+   "name": "مختبر أمن الشبكات",
+   "credit_hours": 1,
+   "kind": "lab",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0616451",
+   "name": "أمن البنية التحتية باستخدام لينكس",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0616454",
+   "name": "أمن البيانات والبرمجيات باستخدام آر",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0616462",
+   "name": "تطبيقات الحوسبة السحابية باستخدام آر",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0616463",
+   "name": "الحوسبة السحابية المتقدمة",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0616464",
+   "name": "أمن الحوسبة السحابية",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0616490",
+   "name": "مشروع تخرج - الأمن السيبراني والحوسبة السحابية",
+   "credit_hours": 3,
+   "kind": "graduation_project",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "no_room"
+  },
+  {
+   "code": "0616255",
+   "name": "إدارة المخاطر في الأمن السيبراني",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0616259",
+   "name": "تحليل البرامج الخبيثة والهندسة العكسية",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0616260",
+   "name": "تحليل البيانات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0616361",
+   "name": "أمان سلاسل الكتل (Blockchain)",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0616365",
+   "name": "الحوسبة الضبابية",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0616457",
+   "name": "الاختراق الأخلاقي",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0616458",
+   "name": "تحقيقات الأدلة الرقمية",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0616466",
+   "name": "الحوسبة بدون خوادم",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0616491",
+   "name": "موضوعات خاصة في الأمن السيبراني",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0613102",
+   "name": "مقدمة في نظم المعلومات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "online"
+  },
+  {
+   "code": "0613390",
+   "name": "التدريب الميداني",
+   "credit_hours": 3,
+   "kind": "field_training",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "no_room"
+  },
+  {
+   "code": "0613490",
+   "name": "مشروع تخرج - نظم المعلومات الحاسوبية",
+   "credit_hours": 3,
+   "kind": "graduation_project",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "no_room"
+  },
+  {
+   "code": "0614323",
+   "name": "مواصفات وتصميم البرمجيات والنظم",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0614363",
+   "name": "معمارية البرمجيات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0613452",
+   "name": "مستودعات البيانات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0614453",
+   "name": "الطرق الرسمية في هندسة البرمجيات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0613491",
+   "name": "موضوعات خاصة في نظم المعلومات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "online"
+  },
+  {
+   "code": "0614390",
+   "name": "التدريب الميداني",
+   "credit_hours": 3,
+   "kind": "field_training",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "no_room"
+  },
+  {
+   "code": "0614445",
+   "name": "تطوير البرمجيات وتوثيقها",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "classroom"
+  },
+  {
+   "code": "0614448",
+   "name": "فحص البرمجيات والأنظمة الذكية",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "lab"
+  },
+  {
+   "code": "0614490",
+   "name": "مشروع تخرج - هندسة البرمجيات",
+   "credit_hours": 3,
+   "kind": "graduation_project",
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "no_room"
+  },
+  {
+   "code": "0614442",
+   "name": "تقنيات إعادة هندسة البرمجيات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": false,
+   "room": "classroom"
+  },
+  {
+   "code": "0614491",
+   "name": "موضوعات خاصة في هندسة البرمجيات",
+   "credit_hours": 3,
+   "scheduled_by_college": true,
+   "offered": true,
+   "room": "online"
+  }
+ ]
+}

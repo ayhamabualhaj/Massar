@@ -4,12 +4,12 @@ import json
 import unittest
 from pathlib import Path
 
-from massar.reports.timetable import table_rows
-from massar.scheduling.checker import check_saved_timetable
-from massar.scheduling.solver import solve
-from massar.weekdays import DAY_NAMES, DAY_NUMBERS, OLD_WEEKDAYS, WEEKDAYS
-from massar.weekdays import sunday_input, sunday_result
 from test_planning import fixture
+
+from massar.adapters.reports.timetable import table_rows
+from massar.core.scheduling.checker import check_saved_timetable
+from massar.core.scheduling.solver import solve
+from massar.core.weekdays import DAY_NAMES, DAY_NUMBERS, OLD_WEEKDAYS, WEEKDAYS, sunday_input, sunday_result
 
 ROOT = Path(__file__).resolve().parents[1]
 

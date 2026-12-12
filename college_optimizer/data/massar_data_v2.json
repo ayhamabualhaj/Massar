@@ -24182,8 +24182,8 @@
   "enrollment_projection": {
     "estimated_students": 891,
     "represented_students": 851,
-    "plan_fingerprint": "b60bffcd6ea045846ae5dd0624a5959aa12312aced70d2659ad9e4bb277ef847",
-    "study_path_fingerprint": "047c266a982329a40a02deb99ca2efb490afe8ab1c7df702e6b0a9771377660c",
+    "plan_fingerprint": "a36af1dd38a5827c749a3785f41c9181440959565a2fa336dffca4f26c1b433f",
+    "study_path_fingerprint": "ec21349ad1621fb3598f0577a29f94fbb57f1863d49f7538af096a0a720bc58c",
     "study_paths": {
       "AI": [
         {

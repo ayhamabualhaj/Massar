@@ -1,14 +1,13 @@
 # Editable scheduling settings
 
-Five files, all edited by the department. Save them before running `main.py`; a mistake stops the run and names the file and line.
+The department's own decisions, in two files. Save them before running `main.py`; a mistake stops the run and names the file and line.
 
 | File | What it sets |
 |---|---|
 | `rules.csv` | the time limit, the term being scheduled, two teacher-load switches, where the course demand comes from, how full a section must be, how full a course must be to open, whether a student may miss a course that cannot fit, and whether a section may be published without a teacher |
-| `major_students.csv` | how many students each major has |
-| `rooms.csv` | the rooms and their capacities |
-| `courses.csv` | which courses are offered this term, and whether each meets in a classroom, a lab or either |
-| `teachers.csv` | the teachers, their loads and the courses each may teach |
+| `major_students.csv` | how many students each major has (used only by the forecast) |
+
+The data the university database supplies (courses and which are offered, study plans, students, teachers, rooms) is in [`massar_input/data/`](../../massar_input/README.md) at the top of the repository.
 
 ## rules.csv
 
@@ -21,7 +20,7 @@ One `setting,value` row each. A setting left out takes the default shown; a miss
 - `extra_hours_shared_evenly` (`1` or `0`, default 1): `1` keeps every teacher's extra within 3 hours of the largest (with the previous switch at 0: among teachers at their base load). It is `0` now: T12 alone must teach about 5 extra hours, and some teachers at base have no further course they may teach, so strict sharing has no timetable.
 - `demand_source` (`forecast` or `students`, default `forecast`, now `students`): where the course demand comes from.
   - `forecast`: the run projects demand from `major_students.csv` through the degree plans.
-  - `students`: the demand comes from the student records in `student_optimizer/students/mock/`. Each student's next-term courses are chosen with the student planner's rules (failed courses first, then required courses in plan order, then electives spread evenly; field training alone once nothing else is left). The timetable is not built from those exact lists: students are grouped by major and study year, and each course counts the students of the group whose own list holds it. Every student is checked against the new timetable afterwards, with their own course list. Run it with the root `main.py`. The college `main.py` alone also works: without `--requests` it builds the course demand from the student records first, but it skips the check of every student afterwards.
+  - `students`: the demand comes from the student records in `massar_input/data/students.json`. Each student's next-term courses are chosen with the student planner's rules (failed courses first, then required courses in plan order, then electives spread evenly; field training alone once nothing else is left). The timetable is not built from those exact lists: students are grouped by major and study year, and each course counts the students of the group whose own list holds it. Every student is checked against the new timetable afterwards, with their own course list. Run it with the root `main.py`. The college `main.py` alone also works: without `--requests` it builds the course demand from the student records first, but it skips the check of every student afterwards.
 - `minimum_section_fill_percent` (0 to 99, default 20, now 75): a section is opened only if its students fill at least this share of its room's seats (or of the course's section cap); otherwise its students are merged into the course's other sections. `75` means a 73-seat room needs at least 55 students. A course whose whole demand is smaller still keeps one section, so no student loses the course. A course too big for its biggest room may always split its students evenly over the fewest sections: 80 students with at most 78 seats per room make two sections of 40, even though 40 is under 75% of a 69-seat room.
 - `minimum_course_fill_percent` (0 to 99, default 0, now 30): a course is not opened at all when its students fill less than this share of the smallest room it may use (the 13-seat lab for a course that may use labs). `30` closes a course of 3 students or fewer there. Its students take it later or outside the college; the run prints each closed course and lists it under `closed_courses` in the result. Online courses, projects and field training always stay open.
 - `registration_percent` (1 to 100, default 100, now 80): no longer used. With `demand_source` `students` it was the share of the students who could take a course that were expected to register; since 2026-12-10 the demand is the students whose own course list holds the course, because the estimate gave first-year courses too few seats (e.g. 0613101: 268 students, 223 seats) and other courses too many.
@@ -30,7 +29,7 @@ One `setting,value` row each. A setting left out takes the default shown; a miss
 
 After every run, each section moves to the smallest free room that fits it; its time, teacher and students stay the same, and the new rooms pass the same check. The run then prints the section fill for all sections, for courses with several sections and for courses with one section (`section_fill` in the result).
 
-Each run also writes `courses_not_offered.csv` next to `timetable.csv`: every course of `courses.csv` with no section this term, with the students who asked for it and the reason: `عدد طلبة قليل` (closed by `minimum_course_fill_percent`), `لم تتسع لها الجداول` (requested, but every student missed it), `لا يوجد طلبة` (nobody needs it this term) or `غير مفعّلة` (`enabled` is 0).
+Each run also writes `courses_not_offered.csv` next to `timetable.csv`: every course the college schedules (`massar_input/data/courses.json`) with no section this term, with the students who asked for it and the reason: `عدد طلبة قليل` (closed by `minimum_course_fill_percent`), `لم تتسع لها الجداول` (requested, but every student missed it), `لا يوجد طلبة` (nobody needs it this term) or `غير مفعّلة` (`offered` is false).
 
 ## major_students.csv
 
@@ -38,42 +37,25 @@ The current number of students in each of the five majors: `SE` = Software Engin
 
 The run splits each total across the admission years in proportion to the intake source (`extra information/student_numbers/student_expected_number_for_each_semester.csv`), where each major has the same intake every year, so the split is even. Second-semester cohorts are unknown there (`غير محدد`) and stay out. It then projects course demand from the degree plans and passes that demand to CP-SAT.
 
-## rooms.csv
+## Where today's input values came from
 
-Room IDs, Arabic display names, types and positive capacities. Edit these fields or add a row for a new room. Existing rooms retain closures from the reference input. Room types must match course compatibility.
+The files in `massar_input/data/` were exported on 2026-12-12 from the old `rooms.csv`, `courses.csv`, `teachers.csv`, `data/course_types.json`, `data/external.json` and `course_requirements/five_majors_degree_plans.json`. Until the database sends real data, edit them by hand and check them with `.venv/bin/python -m massar_input check`.
 
-## courses.csv
+- **Course rooms** were taken from where each course met in the real schedule (`extra information/university_schedule/real_university_schedule.tsv`): only labs → `lab`, `Online` → `online`, every other course `classroom` (no course uses `both` now). A course not in that schedule is `lab` if its name is a مختبر and `classroom` otherwise. A course marked `classroom` that is bigger than the biggest classroom (78 seats) gets two sections, split evenly (see `minimum_section_fill_percent`).
+- **Teachers** were taken from the real university schedule (the placeholder `هـ . ت` is excluded). Their first course choices came from that schedule; the reasons are recorded in `extra information/teatchers/faculty_course_choices.csv`. On 2026-12-12 three labs that had one teacher were added to the teachers of their lecture (0612215 → T13, 0612223 → T09 and T14, 0615204 → T12), because one teacher could not fit all their Thursday sections. All teachers want extra hours now.
+- **Field training** has one course per major, each with its own supervisor. `الحوسبة عالية الأداء والبيانات الضخمة` has two codes (`0615334` for CS, CIS and SE, `0615434` for AI) but is one course: its teachers list both codes.
+- **The two engineering network labs**, `0511336` مختبر شبكات الحاسوب and `0512443` مختبر أمن الشبكات, are taught by IT: they are scheduled by the college, use IT computer labs, and their teachers list them (initially the teachers of the matching lectures, `0612332` and `0612435`).
+- **Course names** come from the degree plans. Three differed in the old `courses.csv` (0613491, 0614323, 0614422); the plan names were kept.
 
-The single list of 103 timetable courses: the college's courses from the degree plans (courses taught in other colleges, listed in `data/external.json`, are not here). Set `enabled` to `1` to offer a course or `0` to exclude it from the next intake-based timetable. Each switch applies to the course code across all majors. `category` gives each course's category (`Faculty Requirements`, `University Requirements`, `University Elective Courses`, `Faculty-College Elective Courses` or `Major Elective Courses`), and `catalog_types` lists its roles in the majors; filter on `تخصص اختياري` to see the major electives. The course roles come from `course_requirements/five_majors_curriculum.json`.
-
-`room` sets where a course may meet: `classroom` (lecture classrooms only), `lab` (computer labs only), `both`, `online` (a set time, no room), or `no_room` for graduation projects and field training, which meet without a room or a time (the run stops if a course with class meetings is marked `no_room`). The values were taken from where each course met in the real schedule (`extra information/university_schedule/real_university_schedule.tsv`): only labs → `lab`, `Online` → `online`, and every other course `classroom` (no course uses `both` now). A course not in that schedule is `lab` if its name is a مختبر and `classroom` otherwise. A course marked `classroom` that is bigger than the biggest classroom (78 seats) gets two sections, split evenly (see `minimum_section_fill_percent`).
-
-## teachers.csv
-
-The active teachers, taken from the real university schedule (the placeholder `هـ . ت` is excluded). Set `active` to `0` to remove a teacher from the next run. Delete the file to schedule without teachers. `rank` is `مدرس` (lecturer), `دكتور` (doctor) or `أستاذ دكتور` (professor). Department load rules:
-
-- **Base load (نصاب):** `base_weekly_hours`, 15 for a lecturer, 12 for a doctor and 9 for a professor (blank uses the rank's value).
-- **Extra hours:** at most `max_extra_hours` above the base load (blank = 6).
-- **Wants extra hours:** `wants_extra_hours` is the teacher's own choice, `1` or `0` (blank = 1). `1` lets them teach up to `max_extra_hours` above their base load; `0` keeps them at their base load, whatever `max_extra_hours` says. All teachers are `1` now (added 2026-12-12).
-- **Base first** and **shared evenly** (every teacher's extra within 3 hours, one section, of the largest): switched in `rules.csv`.
-- A teacher qualified for fewer hours than their base load is exempt from the last two rules and gets no extra.
-- Every timetable is checked against these rules before it is published.
-- `historical_weekly_hours` is reference only.
-
-`courses`, the last column, lists the courses this teacher may teach, written by course name and separated by `;`, for example `نظم قواعد البيانات; مختبر نظم قواعد البيانات`. Several teachers may list the same course. Only faculty courses go here; courses owned by other departments (`data/external.json`) need no IT teacher. If a course has demand and no active teacher lists it, the run names the course and stops. An exact section assignment can be pinned in the optional `operations.json` (below).
-
-- Field training has one course per major, each with its own supervisor, so write it with the major: `التدريب الميداني - CS`, `- CIS`, `- SE`, `- AI` or `- CYBER`.
-- `الحوسبة عالية الأداء والبيانات الضخمة` has two codes (`0615334` for CS, CIS and SE, `0615434` for AI) but is one course with one teacher, so its name covers both.
-- A misspelt or unknown course name stops the run and names the teacher and the course.
-- The first choices came from the real schedule (`extra information/university_schedule/real_university_schedule.tsv`); the reasons are recorded in `extra information/teatchers/faculty_course_choices.csv`. On 2026-12-12 three labs that had one teacher were added to the teachers of their lecture (0612215 → T13, 0612223 → T09 and T14, 0615204 → T12), because one teacher could not fit all their Thursday sections.
+**Teacher load rules** (applied to `massar_input/data/teachers.json`): the base load and extra hours come from each teacher's record; **base first** and **shared evenly** (every teacher's extra within 3 hours, one section, of the largest) are switched in `rules.csv`. A teacher qualified for fewer hours than their base load is exempt from the last two rules and gets no extra. Every timetable is checked against these rules before it is published. An exact section assignment can be pinned in the optional `operations.json` (below).
 
 ## How the files are used
 
-The program validates these files, applies the room capacities to its scheduling input, and uses the major totals when projecting course demand. Explicit `--requests` runs use their supplied registrations instead of these major totals. Update the compatibility table when introducing a new room type.
+The program validates these files and `massar_input/data/`, applies the room capacities to its scheduling input, and uses the major totals when projecting course demand. Explicit `--requests` runs use their supplied registrations instead of these major totals. Update the compatibility table when introducing a new room type.
 
 Turning off a course removes its projected sections from the next normal intake-based run. It does not erase the course from the degree plan: prerequisites and student progression still use the full curriculum. A section-list JSON supplied with `--input` uses its own room inventory and capacities. Intake forecasts use the project room settings. The course switches do not filter a `--fixed-sections` run, which schedules the section list explicitly supplied as input.
 
-Saving a CSV does not update the existing timetable. The next run you start will use the new values and write its effective input to `the private run directory as input_snapshot.json`.
+Saving a file does not update the existing timetable. The next run you start will use the new values and write its effective input to `the private run directory as input_snapshot.json`.
 
 ## Optional overrides (operations.json)
 
@@ -106,14 +88,14 @@ There is no `operations.json` now: the solver decides every time, room and teach
   declare their calendar in `units.weekdays`. For an older standalone input without that
   calendar, set `"day_numbering": "monday_first"` before using it. Massar converts it on read.
 - External fixed courses need one complete commitment per offered section. Commitments may provide `pattern_id` in place of `days` and `duration`. A fixed-list commitment identifies an existing section. In planning mode a commitment reserves an opened section whenever its course has demand. A room or instructor lock must be compatible with the source course.
-- To bind rooms to buildings, append the optional `building` column to `rooms.csv` and set `building` in external room records. The optional `capacity_status` column records a verified seat count. Sections use rooms in their assigned building.
-- Courses without a `building` rule are in `it_college` (IT courses) or `outside_it` (other departments). Travel times must use these names or a `building` named in `course_rules` or `rooms.csv`; an unknown name stops the run.
+- To bind rooms to buildings, set the optional `building` of each room in `massar_input/data/rooms.json` and set `building` in external room records. The optional `capacity_status` column records a verified seat count. Sections use rooms in their assigned building.
+- Courses without a `building` rule are in `it_college` (IT courses) or `outside_it` (other departments). Travel times must use these names or a `building` named in `course_rules` or `massar_input/data/rooms.json`; an unknown name stops the run.
 - Travel entries are directional. They apply to in-person meetings in the configured course buildings. Set both directions where required. An unspecified route has a zero-minute buffer. Online meetings carry no building travel requirement.
 - Set section caps per course, including online courses. Room capacity continues to constrain physical sections. Daily staff limits are hard constraints. Idle and out-of-preference minutes are weighted during preference optimization.
-- Graduation projects are split into teams of at most five students. Each team gets one supervisor automatically, chosen from the teachers who list that project in the `courses` column of `teachers.csv`. A team counts as one weekly teaching hour, and a teacher supervises at most three teams (fifteen students). Teams are shared as evenly as possible, and the hours count toward base load and weekly limits. If a project has more teams than its marked supervisors can take, the run stops and names the course; mark more supervisors.
+- Graduation projects are split into teams of at most five students. Each team gets one supervisor automatically, chosen from the teachers who list that project in their `courses` in `massar_input/data/teachers.json`. A team counts as one weekly teaching hour, and a teacher supervises at most three teams (fifteen students). Teams are shared as evenly as possible, and the hours count toward base load and weekly limits. If a project has more teams than its marked supervisors can take, the run stops and names the course; mark more supervisors.
 - To choose a supervisor yourself, add `{"section_id":"0612490_room_free_1","teacher_id":"T07","weekly_minutes":60}` to `supervision`. Use the activity section ID from the run snapshot. Your rows are kept, count toward the three-team limit, and the remaining teams are assigned automatically. Field training supervision is only counted when listed here. The supervisor appears in both timetable views.
-- The timetable covers IT courses only. Courses taught by other departments (science, languages and engineering) are switched off in `courses.csv`. The two engineering network labs, `0511336` مختبر شبكات الحاسوب and `0512443` مختبر أمن الشبكات, are taught by IT: they are not in `data/external.json`, they use IT computer labs, and their teachers list them in `teachers.csv` (initially the teachers of the matching lectures, `0612332` and `0612435`).
-- Fixed course data lives outside `settings/`, in `data/`: `course_types.json` identifies labs, field training and graduation projects by code. `meeting_patterns.json` supplies estimate pattern IDs. `external.json` holds outside course ownership and inventory, used only if an outside course is switched back on. When inventory is verified, set each relevant room's `capacity_status` and `inventory_status` to `verified`.
+- The timetable covers IT courses only. Courses taught by other departments (science, languages and engineering) have an `outside_department` in `massar_input/data/courses.json` and need no IT teacher.
+- Fixed department data lives outside `settings/`, in `data/`: `meeting_patterns.json` supplies estimate pattern IDs, and `external.json` holds the estimated rooms of the other faculties. Course kinds (labs, field training, graduation projects) and outside course ownership are in `massar_input/data/courses.json`. When inventory is verified, set each relevant room's `capacity_status` and `inventory_status` to `verified`.
 - `data/forecast.json` controls semester count, intake sources, first-term credit range and elective requirements; the current term is in `rules.csv`. Adding a cohort year also requires matching rows in the intake source.
 - In `verification`, mark `registrations`, `staff`, `room_requirements`, `meeting_patterns`, `travel`, and `class_sizes` true only after reconciliation. Official release also checks for unresolved audit issues. Courses explicitly approved for unrestricted staffing may be listed under `approved_unrestricted_courses`. Inactive-only qualification mappings fail validation.
 - To retain a custom Arabic column order, supply `timetable_columns` as the complete ordered array of the existing CSV headers. Run with a separate output directory to preview the change.

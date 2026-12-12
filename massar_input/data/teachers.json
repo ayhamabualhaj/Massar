@@ -1,0 +1,432 @@
+{
+ "schema_version": 1,
+ "teachers": [
+  {
+   "teacher_id": "T01",
+   "name": "عاتكه الدغمي",
+   "active": true,
+   "rank": "مدرس",
+   "base_weekly_hours": 15,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612491",
+    "0613102",
+    "0613434",
+    "0613445",
+    "0613452",
+    "0613491",
+    "0614491",
+    "0615491"
+   ]
+  },
+  {
+   "teacher_id": "T02",
+   "name": "شروق الشراري",
+   "active": true,
+   "rank": "مدرس",
+   "base_weekly_hours": 15,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612390",
+    "0614101",
+    "0614204",
+    "0614211",
+    "0614323",
+    "0614363",
+    "0614422"
+   ]
+  },
+  {
+   "teacher_id": "T03",
+   "name": "طاهرالعطيوي",
+   "active": true,
+   "rank": "مدرس",
+   "base_weekly_hours": 15,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612412",
+    "0612413",
+    "0612414",
+    "0615334",
+    "0615434",
+    "0616462",
+    "0616491"
+   ]
+  },
+  {
+   "teacher_id": "T04",
+   "name": "محمد ابو صالح",
+   "active": true,
+   "rank": "مدرس",
+   "base_weekly_hours": 15,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612102",
+    "0612112",
+    "0616352",
+    "0616466"
+   ]
+  },
+  {
+   "teacher_id": "T05",
+   "name": "عاهد السبوع",
+   "active": true,
+   "rank": "مدرس",
+   "base_weekly_hours": 15,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612112",
+    "0612117",
+    "0612118",
+    "0612214",
+    "0612215",
+    "0614390",
+    "0616361",
+    "0616451"
+   ]
+  },
+  {
+   "teacher_id": "T06",
+   "name": "علي السبوع",
+   "active": true,
+   "rank": "مدرس",
+   "base_weekly_hours": 15,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612117",
+    "0612118",
+    "0612341",
+    "0612347",
+    "0613101",
+    "0616255",
+    "0616463"
+   ]
+  },
+  {
+   "teacher_id": "T07",
+   "name": "د . علي الغنميين",
+   "active": true,
+   "rank": "دكتور",
+   "base_weekly_hours": 12,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612490",
+    "0613313",
+    "0613316",
+    "0613324",
+    "0613443",
+    "0613458",
+    "0613490",
+    "0614490",
+    "0615490"
+   ]
+  },
+  {
+   "teacher_id": "T08",
+   "name": "حامد التلهوني",
+   "active": true,
+   "rank": "مدرس",
+   "base_weekly_hours": 15,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612312",
+    "0612490",
+    "0613490",
+    "0614490",
+    "0615490",
+    "0616259",
+    "0616464"
+   ]
+  },
+  {
+   "teacher_id": "T09",
+   "name": "علاء البطوش",
+   "active": true,
+   "rank": "مدرس",
+   "base_weekly_hours": 15,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612112",
+    "0612222",
+    "0612321",
+    "0612333",
+    "0616353",
+    "0616454",
+    "0612223"
+   ]
+  },
+  {
+   "teacher_id": "T10",
+   "name": "د . ابراهيم عوجان",
+   "active": true,
+   "rank": "دكتور",
+   "base_weekly_hours": 12,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612316",
+    "0612317",
+    "0613390",
+    "0615344",
+    "0615432",
+    "0615433",
+    "0615442"
+   ]
+  },
+  {
+   "teacher_id": "T11",
+   "name": "د . محمد الجعافره",
+   "active": true,
+   "rank": "دكتور",
+   "base_weekly_hours": 12,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612321",
+    "0612333",
+    "0612490",
+    "0613490",
+    "0614351",
+    "0614448",
+    "0614490",
+    "0615490",
+    "0616390"
+   ]
+  },
+  {
+   "teacher_id": "T12",
+   "name": "د . سمية ابو صالح",
+   "active": true,
+   "rank": "دكتور",
+   "base_weekly_hours": 12,
+   "max_extra_hours": 9,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612201",
+    "0612490",
+    "0614490",
+    "0615201",
+    "0615207",
+    "0615208",
+    "0615345",
+    "0615431",
+    "0615454",
+    "0615490",
+    "0615204"
+   ]
+  },
+  {
+   "teacher_id": "T13",
+   "name": "د . خلدون المغربي",
+   "active": true,
+   "rank": "دكتور",
+   "base_weekly_hours": 12,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612112",
+    "0612214",
+    "0612490",
+    "0613456",
+    "0613457",
+    "0613490",
+    "0614490",
+    "0615490",
+    "0616457",
+    "0612215"
+   ]
+  },
+  {
+   "teacher_id": "T14",
+   "name": "د . تامر ابو خليل",
+   "active": true,
+   "rank": "دكتور",
+   "base_weekly_hours": 12,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612222",
+    "0612490",
+    "0613490",
+    "0614490",
+    "0615205",
+    "0615206",
+    "0615343",
+    "0615354",
+    "0615435",
+    "0615490",
+    "0612223"
+   ]
+  },
+  {
+   "teacher_id": "T15",
+   "name": "د . حربي المحافظه",
+   "active": true,
+   "rank": "دكتور",
+   "base_weekly_hours": 12,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0511336",
+    "0512443",
+    "0612318",
+    "0612321",
+    "0612329",
+    "0612331",
+    "0612332",
+    "0612333",
+    "0612435",
+    "0616462"
+   ]
+  },
+  {
+   "teacher_id": "T16",
+   "name": "د . ابراهيم الخوري",
+   "active": true,
+   "rank": "دكتور",
+   "base_weekly_hours": 12,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612341",
+    "0612347",
+    "0612490",
+    "0613435",
+    "0613490",
+    "0614490",
+    "0615490",
+    "0616353",
+    "0616365"
+   ]
+  },
+  {
+   "teacher_id": "T17",
+   "name": "د.رياض السلامين",
+   "active": true,
+   "rank": "دكتور",
+   "base_weekly_hours": 12,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612490",
+    "0613490",
+    "0614211",
+    "0614422",
+    "0614442",
+    "0614445",
+    "0614453",
+    "0615490"
+   ]
+  },
+  {
+   "teacher_id": "T18",
+   "name": "أ.د مالك الكساسبة",
+   "active": true,
+   "rank": "أستاذ دكتور",
+   "base_weekly_hours": 9,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612490",
+    "0613453",
+    "0613490",
+    "0614490",
+    "0615390",
+    "0615441",
+    "0615490"
+   ]
+  },
+  {
+   "teacher_id": "T19",
+   "name": "د . عمر الشاويش",
+   "active": true,
+   "rank": "دكتور",
+   "base_weekly_hours": 12,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612342",
+    "0612490",
+    "0613490",
+    "0614490",
+    "0615490",
+    "0616260",
+    "0616352"
+   ]
+  },
+  {
+   "teacher_id": "T20",
+   "name": "أ.د ايمن الضمور",
+   "active": true,
+   "rank": "أستاذ دكتور",
+   "base_weekly_hours": 9,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612490",
+    "0613313",
+    "0613490",
+    "0614490",
+    "0615435",
+    "0615454",
+    "0615490"
+   ]
+  },
+  {
+   "teacher_id": "T21",
+   "name": "آيه سليم مرعي",
+   "active": true,
+   "rank": "مدرس",
+   "base_weekly_hours": 15,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0616151",
+    "0616212",
+    "0616454",
+    "0616463",
+    "0616490"
+   ]
+  },
+  {
+   "teacher_id": "T22",
+   "name": "فاطمة الشراري",
+   "active": true,
+   "rank": "مدرس",
+   "base_weekly_hours": 15,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0612223",
+    "0612331",
+    "0615204",
+    "0616451",
+    "0616490"
+   ]
+  },
+  {
+   "teacher_id": "T23",
+   "name": "عمر السميحيين",
+   "active": true,
+   "rank": "مدرس",
+   "base_weekly_hours": 15,
+   "max_extra_hours": 6,
+   "wants_extra_hours": true,
+   "courses": [
+    "0511336",
+    "0612332",
+    "0616458",
+    "0616464"
+   ]
+  }
+ ]
+}

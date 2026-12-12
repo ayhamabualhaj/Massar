@@ -1,20 +1,20 @@
 """Minimum section fill and field training taken alone."""
 import copy
-import json
 import unittest
 from pathlib import Path
 
-from massar.demand.enrollment import DEFAULT_POLICY, _check_study_plan, _study_plan
-from massar.scheduling.checker import inspect_solution
-from massar.scheduling.solver import solve
-from massar.sections import minimum_enrollment, planned_data
-from massar.errors import InputError
-from massar.validation import prepare
-
 from test_planning import fixture
 
+from massar.adapters import inputs
+from massar.core.demand.enrollment import DEFAULT_POLICY, _check_study_plan, _study_plan
+from massar.core.errors import InputError
+from massar.core.scheduling.checker import inspect_solution
+from massar.core.scheduling.solver import solve
+from massar.core.sections import minimum_enrollment, planned_data
+from massar.core.validation import prepare
+
 ROOT = Path(__file__).resolve().parents[1]
-CURRICULUM = json.loads((ROOT / 'course_requirements/five_majors_degree_plans.json').read_text())
+CURRICULUM = inputs.curriculum()
 
 
 class MinimumFillTests(unittest.TestCase):

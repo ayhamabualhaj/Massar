@@ -1,0 +1,109 @@
+{
+  "$defs": {
+    "Teacher": {
+      "additionalProperties": false,
+      "properties": {
+        "teacher_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Teacher Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "active": {
+          "title": "Active",
+          "type": "boolean"
+        },
+        "rank": {
+          "enum": [
+            "مدرس",
+            "دكتور",
+            "أستاذ دكتور"
+          ],
+          "title": "Rank",
+          "type": "string"
+        },
+        "base_weekly_hours": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Null takes the rank default: 15, 12 or 9.",
+          "title": "Base Weekly Hours"
+        },
+        "max_extra_hours": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Null takes the default of 6.",
+          "title": "Max Extra Hours"
+        },
+        "wants_extra_hours": {
+          "default": true,
+          "description": "False limits the teacher to the base load.",
+          "title": "Wants Extra Hours",
+          "type": "boolean"
+        },
+        "courses": {
+          "default": [],
+          "description": "The college courses this teacher can teach.",
+          "items": {
+            "pattern": "^\\d{7}$",
+            "type": "string"
+          },
+          "title": "Courses",
+          "type": "array"
+        }
+      },
+      "required": [
+        "teacher_id",
+        "name",
+        "active",
+        "rank"
+      ],
+      "title": "Teacher",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "teachers": {
+      "items": {
+        "$ref": "#/$defs/Teacher"
+      },
+      "title": "Teachers",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "teachers"
+  ],
+  "title": "TeachersFile",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "teachers.schema.json"
+}

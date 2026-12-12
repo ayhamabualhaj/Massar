@@ -1,0 +1,149 @@
+{
+  "$defs": {
+    "PlanCourse": {
+      "additionalProperties": false,
+      "description": "One course in a program's study plan.",
+      "properties": {
+        "code": {
+          "pattern": "^\\d{7}$",
+          "title": "Code",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "جامعة إجباري",
+            "جامعة اختياري",
+            "كلية إجباري",
+            "تخصص إجباري",
+            "تخصص اختياري"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "elective_basket": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The university elective group, or null.",
+          "title": "Elective Basket"
+        },
+        "prerequisites": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Prerequisite"
+          },
+          "title": "Prerequisites",
+          "type": "array"
+        },
+        "minimum_completed_hours": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hours a student must have passed first.",
+          "title": "Minimum Completed Hours"
+        }
+      },
+      "required": [
+        "code",
+        "category"
+      ],
+      "title": "PlanCourse",
+      "type": "object"
+    },
+    "Prerequisite": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "pattern": "^\\d{7}$",
+          "title": "Code",
+          "type": "string"
+        },
+        "concurrent_allowed": {
+          "default": false,
+          "description": "May be taken in the same term as the course.",
+          "title": "Concurrent Allowed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "Prerequisite",
+      "type": "object"
+    },
+    "Program": {
+      "additionalProperties": false,
+      "description": "A major and its study plan. The order of ``courses`` is the plan's order.",
+      "properties": {
+        "program_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Program Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "plan_year": {
+          "maximum": 2100,
+          "minimum": 2000,
+          "title": "Plan Year",
+          "type": "integer"
+        },
+        "courses": {
+          "items": {
+            "$ref": "#/$defs/PlanCourse"
+          },
+          "title": "Courses",
+          "type": "array"
+        }
+      },
+      "required": [
+        "program_id",
+        "name",
+        "plan_year",
+        "courses"
+      ],
+      "title": "Program",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "programs": {
+      "items": {
+        "$ref": "#/$defs/Program"
+      },
+      "title": "Programs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "programs"
+  ],
+  "title": "ProgramsFile",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "programs.schema.json"
+}

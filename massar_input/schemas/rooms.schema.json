@@ -1,0 +1,88 @@
+{
+  "$defs": {
+    "Room": {
+      "additionalProperties": false,
+      "properties": {
+        "room_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Room Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "description": "classroom or computer_lab.",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Type",
+          "type": "string"
+        },
+        "capacity": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000,
+          "title": "Capacity",
+          "type": "integer"
+        },
+        "building": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Building"
+        },
+        "capacity_status": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capacity Status"
+        }
+      },
+      "required": [
+        "room_id",
+        "name",
+        "type",
+        "capacity"
+      ],
+      "title": "Room",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "rooms": {
+      "items": {
+        "$ref": "#/$defs/Room"
+      },
+      "title": "Rooms",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "rooms"
+  ],
+  "title": "RoomsFile",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rooms.schema.json"
+}

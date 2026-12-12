@@ -3,26 +3,26 @@ import csv
 import json
 import tempfile
 import unittest
-from unittest.mock import patch
 from collections import Counter
 from pathlib import Path
+from unittest.mock import patch
 
-from massar.reports.audit import data_quality, write_audit_reports
-from massar.scheduling.checker import inspect_solution
-from massar.demand.enrollment import with_intake_enrollments
-from massar.scheduling.checker import check_enrollments
-from massar.sections import planned_data
-from massar.demand.requests import with_course_requests
-from massar.scheduling.solver import solve
-from massar.errors import InputError
-from massar.validation import prepare
+from test_enrollment import CURRICULUM, INTAKES, REFERENCE, SNAPSHOT
 from test_planning import fixture
-from test_enrollment import REFERENCE, CURRICULUM, INTAKES, SNAPSHOT
+
+from massar.adapters.reports.audit import data_quality, write_audit_reports
+from massar.core.demand.enrollment import with_intake_enrollments
+from massar.core.demand.requests import with_course_requests
+from massar.core.errors import InputError
+from massar.core.scheduling.checker import check_enrollments, inspect_solution
+from massar.core.scheduling.solver import solve
+from massar.core.sections import planned_data
+from massar.core.validation import prepare
 
 
 class SectioningRegressionTests(unittest.TestCase):
     def test_memory_guard_before_search_reports_unknown_without_crashing(self):
-        with patch('massar.scheduling.memory.memory_mb', return_value=300):
+        with patch('massar.core.scheduling.memory.memory_mb', return_value=300):
             result=solve(dict(fixture(), solver_memory_limit_mb=256),seconds=2)
         self.assertEqual(result['status'],'UNKNOWN')
         self.assertFalse(result['has_solution'])

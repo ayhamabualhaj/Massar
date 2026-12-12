@@ -1,14 +1,17 @@
 import copy
 import json
 import unittest
-from pathlib import Path
 from collections import Counter
+from pathlib import Path
 
-from massar.demand.estimated_meetings import with_estimated_meetings
-from massar.demand.enrollment import with_intake_enrollments, read_intakes
-from massar.scheduling.solver import solve
-from massar.reports.timetable import table_rows
-from massar.errors import InputError
+from massar.adapters import inputs
+from massar.adapters.reports.timetable import table_rows
+from massar.config.project_data import read_data
+from massar.config.settings import read_intakes
+from massar.core.demand.enrollment import with_intake_enrollments
+from massar.core.demand.estimated_meetings import with_estimated_meetings
+from massar.core.errors import InputError
+from massar.core.scheduling.solver import solve
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -16,19 +19,19 @@ ROOT=Path(__file__).resolve().parents[1]
 class ApprovedMeetingTests(unittest.TestCase):
     def setUp(self):
         self.reference=json.loads((ROOT/'data/massar_section_templates.json').read_text())
-        self.curriculum=json.loads((ROOT/'course_requirements/five_majors_degree_plans.json').read_text())
+        self.curriculum=inputs.curriculum()
         self.snapshot=json.loads((ROOT/'extra information/massar_v2_output/archive/before_diverse_student_paths/data/massar_data_v2.json').read_text())
         self.policy=self.snapshot['enrollment_generation']
         self.codes=self.policy['estimated_meeting_courses']
 
     def rebuild(self):
-        reference=with_estimated_meetings(self.reference,self.curriculum,self.codes)
+        reference=with_estimated_meetings(self.reference,self.curriculum,self.codes,inputs.course_kinds(),read_data('meeting_patterns.json'))
         return with_intake_enrollments(reference,self.curriculum,read_intakes((ROOT/'extra information/massar_v2_output/archive/before_student_capacity_fit')/self.policy['intake_source']),
             policy=self.policy,cached_projection=self.snapshot['enrollment_projection'])
 
     def test_approved_patterns_preserve_credits_and_do_not_change_reference_or_hours(self):
         original=copy.deepcopy(self.reference)
-        result=with_estimated_meetings(self.reference,self.curriculum,self.codes)
+        result=with_estimated_meetings(self.reference,self.curriculum,self.codes,inputs.course_kinds(),read_data('meeting_patterns.json'))
         self.assertEqual(self.reference,original)
         self.assertEqual(len(result['estimated_meeting_patterns']),34)
         for item in result['estimated_meeting_patterns']:
@@ -74,7 +77,7 @@ class ApprovedMeetingTests(unittest.TestCase):
 
     def test_university_course_cannot_receive_estimated_IT_meetings(self):
         with self.assertRaises(InputError):
-            with_estimated_meetings(self.reference,self.curriculum,['0614100'])
+            with_estimated_meetings(self.reference,self.curriculum,['0614100'],inputs.course_kinds(),read_data('meeting_patterns.json'))
 
 
 if __name__=='__main__':unittest.main()

@@ -7,16 +7,21 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from massar.reports import output
-from massar.reports.output import (PublishError, is_publishable, prune_runs, publish_run,
-                                   recover_interrupted_publish)
-from massar.reports.timetable import major_views
-from massar.scheduling.planning import improve_preferences, solve_sections
-from massar.scheduling.solver import solve
-from massar.errors import InputError
-
 from test_engine import fixture as engine_fixture
 from test_planning import fixture as planning_fixture
+
+from massar.adapters.reports import output
+from massar.adapters.reports.output import (
+    PublishError,
+    is_publishable,
+    prune_runs,
+    publish_run,
+    recover_interrupted_publish,
+)
+from massar.adapters.reports.timetable import major_views
+from massar.core.errors import InputError
+from massar.core.scheduling.planning import improve_preferences, solve_sections
+from massar.core.scheduling.solver import solve
 
 
 def _run(base, name, valid, marker, majors=('CS',), reports=('model_audit/summary.json',)):
@@ -104,7 +109,7 @@ class PublishingTests(unittest.TestCase):
         before = _active(self.base, self.reports)
         new = _run(self.base, 'b', True, 'new', majors=('CS', 'AI'))
         for calls in range(1, 12):
-            with self.subTest(calls=calls), patch('massar.reports.output.os.replace', self._fail_after(calls)):
+            with self.subTest(calls=calls), patch('massar.adapters.reports.output.os.replace', self._fail_after(calls)):
                 try:
                     publish_run(new, self.base, self.reports)
                 except OSError:
@@ -122,9 +127,9 @@ class PublishingTests(unittest.TestCase):
         before = _active(self.base, self.reports)
         new = _run(self.base, 'b', True, 'new', majors=('CS', 'AI'))
         # Simulate the process dying: no in-process rollback runs.
-        with patch('massar.reports.output.os.replace', self._fail_after(5)), \
-                patch('massar.reports.output._rollback'), \
-                patch('massar.reports.output.Path.unlink'):
+        with patch('massar.adapters.reports.output.os.replace', self._fail_after(5)), \
+                patch('massar.adapters.reports.output._rollback'), \
+                patch('massar.adapters.reports.output.Path.unlink'):
             with self.assertRaises(OSError):
                 publish_run(new, self.base, self.reports)
         self.assertTrue((self.base / output.JOURNAL).exists())
@@ -204,7 +209,7 @@ class TeacherViewTests(unittest.TestCase):
     def test_each_teacher_gets_their_own_rows(self):
         data = dict(teachers=[dict(id='T01', name_ar='أ'), dict(id='T02', name_ar='ب/ج')])
         rows = [{'المدرس': 'أ', 'رقم المادة': '1'}, {'المدرس': 'غير مسند', 'رقم المادة': '2'}]
-        from massar.reports.timetable import teacher_views
+        from massar.adapters.reports.timetable import teacher_views
         views = teacher_views(data, rows)
         self.assertEqual(views['T01 أ'], rows[:1])
         self.assertEqual(views['T02 ب_ج'], [])
@@ -219,8 +224,8 @@ class PreferencePhaseTests(unittest.TestCase):
             start = 510 if assignment['event_id'] == 'S1' else 810
             assignment['start'] = start
             assignment['meetings'] = [dict(m, start=start, end=start + 60) for m in assignment['meetings']]
-        from massar.scheduling.checker import inspect_solution
-        from massar.validation import prepare
+        from massar.core.scheduling.checker import inspect_solution
+        from massar.core.validation import prepare
         first['validation'] = inspect_solution(prepare(data), first['assignments'])
         self.assertTrue(first['validation']['valid'])
         self.assertGreater(first['validation']['metrics']['group_idle_minutes'], 0)
@@ -240,7 +245,7 @@ class PreferencePhaseTests(unittest.TestCase):
         original = copy.deepcopy(result['assignments'])
         stopped = dict(status='UNKNOWN', has_solution=False, diagnostics=['stopped'],
                        search_statistics=dict(stopped_for_memory=True, observed_peak_rss_mb=1))
-        with patch('massar.scheduling.fixed.solve_fixed', return_value=stopped):
+        with patch('massar.core.scheduling.fixed.solve_fixed', return_value=stopped):
             improve_preferences(result, data, seconds=5)
         self.assertEqual(result['assignments'], original)
         self.assertEqual(result['preference_search']['kept'], 'first_timetable')
@@ -248,7 +253,7 @@ class PreferencePhaseTests(unittest.TestCase):
     def test_first_timetable_is_kept_when_preference_search_errors(self):
         data, result = self._first_timetable()
         original = copy.deepcopy(result['assignments'])
-        with patch('massar.scheduling.fixed.solve_fixed', side_effect=InputError('mismatch')):
+        with patch('massar.core.scheduling.fixed.solve_fixed', side_effect=InputError('mismatch')):
             improve_preferences(result, data, seconds=5)
         self.assertEqual(result['assignments'], original)
         self.assertEqual(result['preference_status'], 'ERROR')
@@ -256,7 +261,7 @@ class PreferencePhaseTests(unittest.TestCase):
     def test_fixed_solver_respects_the_memory_guard(self):
         data = engine_fixture()
         data['solver_memory_limit_mb'] = 256
-        with patch('massar.scheduling.memory.memory_mb', return_value=10 ** 6):
+        with patch('massar.core.scheduling.memory.memory_mb', return_value=10 ** 6):
             result = solve(data, seconds=2, plan_sections=False)
         self.assertFalse(result['has_solution'])
         self.assertTrue(result['search_statistics']['stopped_for_memory'])
@@ -265,7 +270,7 @@ class PreferencePhaseTests(unittest.TestCase):
         data = planning_fixture((240,), capacity=100)
         data['groups'] = [dict(id=f'G{i}', students=60, section_ids=['C_1'], splittable=True) for i in range(4)]
         data['solver_workers'] = 1
-        with patch('massar.scheduling.planning.improve_preferences') as improve:
+        with patch('massar.core.scheduling.planning.improve_preferences') as improve:
             result = solve_sections(copy.deepcopy(data), optimize=False, seconds=5)
             self.assertTrue(result['has_solution'])
             improve.assert_not_called()

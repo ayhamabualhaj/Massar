@@ -7,13 +7,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from massar.reports.audit import data_quality
-from massar.reports.historical_audit import audit_historical_schedule
-from massar.demand.requests import with_course_requests
-from massar.scheduling.solver import solve
-from massar.reports.timetable import table_rows
-from massar.errors import InputError
 from test_planning import fixture
+
+from massar.adapters.reports.audit import data_quality
+from massar.adapters.reports.historical_audit import audit_historical_schedule
+from massar.adapters.reports.timetable import table_rows
+from massar.core.demand.requests import with_course_requests
+from massar.core.errors import InputError
+from massar.core.scheduling.solver import solve
 
 ROOT=Path(__file__).resolve().parents[1]
 

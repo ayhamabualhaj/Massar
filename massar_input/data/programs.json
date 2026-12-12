@@ -1,0 +1,3650 @@
+{
+ "schema_version": 1,
+ "programs": [
+  {
+   "program_id": "AI",
+   "name": "علم البيانات والذكاء الاصطناعي",
+   "plan_year": 2026,
+   "courses": [
+    {
+     "code": "0612098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0202098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0202099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0612099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0614100",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0250100",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201101",
+     "category": "جامعة إجباري",
+     "prerequisites": [
+      {
+       "code": "0201099"
+      }
+     ]
+    },
+    {
+     "code": "0202101",
+     "category": "جامعة إجباري",
+     "prerequisites": [
+      {
+       "code": "0202099"
+      }
+     ]
+    },
+    {
+     "code": "0100102",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0100104",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0206101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0213101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0204101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0202102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية",
+     "prerequisites": [
+      {
+       "code": "0202101"
+      }
+     ]
+    },
+    {
+     "code": "0201102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية",
+     "prerequisites": [
+      {
+       "code": "0201101"
+      }
+     ]
+    },
+    {
+     "code": "0100105",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0113112",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0102141",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0100171",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0412100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0217100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "1408100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0701100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0411102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0411104",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0701105",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0712107",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0441110",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "1408141",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0205181",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0302100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0303100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0503100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0507100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0511100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0612100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0613100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "2903100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0502101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0612103",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0100106",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0501110",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0301111",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "1900120",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "1900160",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0613101",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0612102",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0303106",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0302106",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0612112",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0302131",
+     "category": "كلية إجباري",
+     "prerequisites": [
+      {
+       "code": "0612102"
+      }
+     ]
+    },
+    {
+     "code": "0302241",
+     "category": "كلية إجباري",
+     "prerequisites": [
+      {
+       "code": "0302106"
+      }
+     ]
+    },
+    {
+     "code": "0202100",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0202099"
+      }
+     ]
+    },
+    {
+     "code": "0612117",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612112"
+      }
+     ]
+    },
+    {
+     "code": "0612118",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612117",
+       "concurrent_allowed": true
+      },
+      {
+       "code": "0612112"
+      }
+     ]
+    },
+    {
+     "code": "0615201",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0615204",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0615201",
+       "concurrent_allowed": true
+      }
+     ]
+    },
+    {
+     "code": "0615205",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0615201"
+      }
+     ]
+    },
+    {
+     "code": "0615206",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0615205",
+       "concurrent_allowed": true
+      }
+     ]
+    },
+    {
+     "code": "0615207",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0615201"
+      }
+     ]
+    },
+    {
+     "code": "0615208",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0615207"
+      }
+     ]
+    },
+    {
+     "code": "0612312",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0612214",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612117"
+      },
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0612215",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612214",
+       "concurrent_allowed": true
+      },
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0612222",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612223",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0613313",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612112"
+      }
+     ]
+    },
+    {
+     "code": "0612321",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612222"
+      }
+     ]
+    },
+    {
+     "code": "0612331",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0612332",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612331"
+      }
+     ]
+    },
+    {
+     "code": "0612333",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612223"
+      }
+     ]
+    },
+    {
+     "code": "0612342",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0615207"
+      }
+     ]
+    },
+    {
+     "code": "0615343",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612342"
+      }
+     ]
+    },
+    {
+     "code": "0615344",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612342"
+      }
+     ]
+    },
+    {
+     "code": "0615345",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612342"
+      }
+     ]
+    },
+    {
+     "code": "0615390",
+     "category": "تخصص إجباري",
+     "minimum_completed_hours": 90
+    },
+    {
+     "code": "0615431",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0615432",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      }
+     ]
+    },
+    {
+     "code": "0615433",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0615343"
+      }
+     ]
+    },
+    {
+     "code": "0615434",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      },
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0615435",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0615433"
+      }
+     ]
+    },
+    {
+     "code": "0613453",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612331"
+      },
+      {
+       "code": "0615201"
+      }
+     ]
+    },
+    {
+     "code": "0615454",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0615343"
+      }
+     ]
+    },
+    {
+     "code": "0615490",
+     "category": "تخصص إجباري",
+     "minimum_completed_hours": 90
+    },
+    {
+     "code": "0614101",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0614204",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0613324",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612321"
+      }
+     ]
+    },
+    {
+     "code": "0612341",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0615354",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0615343"
+      }
+     ]
+    },
+    {
+     "code": "0614422",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612312"
+      }
+     ]
+    },
+    {
+     "code": "0613434",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0613435",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0612435",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0615441",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0615431"
+      }
+     ]
+    },
+    {
+     "code": "0615442",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0615431"
+      }
+     ]
+    },
+    {
+     "code": "0613443",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0615491",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612331"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program_id": "CS",
+   "name": "علم الحاسوب",
+   "plan_year": 2026,
+   "courses": [
+    {
+     "code": "0612098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0202098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0202099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0612099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0614100",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0250100",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201101",
+     "category": "جامعة إجباري",
+     "prerequisites": [
+      {
+       "code": "0201099"
+      }
+     ]
+    },
+    {
+     "code": "0202101",
+     "category": "جامعة إجباري",
+     "prerequisites": [
+      {
+       "code": "0202099"
+      }
+     ]
+    },
+    {
+     "code": "0100102",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0100104",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0206101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0213101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0204101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0202102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية",
+     "prerequisites": [
+      {
+       "code": "0202101"
+      }
+     ]
+    },
+    {
+     "code": "0201102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية",
+     "prerequisites": [
+      {
+       "code": "0201101"
+      }
+     ]
+    },
+    {
+     "code": "0100105",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0113112",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0102141",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0100171",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0412100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0217100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "1408100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0701100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0411102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0411104",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0701105",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0712107",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0441110",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "1408141",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0205181",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0302100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0303100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0503100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0507100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0511100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0612100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0613100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "2903100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0502101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0612103",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0100106",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0501110",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0301111",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "1900120",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "1900160",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0613101",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0612102",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0302106",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0303106",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0612112",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0302131",
+     "category": "كلية إجباري",
+     "prerequisites": [
+      {
+       "code": "0612102"
+      }
+     ]
+    },
+    {
+     "code": "0302241",
+     "category": "كلية إجباري",
+     "prerequisites": [
+      {
+       "code": "0302106"
+      }
+     ]
+    },
+    {
+     "code": "0202100",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0202099"
+      }
+     ]
+    },
+    {
+     "code": "0612117",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612112"
+      }
+     ]
+    },
+    {
+     "code": "0612118",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612117",
+       "concurrent_allowed": true
+      }
+     ]
+    },
+    {
+     "code": "0612201",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612102"
+      }
+     ]
+    },
+    {
+     "code": "0614204",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0614211",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0202100"
+      }
+     ]
+    },
+    {
+     "code": "0612312",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0612214",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612117"
+      },
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0612215",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612118"
+      },
+      {
+       "code": "0612214",
+       "concurrent_allowed": true
+      }
+     ]
+    },
+    {
+     "code": "0612222",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612223",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0511231",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0613313",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612112"
+      }
+     ]
+    },
+    {
+     "code": "0612316",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0613316",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      }
+     ]
+    },
+    {
+     "code": "0612317",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612316",
+       "concurrent_allowed": true
+      },
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612318",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612214"
+      },
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612329",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612318",
+       "concurrent_allowed": true
+      },
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612321",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612222"
+      }
+     ]
+    },
+    {
+     "code": "0612331",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0612332",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612331"
+      }
+     ]
+    },
+    {
+     "code": "0612333",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612223"
+      }
+     ]
+    },
+    {
+     "code": "0612341",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612347",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612342",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612222"
+      }
+     ]
+    },
+    {
+     "code": "0612390",
+     "category": "تخصص إجباري",
+     "minimum_completed_hours": 90
+    },
+    {
+     "code": "0612412",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612201"
+      }
+     ]
+    },
+    {
+     "code": "0612413",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612316"
+      },
+      {
+       "code": "0612317"
+      }
+     ]
+    },
+    {
+     "code": "0612414",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612413",
+       "concurrent_allowed": true
+      },
+      {
+       "code": "0612317"
+      }
+     ]
+    },
+    {
+     "code": "0613435",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0613458",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612342"
+      }
+     ]
+    },
+    {
+     "code": "0612490",
+     "category": "تخصص إجباري",
+     "minimum_completed_hours": 90
+    },
+    {
+     "code": "0614101",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0613324",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612321"
+      }
+     ]
+    },
+    {
+     "code": "0511233",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0511231"
+      }
+     ]
+    },
+    {
+     "code": "0615334",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      }
+     ]
+    },
+    {
+     "code": "0614351",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0614204"
+      }
+     ]
+    },
+    {
+     "code": "0614422",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612312"
+      }
+     ]
+    },
+    {
+     "code": "0615431",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0615433",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0613434",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612435",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0613443",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612341"
+      }
+     ]
+    },
+    {
+     "code": "0613445",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612341"
+      }
+     ]
+    },
+    {
+     "code": "0613453",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612316"
+      }
+     ]
+    },
+    {
+     "code": "0613456",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      }
+     ]
+    },
+    {
+     "code": "0613457",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      },
+      {
+       "code": "0613456",
+       "concurrent_allowed": true
+      }
+     ]
+    },
+    {
+     "code": "0612491",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program_id": "CYBER",
+   "name": "الأمن السيبراني والحوسبة السحابية",
+   "plan_year": 2026,
+   "courses": [
+    {
+     "code": "0612098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0202098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0202099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0612099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0614100",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0250100",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201101",
+     "category": "جامعة إجباري",
+     "prerequisites": [
+      {
+       "code": "0201099"
+      }
+     ]
+    },
+    {
+     "code": "0202101",
+     "category": "جامعة إجباري",
+     "prerequisites": [
+      {
+       "code": "0202099"
+      }
+     ]
+    },
+    {
+     "code": "0100102",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0100104",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0206101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0213101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0204101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0202102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية",
+     "prerequisites": [
+      {
+       "code": "0202101"
+      }
+     ]
+    },
+    {
+     "code": "0201102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية",
+     "prerequisites": [
+      {
+       "code": "0201101"
+      }
+     ]
+    },
+    {
+     "code": "0100105",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0113112",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0102141",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0100171",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0412100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0217100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "1408100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0701100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0411102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0411104",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0701105",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0712107",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0441110",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "1408141",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0205181",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0302100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0303100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0503100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0507100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0511100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0612100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0613100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "2903100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0502101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0612103",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0100106",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0501110",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0301111",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "1900120",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "1900160",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0613101",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0612102",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0302106",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0303106",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0612112",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0302131",
+     "category": "كلية إجباري",
+     "prerequisites": [
+      {
+       "code": "0612102"
+      }
+     ]
+    },
+    {
+     "code": "0302241",
+     "category": "كلية إجباري",
+     "prerequisites": [
+      {
+       "code": "0302106"
+      }
+     ]
+    },
+    {
+     "code": "0202100",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0202099"
+      }
+     ]
+    },
+    {
+     "code": "0612117",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612112"
+      }
+     ]
+    },
+    {
+     "code": "0612118",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612117",
+       "concurrent_allowed": true
+      },
+      {
+       "code": "0612112"
+      }
+     ]
+    },
+    {
+     "code": "0616151",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0614211",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0616151"
+      }
+     ]
+    },
+    {
+     "code": "0616212",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612312",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0612214",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612117"
+      },
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0612215",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612214",
+       "concurrent_allowed": true
+      },
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0612222",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612223",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0511231",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0511234",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0511231"
+      }
+     ]
+    },
+    {
+     "code": "0612321",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612222"
+      }
+     ]
+    },
+    {
+     "code": "0511336",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0612332",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0511234"
+      }
+     ]
+    },
+    {
+     "code": "0612333",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612223"
+      }
+     ]
+    },
+    {
+     "code": "0612341",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612112"
+      }
+     ]
+    },
+    {
+     "code": "0612347",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0616352",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0616212"
+      },
+      {
+       "code": "0614211"
+      }
+     ]
+    },
+    {
+     "code": "0616353",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0616390",
+     "category": "تخصص إجباري",
+     "minimum_completed_hours": 90
+    },
+    {
+     "code": "0615431",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0612435",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0512443",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612435"
+      }
+     ]
+    },
+    {
+     "code": "0616451",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0616454",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0616352"
+      }
+     ]
+    },
+    {
+     "code": "0616462",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0615431"
+      }
+     ]
+    },
+    {
+     "code": "0616463",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0615431"
+      }
+     ]
+    },
+    {
+     "code": "0616464",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0615431"
+      }
+     ]
+    },
+    {
+     "code": "0616490",
+     "category": "تخصص إجباري",
+     "minimum_completed_hours": 90
+    },
+    {
+     "code": "0614101",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0614204",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0616255",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0616151"
+      }
+     ]
+    },
+    {
+     "code": "0616259",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0616212"
+      }
+     ]
+    },
+    {
+     "code": "0616260",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612312"
+      }
+     ]
+    },
+    {
+     "code": "0613313",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0613324",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612321"
+      }
+     ]
+    },
+    {
+     "code": "0612331",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0612342",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612222"
+      }
+     ]
+    },
+    {
+     "code": "0614351",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612312"
+      }
+     ]
+    },
+    {
+     "code": "0616361",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0616352"
+      }
+     ]
+    },
+    {
+     "code": "0616365",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0615432",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612312"
+      }
+     ]
+    },
+    {
+     "code": "0615433",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0613435",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0616352"
+      }
+     ]
+    },
+    {
+     "code": "0616457",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0616352"
+      }
+     ]
+    },
+    {
+     "code": "0616458",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0616352"
+      }
+     ]
+    },
+    {
+     "code": "0616466",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0615431"
+      }
+     ]
+    },
+    {
+     "code": "0616491",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program_id": "CIS",
+   "name": "نظم المعلومات الحاسوبية",
+   "plan_year": 2026,
+   "courses": [
+    {
+     "code": "0612098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0202098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0202099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0612099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0614100",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0250100",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201101",
+     "category": "جامعة إجباري",
+     "prerequisites": [
+      {
+       "code": "0201099"
+      }
+     ]
+    },
+    {
+     "code": "0202101",
+     "category": "جامعة إجباري",
+     "prerequisites": [
+      {
+       "code": "0202099"
+      }
+     ]
+    },
+    {
+     "code": "0100102",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0100104",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0206101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0213101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0204101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0202102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية",
+     "prerequisites": [
+      {
+       "code": "0202101"
+      }
+     ]
+    },
+    {
+     "code": "0201102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية",
+     "prerequisites": [
+      {
+       "code": "0201101"
+      }
+     ]
+    },
+    {
+     "code": "0100105",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0113112",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0102141",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0100171",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0412100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0217100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "1408100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0701100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0411102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0411104",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0701105",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0712107",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0441110",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "1408141",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0205181",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0302100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0303100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0503100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0507100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0511100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0612100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0613100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "2903100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0502101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0612103",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0100106",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0501110",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0301111",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "1900120",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "1900160",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0613101",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0612102",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0303106",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0302106",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0612112",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0302131",
+     "category": "كلية إجباري",
+     "prerequisites": [
+      {
+       "code": "0612102"
+      }
+     ]
+    },
+    {
+     "code": "0302241",
+     "category": "كلية إجباري",
+     "prerequisites": [
+      {
+       "code": "0302106"
+      }
+     ]
+    },
+    {
+     "code": "0202100",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0202099"
+      }
+     ]
+    },
+    {
+     "code": "0613102",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0612117",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612112"
+      }
+     ]
+    },
+    {
+     "code": "0612118",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612117",
+       "concurrent_allowed": true
+      },
+      {
+       "code": "0612112"
+      }
+     ]
+    },
+    {
+     "code": "0614204",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0614211",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0202100"
+      }
+     ]
+    },
+    {
+     "code": "0612312",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613102"
+      }
+     ]
+    },
+    {
+     "code": "0612214",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612117"
+      },
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0612215",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612118"
+      },
+      {
+       "code": "0612214",
+       "concurrent_allowed": true
+      }
+     ]
+    },
+    {
+     "code": "0612222",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612223",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0613313",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612112"
+      }
+     ]
+    },
+    {
+     "code": "0613316",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      }
+     ]
+    },
+    {
+     "code": "0612316",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612317",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612316",
+       "concurrent_allowed": true
+      },
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612321",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612222"
+      }
+     ]
+    },
+    {
+     "code": "0612331",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0612332",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612331"
+      }
+     ]
+    },
+    {
+     "code": "0612333",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612223"
+      }
+     ]
+    },
+    {
+     "code": "0612341",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612342",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612222"
+      }
+     ]
+    },
+    {
+     "code": "0612347",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0613390",
+     "category": "تخصص إجباري",
+     "minimum_completed_hours": 90
+    },
+    {
+     "code": "0615432",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      }
+     ]
+    },
+    {
+     "code": "0613435",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0612435",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0613445",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612341"
+      }
+     ]
+    },
+    {
+     "code": "0613453",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612316"
+      }
+     ]
+    },
+    {
+     "code": "0613456",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      }
+     ]
+    },
+    {
+     "code": "0613457",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      },
+      {
+       "code": "0613456"
+      }
+     ]
+    },
+    {
+     "code": "0613490",
+     "category": "تخصص إجباري",
+     "minimum_completed_hours": 90
+    },
+    {
+     "code": "0614101",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0616151",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0614323",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0614204"
+      }
+     ]
+    },
+    {
+     "code": "0613324",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612321"
+      }
+     ]
+    },
+    {
+     "code": "0615334",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      }
+     ]
+    },
+    {
+     "code": "0615343",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612342"
+      }
+     ]
+    },
+    {
+     "code": "0615344",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612342"
+      }
+     ]
+    },
+    {
+     "code": "0615345",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612342"
+      }
+     ]
+    },
+    {
+     "code": "0614351",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0614204"
+      }
+     ]
+    },
+    {
+     "code": "0614363",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612222"
+      }
+     ]
+    },
+    {
+     "code": "0614422",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612312"
+      }
+     ]
+    },
+    {
+     "code": "0615431",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0615433",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0613434",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0613443",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612341"
+      }
+     ]
+    },
+    {
+     "code": "0613452",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      }
+     ]
+    },
+    {
+     "code": "0614453",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612321"
+      }
+     ]
+    },
+    {
+     "code": "0613458",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612342"
+      }
+     ]
+    },
+    {
+     "code": "0613491",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program_id": "SE",
+   "name": "هندسة البرمجيات",
+   "plan_year": 2026,
+   "courses": [
+    {
+     "code": "0612098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0202098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201098",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0202099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0612099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201099",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0614100",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0250100",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0201101",
+     "category": "جامعة إجباري",
+     "prerequisites": [
+      {
+       "code": "0201099"
+      }
+     ]
+    },
+    {
+     "code": "0202101",
+     "category": "جامعة إجباري",
+     "prerequisites": [
+      {
+       "code": "0202099"
+      }
+     ]
+    },
+    {
+     "code": "0100102",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0100104",
+     "category": "جامعة إجباري"
+    },
+    {
+     "code": "0206101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0213101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0204101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0202102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية",
+     "prerequisites": [
+      {
+       "code": "0202101"
+      }
+     ]
+    },
+    {
+     "code": "0201102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية",
+     "prerequisites": [
+      {
+       "code": "0201101"
+      }
+     ]
+    },
+    {
+     "code": "0100105",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0113112",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0102141",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0100171",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الإنسانية"
+    },
+    {
+     "code": "0412100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0217100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "1408100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0701100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0411102",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0411104",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0701105",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0712107",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0441110",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "1408141",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0205181",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم الاجتماعية والاقتصاد"
+    },
+    {
+     "code": "0302100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0303100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0503100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0507100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0511100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0612100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0613100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "2903100",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0502101",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0612103",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0100106",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0501110",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0301111",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "1900120",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "1900160",
+     "category": "جامعة اختياري",
+     "elective_basket": "العلوم والتكنولوجيا والزراعة والصحة"
+    },
+    {
+     "code": "0613101",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0612102",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0302106",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0303106",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0612112",
+     "category": "كلية إجباري"
+    },
+    {
+     "code": "0302131",
+     "category": "كلية إجباري",
+     "prerequisites": [
+      {
+       "code": "0612102"
+      }
+     ]
+    },
+    {
+     "code": "0302241",
+     "category": "كلية إجباري",
+     "prerequisites": [
+      {
+       "code": "0302106"
+      }
+     ]
+    },
+    {
+     "code": "0202100",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0202099"
+      }
+     ]
+    },
+    {
+     "code": "0613102",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0612117",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612112"
+      }
+     ]
+    },
+    {
+     "code": "0612118",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612117",
+       "concurrent_allowed": true
+      },
+      {
+       "code": "0612112"
+      }
+     ]
+    },
+    {
+     "code": "0614204",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613101"
+      }
+     ]
+    },
+    {
+     "code": "0614211",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0202100"
+      }
+     ]
+    },
+    {
+     "code": "0612312",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613102"
+      }
+     ]
+    },
+    {
+     "code": "0612214",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612117"
+      },
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0612215",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612118"
+      },
+      {
+       "code": "0612214",
+       "concurrent_allowed": true
+      }
+     ]
+    },
+    {
+     "code": "0612222",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612223",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0511231",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0613313",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612112"
+      }
+     ]
+    },
+    {
+     "code": "0612316",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612317",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612316",
+       "concurrent_allowed": true
+      },
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612321",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612222"
+      }
+     ]
+    },
+    {
+     "code": "0614323",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0614204"
+      }
+     ]
+    },
+    {
+     "code": "0612331",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612118"
+      }
+     ]
+    },
+    {
+     "code": "0612332",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612331"
+      }
+     ]
+    },
+    {
+     "code": "0511233",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0511231"
+      }
+     ]
+    },
+    {
+     "code": "0612333",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612223"
+      }
+     ]
+    },
+    {
+     "code": "0612341",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0612347",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0614351",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0614204"
+      }
+     ]
+    },
+    {
+     "code": "0614390",
+     "category": "تخصص إجباري",
+     "minimum_completed_hours": 90
+    },
+    {
+     "code": "0614422",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0614323"
+      }
+     ]
+    },
+    {
+     "code": "0614445",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0614323"
+      }
+     ]
+    },
+    {
+     "code": "0614448",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0614323"
+      }
+     ]
+    },
+    {
+     "code": "0613456",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      }
+     ]
+    },
+    {
+     "code": "0613457",
+     "category": "تخصص إجباري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      },
+      {
+       "code": "0613456"
+      }
+     ]
+    },
+    {
+     "code": "0614490",
+     "category": "تخصص إجباري",
+     "minimum_completed_hours": 90
+    },
+    {
+     "code": "0614101",
+     "category": "تخصص اختياري"
+    },
+    {
+     "code": "0613316",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      }
+     ]
+    },
+    {
+     "code": "0615334",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      }
+     ]
+    },
+    {
+     "code": "0612342",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612222"
+      }
+     ]
+    },
+    {
+     "code": "0614363",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612222"
+      }
+     ]
+    },
+    {
+     "code": "0615431",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0615433",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    },
+    {
+     "code": "0613434",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612215"
+      }
+     ]
+    },
+    {
+     "code": "0614442",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0614323"
+      }
+     ]
+    },
+    {
+     "code": "0613443",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612341"
+      }
+     ]
+    },
+    {
+     "code": "0613445",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612341"
+      }
+     ]
+    },
+    {
+     "code": "0613452",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0613313"
+      }
+     ]
+    },
+    {
+     "code": "0613453",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612331"
+      }
+     ]
+    },
+    {
+     "code": "0614453",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612321"
+      }
+     ]
+    },
+    {
+     "code": "0614491",
+     "category": "تخصص اختياري",
+     "prerequisites": [
+      {
+       "code": "0612332"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

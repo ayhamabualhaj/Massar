@@ -13,12 +13,16 @@ from itertools import combinations
 from pathlib import Path
 from unittest.mock import patch
 
+from massar_input.testing import using_input, write_input
 from student_planner import load_timetable, parse_request, plan
-from student_planner.checker import verify
-from student_planner.cli import main
-from student_planner.loader import DEFAULT_COLLEGE, default_run
+from student_planner.adapters.loader import DEFAULT_COLLEGE, default_run
+from student_planner.cli.main import main
+from student_planner.core.checker import verify
 
 PROJECT = Path(__file__).resolve().parents[1]
+LAB = dict(code="0000001", name="مختبر", credit_hours=1, kind="lab", scheduled_by_college=True, offered=True)
+ROOM = dict(room_id="r1", name="مختبر الحاسوب", type="computer_lab", capacity=30, building="West")
+TEACHER = dict(teacher_id="t1", name="مدرس تجريبي", active=True, rank="مدرس")
 
 
 def write(path, value):
@@ -42,16 +46,10 @@ class InputAndOutput(unittest.TestCase):
         self.college = self.work / "college"
         self.settings = self.college / "settings"
         self.settings.mkdir(parents=True)
-        (self.college / "course_requirements").mkdir()
-        (self.college / "data").mkdir()
-        write(self.college / "course_requirements/five_majors_degree_plans.json", {
-            "records": [dict(course_code="001", course_name="مختبر", credit_hours=1)]})
-        (self.settings / "rooms.csv").write_text(
-            "room_id,room_name,building\nr1,مختبر الحاسوب,West\n", encoding="utf-8-sig")
-        (self.settings / "teachers.csv").write_text(
-            "teacher_id,teacher_name\nt1,مدرس تجريبي\n", encoding="utf-8-sig")
+        self.input = self.work / "input"
+        self.write_input([LAB])
+        self.enterContext(using_input(self.input))
         write(self.settings / "operations.json", {"travel_minutes": {"West": {"East": 9}}})
-        write(self.college / "data/course_types.json", {"001": "lab"})
         self.public = self.work / "published"
         self.run = self.public / "runs" / "one"
         self.run.mkdir(parents=True)
@@ -59,17 +57,21 @@ class InputAndOutput(unittest.TestCase):
         self.event = dict(event_id="s1", room_id="r1", teacher_id="t1",
                           meetings=[dict(day=1, start=500, end=560)])
         self.section = dict(id="s1", name_ar="مختبر", status="scheduled", delivery="in_person",
-                            course_code="001", students=12, section_number=1)
+                            course_code="0000001", students=12, section_number=1)
         self.result = dict(validation={"valid": True}, planned_sections=[self.section],
                            assignments=[self.event])
         write(self.run / "result.json", self.result)
-        self.row = dict(courses=["001"], credit_limits={"min": 0, "max": 2},
+        self.row = dict(courses=["0000001"], credit_limits={"min": 0, "max": 2},
                         preferences=[{"kind": "fewest_campus_days"}, {"kind": "short_gaps"}])
+
+    def write_input(self, courses, programs=None):
+        """The university data of this test: the courses, one room and one teacher."""
+        write_input(self.input, courses=courses, programs=programs, rooms=[ROOM], teachers=[TEACHER])
 
     def test_publication_resolution_and_join(self):
         for path in [self.public, self.run, self.run / "result.json"]:
             table = load_timetable(path, self.college)
-            s, = table.sections["001"]
+            s, = table.sections["0000001"]
             self.assertEqual((s.building, s.planned_size, s.kind), ("West", 12, "lab"))
             self.assertEqual((s.teacher_name, s.room_name), ("مدرس تجريبي", "مختبر الحاسوب"))
             self.assertEqual(table.travel["West", "East"], 9)
@@ -83,17 +85,17 @@ class InputAndOutput(unittest.TestCase):
         for expected in ["outside_it", "Science", None]:
             if expected == "Science":
                 write(self.settings / "operations.json", {
-                    "travel_minutes": {}, "course_rules": {"001": {"building": expected}}})
+                    "travel_minutes": {}, "course_rules": {"0000001": {"building": expected}}})
             if expected is None:
                 self.section["delivery"] = "online"
                 self.event["room_id"] = None
             write(self.run / "result.json", self.result)
-            s, = load_timetable(self.run, self.college).sections["001"]
+            s, = load_timetable(self.run, self.college).sections["0000001"]
             self.assertEqual(s.building, expected)
             self.assertEqual(len(s.meetings), 1)
 
     def test_all_seven_weekdays_across_publications_preferences_and_exports(self):
-        from student_planner.table import write_table
+        from student_planner.adapters.table import write_table
 
         expected = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"]
         request = parse_request(dict(self.row, preferences=[{"kind": "days_off", "days": [1]}]))
@@ -135,8 +137,8 @@ class InputAndOutput(unittest.TestCase):
             load_timetable(self.run, self.college)
 
     def test_invalid_requests(self):
-        for changes in [dict(courses=[1]), dict(courses=["001", "001"]),
-                        dict(demanding=["002"]), dict(difficulty="advanced"),
+        for changes in [dict(courses=[1]), dict(courses=["0000001", "0000001"]),
+                        dict(demanding=["0000002"]), dict(difficulty="advanced"),
                         dict(preferences={"kind": "short_gaps"}),
                         dict(preferences=[{"kind": "short_gaps"}] * 2),
                         dict(credit_limits={"min": False, "max": 2})]:
@@ -165,18 +167,15 @@ class InputAndOutput(unittest.TestCase):
         self.assertIn("مختبر", proc.stdout)
 
     def test_default_csv_table_and_failed_request(self):
-        catalog = self.college / "course_requirements/five_majors_degree_plans.json"
-        data = json.loads(catalog.read_text())
-        data["records"].append(dict(course_code="002", course_name="مشروع", credit_hours=1))
-        write(catalog, data)
-        write(self.college / "data/course_types.json", {"001": "lab", "002": "graduation_project"})
-        self.result["section_plan"] = {"unplanned_section_ids": ["002_room_free_1"]}
+        self.write_input([LAB, dict(code="0000002", name="مشروع", credit_hours=1, kind="graduation_project",
+                                    scheduled_by_college=True, offered=True)])
+        self.result["section_plan"] = {"unplanned_section_ids": ["0000002_room_free_1"]}
         later = dict(self.section, id="s2", section_number=2, delivery="online")
         self.result["planned_sections"].append(later)
         self.result["assignments"].append(dict(self.event, event_id="s2", room_id=None,
                                               meetings=[dict(day=7, start=600, end=660)]))
         write(self.run / "result.json", self.result)
-        row = dict(self.row, courses=["001", "002"])
+        row = dict(self.row, courses=["0000001", "0000002"])
         source = self.work / "request.json"
         args = ["--run", str(self.public), "--request", str(source), "--college", str(self.college)]
         path = self.work / "output/student schedule/schedule.csv"
@@ -190,7 +189,7 @@ class InputAndOutput(unittest.TestCase):
             if expected == 1:
                 write(self.run / "result.json", dict(self.result, planned_sections=[]))
             write(source, request)
-            with patch("student_planner.cli.STUDENT_DIR", self.work), redirect_stdout(io.StringIO()):
+            with patch("student_planner.cli.main.STUDENT_DIR", self.work), redirect_stdout(io.StringIO()):
                 with redirect_stderr(io.StringIO()):
                     self.assertEqual(main(args), expected)
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
@@ -205,29 +204,27 @@ class InputAndOutput(unittest.TestCase):
                 continue
             self.assertNotIn("الخيار", rows[0])
             self.assertIn("2", rows.pop()["المادة"])  # Closing total row.
-            self.assertEqual([r["رقم المادة"] for r in rows], ["001", "002"])
+            self.assertEqual([r["رقم المادة"] for r in rows], ["0000001", "0000002"])
             self.assertEqual((rows[0]["الايام"], rows[0]["القاعة"]), ("أحد", "Online"))
             self.assertEqual((rows[0]["من"], rows[0]["الى"]), ("10:00", "11:00"))
             self.assertEqual((rows[1]["الايام"], rows[1]["من"]), ("-", "-"))
 
     def test_eligibility_csv_with_and_without_a_feasible_schedule(self):
-        base = dict(program_id="CS", category="IT", credit_hours=1,
-                    minimum_completed_hours=None, requirements=[])
-        records = [dict(base, course_code=c, course_name=n) for c, n in
-                   [("001", "مختبر"), ("002", "محاضرة"), ("003", "مادة غير مطروحة")]]
-        records[0]["requirements"] = [dict(course_code="002", concurrent_allowed=True)]
-        write(self.college / "course_requirements/five_majors_degree_plans.json",
-              dict(scheduling_scope=["IT"], records=records))
-        self.result["planned_sections"].append(dict(self.section, id="s2", course_code="002"))
+        courses = [dict(code=c, name=n, credit_hours=1, scheduled_by_college=True, offered=True) for c, n in
+                   [("0000001", "مختبر"), ("0000002", "محاضرة"), ("0000003", "مادة غير مطروحة")]]
+        plan = [dict(code=c["code"], category="كلية إجباري") for c in courses]
+        plan[0]["prerequisites"] = [dict(code="0000002", concurrent_allowed=True)]
+        self.write_input(courses, [dict(program_id="CS", name="علم الحاسوب", plan_year=2026, courses=plan)])
+        self.result["planned_sections"].append(dict(self.section, id="s2", course_code="0000002"))
         self.result["assignments"].append(dict(self.event, event_id="s2"))
         write(self.run / "result.json", self.result)
         source = self.work / "request.json"
         args = ["--run", str(self.public), "--college", str(self.college), "--request", str(source)]
         profile = dict(program_id="CS", previously_enrolled=[], credit_limits={"min": 1, "max": 1})
         path = self.work / "output/eligible_courses.csv"
-        for row, status in [(profile, 0), (dict(profile, requested_courses=["001"]), 1), ({}, 2)]:
+        for row, status in [(profile, 0), (dict(profile, requested_courses=["0000001"]), 1), ({}, 2)]:
             write(source, row)
-            with patch("student_planner.cli.STUDENT_DIR", self.work), redirect_stdout(io.StringIO()):
+            with patch("student_planner.cli.main.STUDENT_DIR", self.work), redirect_stdout(io.StringIO()):
                 with redirect_stderr(io.StringIO()):
                     self.assertEqual(main(args), status)
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
@@ -236,15 +233,15 @@ class InputAndOutput(unittest.TestCase):
             if status == 2:
                 self.assertEqual(list(rows[0]), ["الحالة"])
                 continue
-            self.assertEqual([r["رقم المادة"] for r in rows], ["001", "002"])
-            self.assertEqual(rows[0]["مواد يجب تسجيلها معها"], "محاضرة (002)")
+            self.assertEqual([r["رقم المادة"] for r in rows], ["0000001", "0000002"])
+            self.assertEqual(rows[0]["مواد يجب تسجيلها معها"], "محاضرة (0000002)")
             self.assertEqual(rows[0]["ضمن الجدول المقترح"], "لا")
             self.assertEqual(rows[1]["ضمن الجدول المقترح"], "نعم" if status == 0 else "لا")
 
     def test_pre_run_settings_file_and_one_run_override(self):
         settings = self.work / "pace.json"
         source, output = self.work / "request.json", self.work / "result.json"
-        write(source, {"courses": ["001"]})
+        write(source, {"courses": ["0000001"]})
         write(settings, {"difficulty": "hard", "credit_limits": {"min": 0, "max": 3},
                          "preferences": [{"kind": "time_window", "start": "08:00"},
                                          {"kind": "days_off", "days": [2]}]})
@@ -261,7 +258,7 @@ class InputAndOutput(unittest.TestCase):
             self.assertTrue(prefs[0]["met"])
             self.assertFalse(prefs[1]["met"])
         write(settings, {"difficulty": "unknown"})
-        with patch("student_planner.cli.plan") as solver:
+        with patch("student_planner.cli.main.plan") as solver:
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                 self.assertEqual(main(args), 2)
             solver.assert_not_called()

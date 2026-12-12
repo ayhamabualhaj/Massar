@@ -1,22 +1,21 @@
 import copy
 import json
-from pathlib import Path
 import tempfile
 import unittest
-
-from massar.demand.supervision import assign_project_supervision
-from massar.scheduling.checker import check_saved_timetable
+from pathlib import Path
 from unittest.mock import patch
 
-from massar.cli import main
-from massar.operations import apply_controls
-from massar.demand.requests import with_course_requests
-from massar.scheduling.solver import solve
-from massar.scheduling.checker import inspect_solution
-from massar.sections import planned_data
-from massar.errors import InputError
-from massar.validation import prepare
 from test_planning import fixture
+
+from massar.cli.main import main
+from massar.core.demand.requests import with_course_requests
+from massar.core.demand.supervision import assign_project_supervision
+from massar.core.errors import InputError
+from massar.core.operations import apply_controls
+from massar.core.scheduling.checker import check_saved_timetable, inspect_solution
+from massar.core.scheduling.solver import solve
+from massar.core.sections import planned_data
+from massar.core.validation import prepare
 
 
 class DepartmentTests(unittest.TestCase):
@@ -30,7 +29,7 @@ class DepartmentTests(unittest.TestCase):
             source.write_text(json.dumps(fixture((10,))))
             out = root / 'out'
             args = ['--input', str(source), '--fixed-sections', '--output', str(out)]
-            with patch('massar.cli.__file__', str(root / 'massar/cli.py')), patch.dict(
+            with patch('massar.cli.main.__file__', str(root / 'massar/cli/main.py')), patch.dict(
                     'os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}):
                 for flags, seconds in [([], 30), (['--total-seconds', '12'], 12), (['--seconds', '45'], 45)]:
                     with self.subTest(flags=flags):
@@ -47,7 +46,7 @@ class DepartmentTests(unittest.TestCase):
             root = Path(tmp)
             (root / 'settings').mkdir()
             (root / 'settings/rules.csv').write_text('setting,value\ndemand_source,students\n')
-            with patch('massar.cli.__file__', str(root / 'massar/cli.py')), patch.dict(
+            with patch('massar.cli.main.__file__', str(root / 'massar/cli/main.py')), patch.dict(
                     'os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}):
                 self.assertEqual(main(['--output', str(root / 'out')]), 2)
                 error = next((root / 'state').glob('*/runs/*/error.json'))

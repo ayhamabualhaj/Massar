@@ -1,7 +1,8 @@
 import unittest
 
-from massar.demand.enrollment import with_intake_enrollments
 from test_planning import fixture
+
+from massar.core.demand.enrollment import with_intake_enrollments
 
 
 class FreshmanEnrollmentTests(unittest.TestCase):

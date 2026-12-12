@@ -1,0 +1,90 @@
+"""Small input folders for tests.
+
+with tempfile.TemporaryDirectory() as folder, using_input(write_input(folder, courses=[...])):
+    ...  # every reader now sees this folder instead of massar_input/data/
+"""
+
+import json
+import os
+import shutil
+from contextlib import contextmanager
+from pathlib import Path
+
+from massar_input.adapters.loader import DEFAULT_FOLDER, _load
+from massar_input.models.contract import FILES, SCHEMA_VERSION
+
+ITEMS = {
+    'courses.json': 'courses',
+    'programs.json': 'programs',
+    'students.json': 'students',
+    'teachers.json': 'teachers',
+    'rooms.json': 'rooms',
+}
+assert set(ITEMS) == set(FILES)
+
+ROOM = dict(room_id='R1', name='قاعة', type='classroom', capacity=40)
+TEACHER = dict(teacher_id='T1', name='معلم', active=True, rank='مدرس')
+
+
+def write_input(folder, *, courses, programs=None, students=(), teachers=None, rooms=None) -> Path:
+    """Write the five files into ``folder`` and return it.
+
+    Left out: one program ``CS`` holding every course as a college requirement, no students,
+    one active teacher with no courses, and one 40-seat classroom.
+    """
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    if programs is None:
+        programs = [
+            dict(
+                program_id='CS',
+                name='علم الحاسوب',
+                plan_year=2026,
+                courses=[dict(code=c['code'], category='كلية إجباري') for c in courses],
+            )
+        ]
+    content = {
+        'courses.json': courses,
+        'programs.json': programs,
+        'students.json': list(students),
+        'teachers.json': [TEACHER] if teachers is None else teachers,
+        'rooms.json': [ROOM] if rooms is None else rooms,
+    }
+    for name, items in content.items():
+        document = {'schema_version': SCHEMA_VERSION, ITEMS[name]: items}
+        (folder / name).write_text(json.dumps(document, ensure_ascii=False), encoding='utf-8')
+    _load.cache_clear()  # A rewritten folder is read again.
+    return folder
+
+
+def copy_input(folder, edit=None) -> Path:
+    """Copy the real ``massar_input/data/`` into ``folder``; ``edit(name, items)`` may change each file's items."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, key in ITEMS.items():
+        if edit is None:
+            shutil.copyfile(DEFAULT_FOLDER / name, folder / name)
+            continue
+        document = json.loads((DEFAULT_FOLDER / name).read_text(encoding='utf-8'))
+        document[key] = edit(name, document[key]) or document[key]
+        (folder / name).write_text(json.dumps(document, ensure_ascii=False), encoding='utf-8')
+    return folder
+
+
+@contextmanager
+def using_input(folder):
+    """Point every reader at ``folder`` (through ``$MASSAR_INPUT``) for the duration of the block.
+
+    The read cache is cleared on the way in and out, so a test may rewrite a file and read it again.
+    """
+    before = os.environ.get('MASSAR_INPUT')
+    os.environ['MASSAR_INPUT'] = str(folder)
+    _load.cache_clear()
+    try:
+        yield Path(folder)
+    finally:
+        _load.cache_clear()
+        if before is None:
+            os.environ.pop('MASSAR_INPUT', None)
+        else:
+            os.environ['MASSAR_INPUT'] = before

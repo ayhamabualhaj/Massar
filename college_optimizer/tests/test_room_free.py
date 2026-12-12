@@ -2,14 +2,15 @@ import copy
 import csv
 import json
 import unittest
-from pathlib import Path
 from collections import Counter
+from pathlib import Path
 
-from massar.demand.room_free import with_room_free_activities, allocate_room_free_activity
-from massar.demand.supervision import _solve, check_project_supervisors
-from massar.errors import InputError
-from massar.validation import prepare
-from massar.cli import run_store
+from massar.adapters import inputs
+from massar.cli.main import run_store
+from massar.core.demand.room_free import allocate_room_free_activity, with_room_free_activities
+from massar.core.demand.supervision import _solve, check_project_supervisors
+from massar.core.errors import InputError
+from massar.core.validation import prepare
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -71,8 +72,8 @@ class RoomFreeActivityTests(unittest.TestCase):
             self.assertGreater(int(row['عدد الطلبة']),0)
 
     def test_only_projects_and_field_training_may_be_marked_room_free(self):
-        curriculum=json.loads((ROOT/'course_requirements/five_majors_degree_plans.json').read_text())
-        with self.assertRaises(InputError):with_room_free_activities(self.data,curriculum,['0612117'])
+        curriculum=inputs.curriculum()
+        with self.assertRaises(InputError):with_room_free_activities(self.data,curriculum,['0612117'],inputs.course_kinds())
 
     def test_project_teams_are_at_most_five_and_differ_by_at_most_one(self):
         project={'id':'PROJECT_room_free','course_code':'PROJECT',

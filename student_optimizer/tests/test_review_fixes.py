@@ -7,12 +7,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from student_planner import load_timetable, parse_request, plan
-from student_planner.explanations import days_count, duration
-from student_planner.loader import default_run, untimed_section
-
 from test_io import published_run, write
 from test_planner import request, section, timetable
+
+from massar_input.testing import using_input, write_input
+from student_planner import load_timetable, parse_request, plan
+from student_planner.adapters.loader import default_run, untimed_section
+from student_planner.core.explanations import days_count, duration
 
 
 def with_activity(table, code, kind):
@@ -57,29 +58,25 @@ class UntimedActivities(unittest.TestCase):
         self.assertEqual(plan(table, strict)["status"], "ok")
 
     def test_loader_reads_offered_activities_only(self):
+        gp, ft, off = "0000001", "0000002", "0000003"  # graduation project, field training, not offered
+        kinds = {gp: "graduation_project", ft: "field_training", off: "graduation_project"}
+        courses = [dict(code=c, name=f"مادة {c}", credit_hours=3, kind=k, scheduled_by_college=True,
+                        offered=True) for c, k in kinds.items()]
         with tempfile.TemporaryDirectory() as temporary:
             college = Path(temporary)
             (college / "settings").mkdir(parents=True)
-            (college / "course_requirements").mkdir()
-            (college / "data").mkdir()
-            write(college / "course_requirements/five_majors_degree_plans.json", {"records": [
-                dict(course_code=c, course_name=f"مادة {c}", credit_hours=3)
-                for c in ("GP", "FT", "OFF")]})
-            (college / "settings/rooms.csv").write_text("room_id,room_name\n")
-            (college / "settings/teachers.csv").write_text("teacher_id,teacher_name\n")
             write(college / "settings/operations.json", {"travel_minutes": {}})
-            write(college / "data/course_types.json", {
-                "GP": "graduation_project", "FT": "field_training", "OFF": "graduation_project"})
             write(college / "result.json", dict(
                 validation={"valid": True}, planned_sections=[], assignments=[],
-                section_plan={"unplanned_section_ids": ["GP_room_free_1", "FT_room_free"]}))
-            table = load_timetable(college / "result.json", college)
-        self.assertEqual(sorted(table.activities), ["FT", "GP"])
-        self.assertEqual(table.activities["GP"].meetings, ())
-        offered = plan(table, request(["GP"]))
+                section_plan={"unplanned_section_ids": [f"{gp}_room_free_1", f"{ft}_room_free"]}))
+            with using_input(write_input(college / "input", courses=courses)):
+                table = load_timetable(college / "result.json", college)
+        self.assertEqual(sorted(table.activities), [gp, ft])
+        self.assertEqual(table.activities[gp].meetings, ())
+        offered = plan(table, request([gp]))
         self.assertEqual(offered["status"], "ok")
-        missing = plan(table, request(["OFF"]))
-        self.assertEqual(missing["conflict"]["courses"], ["OFF"])
+        missing = plan(table, request([off]))
+        self.assertEqual(missing["conflict"]["courses"], [off])
 
 
 class PaceSettings(unittest.TestCase):

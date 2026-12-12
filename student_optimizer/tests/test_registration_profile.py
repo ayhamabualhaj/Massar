@@ -1,11 +1,11 @@
 """One-click planning from registration eligibility and optional settings."""
 import unittest
 
-from student_planner import parse_request, plan
-from student_planner.checker import verify
-
 from test_planner import section, timetable
 from test_review_fixes import with_activity
+
+from student_planner import parse_request, plan
+from student_planner.core.checker import verify
 
 
 class RegistrationProfile(unittest.TestCase):

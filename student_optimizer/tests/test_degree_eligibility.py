@@ -3,11 +3,11 @@ import json
 import unittest
 from pathlib import Path
 
-from student_planner import load_timetable, parse_request, plan
-from student_planner.checker import verify
-from student_planner.eligibility import assess
-
 from test_io import published_run
+
+from student_planner import load_timetable, parse_request, plan
+from student_planner.core.checker import verify
+from student_planner.core.eligibility import assess
 
 
 def record(program="CS", passed=(), **fields):

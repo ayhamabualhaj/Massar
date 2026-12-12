@@ -18,11 +18,13 @@ In PyCharm, click **Run** on the **Student planner** configuration.
 
 ### Choose the student
 
-Each student is one file in [students/](students/). To choose who to plan for, put the file name
-(without `.json`) in `"student"` at the top of [settings.json](settings.json), for example
-`"student": "03_CS_term1_failed"`, and press **Run**. For one run, `--student NAME` overrides
-it, and `--request FILE` reads a profile from anywhere else. An unknown name lists the available
-students. The bundled students are fictional; keep real students' files out of Git.
+The example students are files in [students/](students/); every other student is in
+[massar_input/data/students.json](../massar_input/README.md). To choose who to plan for, put the example's file name
+(without `.json`) or the student's `student_id` in `"student"` at the top of
+[settings.json](settings.json), for example `"student": "03_CS_term1_failed"` or
+`"student": "2006_SE_014"`, and press **Run**. For one run, `--student NAME` overrides it, and
+`--request FILE` reads a profile from anywhere else. An unknown name lists the example students.
+All bundled students are fictional; keep real students' records out of Git.
 
 ### Choose the settings before running
 
@@ -33,7 +35,7 @@ Open [settings.json](settings.json) if you want to customize the schedule.
 - Courses come in three types. **College** courses are taught by IT, including the two network
   labs. **Related** courses are taught by another faculty for the major: calculus, statistics,
   linear algebra, physics, English for IT and the engineering logic-design courses
-  (`college_optimizer/data/external.json`). **University** courses are the university
+  (`outside_department` in `massar_input/data/courses.json`). **University** courses are the university
   requirements and electives. College and related courses have sections in the
   [university timetable](#university-timetable), and the planner fits them into the week.
   University courses are free choices: the planner only says how many of their hours to add,
@@ -86,7 +88,7 @@ the full path. Both the command line and the PyCharm run configuration use this 
 
 | Option | Purpose |
 |---|---|
-| `--student NAME` | A student from `students/`, overriding `"student"` in settings.json |
+| `--student NAME` | An example from `students/` or a `student_id` from `massar_input/data/students.json`, overriding `"student"` in settings.json |
 | `--request FILE` | A student profile stored somewhere else |
 | `--settings FILE` | Use a different settings file for this run |
 | `--difficulty LEVEL` | Override the level for this run, e.g. `--difficulty easy` |
@@ -117,7 +119,7 @@ registered with its own department.
 Each file in `students/`, such as the fictional
 [00_example_CS.json](students/00_example_CS.json), contains a major and the outcome
 of each previous attempt. The planner reads that major's rules from
-`college_optimizer/course_requirements/five_majors_degree_plans.json`.
+`massar_input/data/programs.json`.
 
 ```json
 {
@@ -253,18 +255,19 @@ Existing integrations that already provide an eligibility list can continue usin
 
 ## Every student at once
 
-These two steps use all the records in `students/mock/` (generated test data, see its README).
+These two steps use all the students in `massar_input/data/students.json` (today generated test data, see
+[students/mock/README.md](students/mock/README.md)); `--students FOLDER` reads a folder of student files instead.
 The root `main.py` runs them when `demand_source` is `students` in
 `college_optimizer/settings/rules.csv`; each also runs alone:
 
 ```bash
-../.venv/bin/python -m student_planner.demand   # every student's next-term courses
-../.venv/bin/python -m student_planner.check    # check the published timetable against them
+../.venv/bin/python -m student_planner.cli.demand    # every student's next-term courses
+../.venv/bin/python -m student_planner.cli.check    # check the published timetable against them
 ```
 
 - `demand` writes `output/course_requests.json` (students with the same timetable courses,
   grouped, for the college optimizer's `--requests`) and `output/course_choices.csv` (one row
-  per student). Courses switched off in `courses.csv` are never chosen.
+  per student). Courses not offered in `massar_input/data/courses.json` are never chosen.
 - `check` plans every student's week with those courses on the published timetable and writes
   `output/timetable_check.csv`. It reports how many students get their full list, which
   courses stop the rest, and the courses wanted by more students than their sections' seats.

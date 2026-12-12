@@ -4,22 +4,20 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from student_planner.check import FULL, NONE, NOTHING, check_student, swap_student
-from student_planner.demand import (
+from student_planner.adapters.university import load_university_timetable, write_university_timetable
+from student_planner.adapters.students import load_catalog, read_students
+from student_planner.core.demand import (
     COLLEGE_TARGET_SHARES,
-    DEFAULT_STUDENTS,
     MAX_REQUEST_HOURS,
     OUTSIDE_HOURS_SHARES,
     choose_courses,
     college_target,
     course_requests,
-    load_catalog,
     outside_hours,
-    read_students,
 )
-from student_planner.eligibility import assess
-from student_planner.request import parse_request
-from student_planner.university import load_university_timetable, write_university_timetable
+from student_planner.core.timetable_check import FULL, NONE, NOTHING, check_student, swap_student
+from student_planner.core.eligibility import assess
+from student_planner.core.request import parse_request
 
 ELECTIVE = "تخصص اختياري"
 
@@ -96,7 +94,7 @@ class CourseChoice(unittest.TestCase):
                     self.assertAlmostEqual(drawn[hours] / 2000, share / 100, delta=0.04)
 
     def test_regular_students_take_nine_to_fifteen_college_hours(self):
-        _, choices = course_requests(self.catalog, read_students(DEFAULT_STUDENTS))
+        _, choices = course_requests(self.catalog, read_students())
         types, credits = self.catalog.table.course_types, self.catalog.table.credits
         regular = 0
         for name, (_, request, choice, _) in choices.items():
@@ -142,7 +140,7 @@ class CourseChoice(unittest.TestCase):
                 self.assertEqual([r["students"] for r in training], [count])
 
     def test_every_mock_student_gets_offered_courses_with_their_labs(self):
-        students = read_students(DEFAULT_STUDENTS)
+        students = read_students()
         self.assertEqual(len(students), 891)
         _, choices = course_requests(self.catalog, students)
         types = self.catalog.table.course_types

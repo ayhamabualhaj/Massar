@@ -1,102 +1,84 @@
 """Teacher settings, outside-IT courses, and teacher assignment on the large-scenario planner."""
 import copy
-from collections import Counter
-import json
-import shutil
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
-
-from massar.demand.teachers import with_teachers
-from massar.scheduling.solver import solve
-from massar.settings import course_labels, read_teachers
-from massar.errors import InputError
-from massar.validation import prepare
-from massar.sections import planned_data
-from massar.scheduling.checker import inspect_solution
 
 from test_planning import fixture
 
+from massar.adapters import inputs
+from massar.config.settings import RULE_DEFAULTS, read_rules
+from massar.core.demand.teachers import with_teachers
+from massar.core.errors import InputError
+from massar.core.scheduling.checker import inspect_solution
+from massar.core.scheduling.solver import solve
+from massar.core.sections import planned_data
+from massar.core.validation import prepare
+from massar_input.testing import using_input, write_input
+
 ROOT = Path(__file__).resolve().parents[1]
-CATALOG = {r['course_code'] for r in json.loads(
-    (ROOT / 'course_requirements/five_majors_degree_plans.json').read_text())['records']}
+MATH = dict(code='0612102', name='Math', credit_hours=3, scheduled_by_college=True, offered=True, room='both')
+CALCULUS = dict(code='0302106', name='Calculus', credit_hours=3, outside_department='science')
 
 
-HEADER = 'teacher_id,teacher_name,active,rank,base_weekly_hours,max_extra_hours,wants_extra_hours,historical_weekly_hours,courses\n'
+def _teacher(tid, rank='مدرس', courses=(), **fields):
+    return dict(teacher_id=tid, name=tid, active=True, rank=rank, courses=list(courses), **fields)
 
 
-def _settings(teachers):
-    """Settings with one faculty course (Math) and one course taught outside IT (Calculus, in data/external.json)."""
-    directory = Path(tempfile.mkdtemp())
-    (directory / 'teachers.csv').write_text(HEADER + teachers)
-    (directory / 'courses.csv').write_text('course_code,course_name,category,catalog_types,enabled,room\n'
-                                         '0612102,Math,Faculty Requirements,كلية إجباري,1,both\n'
-                                         '0302106,Calculus,Faculty Requirements,كلية إجباري,1,\n')
-    return directory
+def _staff(teachers):
+    """The teachers read from an input with one faculty course (Math) and one taught outside IT (Calculus)."""
+    with tempfile.TemporaryDirectory() as folder:
+        with using_input(write_input(folder, courses=[MATH, CALCULUS], teachers=teachers)):
+            return inputs.teachers(RULE_DEFAULTS)
 
 
 class TeacherSettingsTests(unittest.TestCase):
-    def test_courses_column_controls_which_teacher_can_be_assigned(self):
-        directory = _settings('A,أ,1,دكتور,,,,0,\nB,ب,1,مدرس,,,,0,Math\n')
+    def test_courses_list_controls_which_teacher_can_be_assigned(self):
         data = fixture((10,))
         data['sections'][0]['course_code'] = '0612102'
-        selected = with_teachers(data, read_teachers(directory, CATALOG))
+        selected = with_teachers(data, _staff([_teacher('A', 'دكتور'), _teacher('B', courses=['0612102'])]))
         result = solve(selected, plan_sections=False, optimize=False)
         self.assertEqual(result['assignments'][0]['teacher_id'], 'B')
-        (directory / 'teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,,0,\nB,ب,1,مدرس,,,,0,\n')
         with self.assertRaisesRegex(InputError, '0612102: no active teacher selected'):
-            with_teachers(data, read_teachers(directory, CATALOG))
-        (directory / 'teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,,0,Calculus\n')
-        with self.assertRaisesRegex(InputError, 'external'):
-            read_teachers(directory, CATALOG)
+            with_teachers(data, _staff([_teacher('A', 'دكتور'), _teacher('B')]))
+        with self.assertRaisesRegex(InputError, '0302106 is not a course the college schedules'):
+            _staff([_teacher('A', 'دكتور', courses=['0302106'])])
 
-    def test_course_labels_tag_field_training_and_join_one_course_with_two_codes(self):
-        hpc = 'الحوسبة عالية الأداء والبيانات الضخمة'
-        labels = course_labels({'0612390': 'التدريب الميداني', '0616390': 'التدريب الميداني',
-                                '0615334': hpc, '0615434': hpc, '0612102': 'Math'})
-        self.assertEqual(labels, {'التدريب الميداني - CS': ['0612390'], 'التدريب الميداني - CYBER': ['0616390'],
-                                  hpc: ['0615334', '0615434'], 'Math': ['0612102']})
-        with self.assertRaisesRegex(InputError, 'share the name'):
-            course_labels({'0612102': 'Math', '0612103': 'Math'})
-
-    def test_project_settings_list_the_real_active_teachers(self):
-        staff = read_teachers(ROOT / 'settings', CATALOG)
+    def test_project_input_lists_the_real_active_teachers(self):
+        staff = inputs.teachers(read_rules(ROOT / 'settings'))
         names = {t['name_ar'] for t in staff['teachers']}
         self.assertEqual(len(staff['teachers']), 23)
         self.assertNotIn('هـ . ت', names)
         self.assertTrue(all(ids for ids in staff['qualifications'].values()))
+        # One course with two codes: its teacher lists both.
         self.assertEqual(staff['qualifications']['0615334'], ['T03'])
         self.assertEqual(staff['qualifications']['0615434'], ['T03'])
 
-    def test_field_training_without_its_major_is_rejected_with_the_choices(self):
-        directory = Path(tempfile.mkdtemp())
-        shutil.copytree(ROOT / 'settings', directory, dirs_exist_ok=True)
-        path = directory / 'teachers.csv'
-        path.write_text(path.read_text(encoding='utf-8-sig').replace('التدريب الميداني - CS', 'التدريب الميداني'))
-        with self.assertRaisesRegex(InputError, 'T02 .*Write one of: التدريب الميداني - CS'):
-            read_teachers(directory, CATALOG)
-
     def test_inactive_teachers_and_limits(self):
-        staff = read_teachers(_settings('A,أ,1,دكتور,,0,,0,Math\nB,ب,0,مدرس,,,,0,Math\n'), CATALOG)
+        staff = _staff([_teacher('A', 'دكتور', ['0612102'], max_extra_hours=0),
+                        dict(_teacher('B', courses=['0612102']), active=False)])
         self.assertEqual([t['id'] for t in staff['teachers']], ['A'])
         self.assertEqual(staff['teachers'][0]['max_weekly_minutes'], 720)  # doctor: 12 h base, no extra
         self.assertEqual(staff['qualifications'], {'0612102': ['A']})
 
     def test_teachers_who_do_not_want_extra_hours_teach_their_base_only(self):
-        staff = read_teachers(_settings('A,أ,1,مدرس,,6,1,0,Math\nB,ب,1,مدرس,,6,0,0,Math\nC,ج,1,مدرس,,6,,0,Math\n'),
-                              CATALOG)
+        staff = _staff([_teacher('A', courses=['0612102'], max_extra_hours=6, wants_extra_hours=True),
+                        _teacher('B', courses=['0612102'], max_extra_hours=6, wants_extra_hours=False),
+                        _teacher('C', courses=['0612102'], max_extra_hours=6)])
         limits = {t['id']: (t['max_extra_minutes'], t['max_weekly_minutes']) for t in staff['teachers']}
-        self.assertEqual(limits, {'A': (360, 1260), 'B': (0, 900), 'C': (360, 1260)})  # blank = 1
+        self.assertEqual(limits, {'A': (360, 1260), 'B': (0, 900), 'C': (360, 1260)})  # missing = wants
 
-    def test_invalid_rows_are_rejected(self):
-        for teachers in ['A,أ,2,مدرس,,,,0,\n', 'A,أ,1,مدرس,abc,,,0,\n', 'A,أ,1,بروف,,,,0,\n',
-                         'A,أ,1,مدرس,,,2,0,\n',
-                         'A,أ,1,مدرس,,,,0,Unknown course\n', 'A,أ,1,مدرس,,,,0,Math; Math\n']:
-            with self.subTest(teachers=teachers), self.assertRaises(InputError):
-                read_teachers(_settings(teachers), CATALOG)
+    def test_invalid_teachers_are_rejected(self):
+        for change in [dict(active=2), dict(active='1'), dict(base_weekly_hours='abc'), dict(rank='بروف'),
+                       dict(wants_extra_hours=2), dict(base_weekly_hours=61), dict(courses=['0699999']),
+                       dict(courses=['0612102', '0612102']), dict(hours=3)]:
+            with self.subTest(change=change), self.assertRaises(InputError):
+                _staff([dict(_teacher('A'), **change)])
 
-    def test_missing_teacher_file_means_teachers_off(self):
-        self.assertIsNone(read_teachers(Path(tempfile.mkdtemp()), CATALOG))
+    def test_at_least_one_active_teacher(self):
+        with self.assertRaisesRegex(InputError, 'at least one active teacher'):
+            _staff([dict(_teacher('A'), active=False)])
 
 
 def _staffed(data, teachers, qualifications=None):
@@ -180,7 +162,7 @@ class TeacherAssignmentTests(unittest.TestCase):
         self.assertTrue(result['has_solution'], result['diagnostics'])
 
     def test_plan_from_looser_teacher_limits_is_only_a_starting_point(self):
-        from massar.scheduling.planning import solve_sections
+        from massar.core.scheduling.planning import solve_sections
         data = self._large()
         data['rooms'].append(dict(id='SMALL', name_ar='قاعة', type='classroom', capacity=60, blackouts=[]))
         data['patterns']['P']['starts'] = [510, 570, 630, 690]
@@ -200,7 +182,7 @@ class TeacherAssignmentTests(unittest.TestCase):
 
 
     def test_previous_sections_are_restaffed_when_no_new_plan_is_found(self):
-        from massar.scheduling.planning import _restaff_previous
+        from massar.core.scheduling.planning import _restaff_previous
         data = self._large()
         previous = solve(data, seconds=10)  # A plan made before teachers were set.
         self.assertTrue(previous['has_solution'], previous['diagnostics'])
