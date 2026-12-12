@@ -20,10 +20,17 @@ class TermLoad(unittest.TestCase):
                          ((9, 12, 12), (3, 12, 6), (3, 9), True, "first_year"))
         self.assertEqual(load_limits("hard", completed=23).rule, "first_year")
 
-    def test_regular_term_is_nine_to_eighteen(self):
+    def test_regular_term_is_nine_to_eighteen_with_nine_to_fifteen_college_hours(self):
         self.assertEqual(shape(load_limits("medium", completed=60)),
-                         ((9, 18, 15), (9, 18, 15), None, False, "regular"))
+                         ((9, 18, 15), (9, 18, 12), (9, 15), True, "regular"))
         self.assertEqual(load_limits("easy", completed=60, remaining=40).rule, "regular")
+        # Chosen university hours shrink the scheduled part; the college share stays.
+        self.assertEqual(load_limits("medium", 60, outside=3).scheduled, (9, 15, 12))
+        self.assertEqual(load_limits("medium", 60, outside=3).college, (9, 15))
+        self.assertEqual(load_limits("medium", 60, outside=12).college, (6, 15))
+
+    def test_final_term_has_no_college_cap(self):
+        self.assertIsNone(load_limits("medium", 111, remaining=21).college)
 
     def test_final_term_targets_every_remaining_hour(self):
         for level in ("medium", "hard"):

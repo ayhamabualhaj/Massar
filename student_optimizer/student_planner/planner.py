@@ -1,10 +1,12 @@
 """Public library entry point for selecting and checking one weekly timetable."""
+from dataclasses import replace
+
 from .checker import verify
 from .eligibility import assess
 from .explanations import all_sections_overlap, conflict, option
+from .loader import COURSE_TYPES
 from .model import Selection, smallest_conflict, solve
 from .preferences import Week
-from .loader import COURSE_TYPES
 from .request import LOAD_RULES, check_credits, outside_suggestion, resolve_load
 
 
@@ -51,6 +53,13 @@ def _automatic(table, request, offered, academic=None):
     if not offered:
         return _infeasible([], "لا توجد شعبة منشورة لأي مادة من قائمة أهلية الطالب.")
     available = sum(table.credits[c] for c in offered)
+    if request.college_limits:
+        # Fewer college hours left than the usual minimum: take all that are offered.
+        college = sum(table.credits[c] for c in offered
+                      if table.course_types.get(c, "college") == "college")
+        low, high = request.college_limits
+        if college < low:
+            request = replace(request, college_limits=(college, high))
     training = any(c in table.activities and table.activities[c].kind == "field_training"
                    for c in offered)
     if available < request.min_credits and not training:

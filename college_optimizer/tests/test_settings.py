@@ -26,9 +26,12 @@ class SettingsTests(unittest.TestCase):
         catalog = json.loads((ROOT/'course_requirements/five_majors_degree_plans.json').read_text())
         codes = {record['course_code'] for record in catalog['records']}
         switches = read_course_switches(ROOT/'settings', codes)
+        # Every college course of the plans, except those taught in other colleges (data/external.json).
+        outside = set(json.loads((ROOT/'data/external.json').read_text())['courses'])
         self.assertEqual(set(switches), {record['course_code'] for record in catalog['records']
-                                         if record['category'] in ('كلية إجباري', 'تخصص إجباري', 'تخصص اختياري')})
-        self.assertFalse(switches['0202100'])
+                                         if record['category'] in ('كلية إجباري', 'تخصص إجباري', 'تخصص اختياري')}
+                         - outside)
+        self.assertNotIn('0202100', switches)
         with (ROOT/'extra information/university_schedule/real_university_schedule.tsv').open(
                 encoding='utf-8-sig', newline='') as stream:
             real_codes = {row['رقم المادة'] for row in csv.DictReader(stream, delimiter='\t')}
@@ -113,16 +116,28 @@ class SettingsTests(unittest.TestCase):
         rules = read_rules(ROOT/'settings')
         self.assertEqual((rules['current_year'], rules['current_semester']), (2026, 1))
         self.assertIs(rules['extra_hours_shared_evenly'], False)
+        self.assertEqual(rules['minimum_section_fill_percent'], 75)
+        self.assertEqual(rules['minimum_course_fill_percent'], 30)
+        self.assertEqual(rules['registration_percent'], 80)
+        self.assertIs(rules['sections_may_have_no_teacher'], True)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             self.assertEqual(read_rules(path)['time_limit_minutes'], 15)  # No file: defaults.
             (path/'rules.csv').write_text('setting,value\ntime_limit_minutes,0.5\n')
             self.assertEqual(read_rules(path), dict(time_limit_minutes=0.5, extra_hours_shared_evenly=True,
                                                     extra_only_after_every_base_load_is_full=True,
-                                                    demand_source='forecast'))
+                                                    demand_source='forecast',
+                                                    minimum_section_fill_percent=20,
+                                                    minimum_course_fill_percent=0,
+                                                    students_may_miss_courses=False,
+                                                    sections_may_have_no_teacher=False,
+                                                    registration_percent=100))
             for text, message in [('current_semester,3', 'current_semester must be 1 or 2'),
                                   ('extra_hours_shared_evenly,yes', 'must be 0 or 1'),
                                   ('demand_source,student', 'forecast or students'),
+                                  ('minimum_section_fill_percent,0.5', 'whole number from 0 to 99'),
+                                  ('minimum_course_fill_percent,100', 'whole number from 0 to 99'),
+                                  ('registration_percent,0', 'whole number from 1 to 100'),
                                   ('time_limit_minutes,nan', 'positive number'),
                                   ('time_limt_minutes,5', 'unknown setting'),
                                   ('current_year,2026\ncurrent_year,2027', 'listed twice')]:

@@ -6,12 +6,18 @@ from itertools import combinations
 from massar.errors import need
 from massar.operations import inspect_operations, transit
 from massar.records import Context, Data, Record, Result
-from massar.sections import minimum_enrollment, planned_data, section_pool, with_result_supervision
+from massar.sections import (
+    largest_room,
+    minimum_enrollment,
+    planned_data,
+    section_pool,
+    with_result_supervision,
+)
 from massar.validation import prepare
 from massar.weekdays import saved_pair
 
 from .constraints import parallel_pairs
-from .staffing import check_teacher_days, check_teachers
+from .staffing import NO_TEACHER_WEIGHT, check_teacher_days, check_teachers
 
 
 def _pool_demand(ctx):
@@ -61,7 +67,10 @@ def _check_assignments(ctx, assignments, errors, metrics):
                 for sid in event['source_ids']:
                     section = ctx['sections'][sid]
                     smallest = minimum_enrollment(
-                        room['capacity'], demand[section_pool(section, ctx['patterns'])], fill
+                        room['capacity'],
+                        demand[section_pool(section, ctx['patterns'])],
+                        fill,
+                        largest_room(ctx['rooms'].values(), ctx['data']['compatibility'], event['room_requirement']),
                     )
                     if section['students'] < smallest:
                         errors.append(
@@ -176,16 +185,19 @@ def inspect_solution(ctx: Context, assignments: list[Record]) -> dict:
             errors.append(f'{shared["id"]}: inconsistent shared-class headcount.')
     _check_room_clashes(ctx, room_meetings, errors)
     inspect_operations(ctx, scheduled, errors)
-    load_cost = check_teachers(ctx, scheduled, errors)
+    load_cost, no_teacher = check_teachers(ctx, scheduled, errors)
     group_report = _check_group_clashes(ctx, scheduled, errors, metrics)
     _measure_preferences(ctx, scheduled, metrics)
 
     weights = ctx['data']['objective_weights']
     metrics['teacher_preference_score'] = check_teacher_days(ctx, scheduled, errors)
     metrics['teacher_load_score'] = load_cost
+    if no_teacher:
+        metrics['sections_without_teacher'] = no_teacher
     score = (
         metrics['teacher_preference_score']
         + load_cost
+        + NO_TEACHER_WEIGHT * no_teacher
         + sum(weight * metrics[name] for name, weight in weights.items())
     )
     return {
@@ -198,8 +210,17 @@ def inspect_solution(ctx: Context, assignments: list[Record]) -> dict:
     }
 
 
-def check_enrollments(original: Context, planned: Context) -> None:
-    """Check enrollment conservation and group course membership independently."""
+def check_enrollments(original: Context, planned: Context, missed=()) -> None:
+    """Check enrollment conservation and group course membership independently.
+
+    ``missed`` lists the registrations a group left out (``students_may_miss_courses``):
+    those students are not seated in that course, and nobody else may go missing.
+    """
+    lost, skipped = defaultdict(int), defaultdict(set)
+    for row in missed:
+        pool = tuple(row['pool'])
+        lost[pool] += row['students']
+        skipped[row['group_id']].add(pool)
 
     def totals(ctx):
         """Count students across sections with the same teaching requirements."""
@@ -209,7 +230,11 @@ def check_enrollments(original: Context, planned: Context) -> None:
             result[section_pool(section, ctx['patterns'])] += section['students']
         return result
 
-    need(totals(original) == totals(planned), 'Section planning changed course enrollment totals.')
+    expected = totals(original)
+    for pool, students in lost.items():
+        expected[pool] -= students
+    expected = {pool: n for pool, n in expected.items() if n}
+    need(expected == totals(planned), 'Section planning changed course enrollment totals.')
     members = defaultdict(list)
     for gid, group in planned['groups'].items():
         source = gid if gid in original['groups'] else group.get('source_group_id')
@@ -229,10 +254,19 @@ def check_enrollments(original: Context, planned: Context) -> None:
             after = [
                 section_pool(planned['sections'][sid], planned['patterns']) for sid in new['section_ids']
             ]
+            left_out = skipped.get(new['id'], set())
             need(
-                len(after) == len(set(after)) and set(after) == before,
+                len(after) == len(set(after))
+                and set(after) | left_out == before
+                and not set(after) & left_out,
                 f'{gid}: section planning changed group enrollment.',
             )
+    for row in missed:
+        group = planned['groups'].get(row['group_id'])
+        need(
+            group is not None and group['students'] == row['students'],
+            f'{row["group_id"]}: missed course does not match its student group.',
+        )
 
 
 # Share of the time budget spent choosing sections when preferences are optimized afterwards.
@@ -244,8 +278,9 @@ def check_saved_timetable(data: Data, result: Result) -> dict:
     data = with_result_supervision(data, result)
     original = prepare(data)
     effective = prepare(planned_data(data, result))
+    missed = result.get('missed_courses', [])
     if 'planned_sections' in result:
-        check_enrollments(original, effective)
+        check_enrollments(original, effective, missed)
     validation = inspect_solution(effective, result['assignments'])
     need(validation['valid'], 'Archived assignment failed validation: ' + ', '.join(validation['errors']))
     # Recount directly from the serialized source and allocated records. This also
@@ -259,7 +294,11 @@ def check_saved_timetable(data: Data, result: Result) -> dict:
             counts[s['course_code']] += s['students']
         return counts
 
-    need(enrollments(source) == enrollments(assigned), 'Published course enrollments differ from input.')
+    expected = enrollments(source)
+    for row in missed:
+        expected[row['course_code']] -= row['students']
+    # Counters compare missing entries as zero; a negative count never matches.
+    need(expected == enrollments(assigned), 'Published course enrollments differ from input.')
     for event in data.get('shared_classes', []):
         members = [s['students'] for s in source if s['id'] in event['section_ids']]
         need(

@@ -4,10 +4,10 @@ Five files, all edited by the department. Save them before running `main.py`; a 
 
 | File | What it sets |
 |---|---|
-| `rules.csv` | the time limit, the term being scheduled, two teacher-load switches, and where the course demand comes from |
+| `rules.csv` | the time limit, the term being scheduled, two teacher-load switches, where the course demand comes from, how full a section must be, how full a course must be to open, whether a student may miss a course that cannot fit, and whether a section may be published without a teacher |
 | `major_students.csv` | how many students each major has |
 | `rooms.csv` | the rooms and their capacities |
-| `courses.csv` | which courses are offered this term |
+| `courses.csv` | which courses are offered this term, and whether each meets in a classroom, a lab or either |
 | `teachers.csv` | the teachers, their loads and the courses each may teach |
 
 ## rules.csv
@@ -19,9 +19,18 @@ One `setting,value` row each. A setting left out takes the default shown; a miss
 - `current_year` and `current_semester` (`1` or `2`): the term being scheduled. They have no default.
 - `extra_only_after_every_base_load_is_full` (`1` or `0`, default 1): `1` applies the department rule that nobody teaches extra hours while another teacher is below base. `0` (the current setting) lets a teacher take up to their extra hours even then; the timetable score still prefers filling base loads first and spreading extra hours, so extra hours appear only where the qualifications need them (`teacher_load_score` in the results).
 - `extra_hours_shared_evenly` (`1` or `0`, default 1): `1` keeps every teacher's extra within 3 hours of the largest (with the previous switch at 0: among teachers at their base load). It is `0` now: T12 alone must teach about 5 extra hours, and some teachers at base have no further course they may teach, so strict sharing has no timetable.
-- `demand_source` (`forecast` or `students`, default `forecast`): where the course demand comes from.
+- `demand_source` (`forecast` or `students`, default `forecast`, now `students`): where the course demand comes from.
   - `forecast`: the run projects demand from `major_students.csv` through the degree plans.
-  - `students`: the demand comes from the student records in `student_optimizer/students/mock/`. Each student's next-term courses are chosen with the student planner's rules (failed courses first, then required courses in plan order, then electives spread evenly; field training alone once nothing else is left), students with the same courses are grouped, and every student is checked against the new timetable afterwards. Run it with the root `main.py`; the college `main.py` alone refuses this mode unless it is given `--requests`.
+  - `students`: the demand comes from the student records in `student_optimizer/students/mock/`. Each student's next-term courses are chosen with the student planner's rules (failed courses first, then required courses in plan order, then electives spread evenly; field training alone once nothing else is left). The timetable is not built from those exact lists: students are grouped by major and study year, and each course counts the students of the group whose own list holds it. Every student is checked against the new timetable afterwards, with their own course list. Run it with the root `main.py`. The college `main.py` alone also works: without `--requests` it builds the course demand from the student records first, but it skips the check of every student afterwards.
+- `minimum_section_fill_percent` (0 to 99, default 20, now 75): a section is opened only if its students fill at least this share of its room's seats (or of the course's section cap); otherwise its students are merged into the course's other sections. `75` means a 73-seat room needs at least 55 students. A course whose whole demand is smaller still keeps one section, so no student loses the course. A course too big for its biggest room may always split its students evenly over the fewest sections: 80 students with at most 78 seats per room make two sections of 40, even though 40 is under 75% of a 69-seat room.
+- `minimum_course_fill_percent` (0 to 99, default 0, now 30): a course is not opened at all when its students fill less than this share of the smallest room it may use (the 13-seat lab for a course that may use labs). `30` closes a course of 3 students or fewer there. Its students take it later or outside the college; the run prints each closed course and lists it under `closed_courses` in the result. Online courses, projects and field training always stay open.
+- `registration_percent` (1 to 100, default 100, now 80): no longer used. With `demand_source` `students` it was the share of the students who could take a course that were expected to register; since 2026-12-10 the demand is the students whose own course list holds the course, because the estimate gave first-year courses too few seats (e.g. 0613101: 268 students, 223 seats) and other courses too many.
+- `students_may_miss_courses` (`1` or `0`, default 0, now 1): `0` gives every student group a week with no clashes, opening extra sections where needed. `1` lets a group leave out a course that cannot fit its week; those students take that course outside the college or in a later term. The search still misses as few registrations as it can (one missed registration costs more than any number of sections), and the result lists them under `missed_courses`. Together with `minimum_section_fill_percent`, this gives fuller sections instead of small ones opened for a few students.
+- `sections_may_have_no_teacher` (`1` or `0`, default 0, now 1): `0` stops the run without a timetable when the sections cannot all be staffed. `1` publishes a section that no qualified teacher has room for without a teacher: its teacher column reads `غير مسند`, and the result lists it under `sections_without_teacher`. One section without a teacher costs more than every other preference, so it happens only when no full staffing exists. The section search still keeps each course within its teachers' combined hours.
+
+After every run, each section moves to the smallest free room that fits it; its time, teacher and students stay the same, and the new rooms pass the same check. The run then prints the section fill for all sections, for courses with several sections and for courses with one section (`section_fill` in the result).
+
+Each run also writes `courses_not_offered.csv` next to `timetable.csv`: every course of `courses.csv` with no section this term, with the students who asked for it and the reason: `عدد طلبة قليل` (closed by `minimum_course_fill_percent`), `لم تتسع لها الجداول` (requested, but every student missed it), `لا يوجد طلبة` (nobody needs it this term) or `غير مفعّلة` (`enabled` is 0).
 
 ## major_students.csv
 
@@ -35,7 +44,9 @@ Room IDs, Arabic display names, types and positive capacities. Edit these fields
 
 ## courses.csv
 
-The single list of 111 timetable courses. Set `enabled` to `1` to offer a course or `0` to exclude it from the next intake-based timetable. Each switch applies to the course code across all majors. `category` gives each course's category (`Faculty Requirements`, `University Requirements`, `University Elective Courses`, `Faculty-College Elective Courses` or `Major Elective Courses`), and `catalog_types` lists its roles in the majors; filter on `تخصص اختياري` to see the major electives. The course roles come from `course_requirements/five_majors_curriculum.json`.
+The single list of 103 timetable courses: the college's courses from the degree plans (courses taught in other colleges, listed in `data/external.json`, are not here). Set `enabled` to `1` to offer a course or `0` to exclude it from the next intake-based timetable. Each switch applies to the course code across all majors. `category` gives each course's category (`Faculty Requirements`, `University Requirements`, `University Elective Courses`, `Faculty-College Elective Courses` or `Major Elective Courses`), and `catalog_types` lists its roles in the majors; filter on `تخصص اختياري` to see the major electives. The course roles come from `course_requirements/five_majors_curriculum.json`.
+
+`room` sets where a course may meet: `classroom` (lecture classrooms only), `lab` (computer labs only), `both`, `online` (a set time, no room), or `no_room` for graduation projects and field training, which meet without a room or a time (the run stops if a course with class meetings is marked `no_room`). The values were taken from where each course met in the real schedule (`extra information/university_schedule/real_university_schedule.tsv`): only labs → `lab`, `Online` → `online`, and every other course `classroom` (no course uses `both` now). A course not in that schedule is `lab` if its name is a مختبر and `classroom` otherwise. A course marked `classroom` that is bigger than the biggest classroom (78 seats) gets two sections, split evenly (see `minimum_section_fill_percent`).
 
 ## teachers.csv
 
@@ -43,6 +54,7 @@ The active teachers, taken from the real university schedule (the placeholder `�
 
 - **Base load (نصاب):** `base_weekly_hours`, 15 for a lecturer, 12 for a doctor and 9 for a professor (blank uses the rank's value).
 - **Extra hours:** at most `max_extra_hours` above the base load (blank = 6).
+- **Wants extra hours:** `wants_extra_hours` is the teacher's own choice, `1` or `0` (blank = 1). `1` lets them teach up to `max_extra_hours` above their base load; `0` keeps them at their base load, whatever `max_extra_hours` says. All teachers are `1` now (added 2026-12-12).
 - **Base first** and **shared evenly** (every teacher's extra within 3 hours, one section, of the largest): switched in `rules.csv`.
 - A teacher qualified for fewer hours than their base load is exempt from the last two rules and gets no extra.
 - Every timetable is checked against these rules before it is published.
@@ -53,7 +65,7 @@ The active teachers, taken from the real university schedule (the placeholder `�
 - Field training has one course per major, each with its own supervisor, so write it with the major: `التدريب الميداني - CS`, `- CIS`, `- SE`, `- AI` or `- CYBER`.
 - `الحوسبة عالية الأداء والبيانات الضخمة` has two codes (`0615334` for CS, CIS and SE, `0615434` for AI) but is one course with one teacher, so its name covers both.
 - A misspelt or unknown course name stops the run and names the teacher and the course.
-- The first choices came from the real schedule (`extra information/university_schedule/real_university_schedule.tsv`); the reasons are recorded in `extra information/teatchers/faculty_course_choices.csv`.
+- The first choices came from the real schedule (`extra information/university_schedule/real_university_schedule.tsv`); the reasons are recorded in `extra information/teatchers/faculty_course_choices.csv`. On 2026-12-12 three labs that had one teacher were added to the teachers of their lecture (0612215 → T13, 0612223 → T09 and T14, 0615204 → T12), because one teacher could not fit all their Thursday sections.
 
 ## How the files are used
 

@@ -25,8 +25,10 @@ class UniversityTimetable(unittest.TestCase):
         with self.path.open(encoding="utf-8-sig") as stream:
             rows = list(csv.DictReader(stream))
         with COLLEGE_TIMETABLE.open(encoding="utf-8-sig") as stream:
-            inside = sum(1 for _ in csv.DictReader(stream))
-        self.assertEqual(rows[:inside][0]["رقم المادة"], "0511336")
+            college = list(csv.DictReader(stream))
+        # The college's own rows come first, in the published order.
+        self.assertEqual([r["رقم المادة"] for r in rows[:len(college)]],
+                         [r["رقم المادة"] for r in college])
         codes = {r["رقم المادة"] for r in rows}
         self.assertTrue({"0302106", "0303106", "0202100", "0511231"} <= codes)
         university = [r for r in rows if r["رقم المادة"] == NONE]

@@ -89,7 +89,6 @@
   },
   "solver_route_limit": 4,
   "solver_workers": 8,
-  "minimum_section_fill": 0.2,
   "first_term_credits": 12,
   "first_term_university_min": 6,
   "first_term_university_max": 9,

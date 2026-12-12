@@ -66,6 +66,9 @@ FIRST_YEAR_TERM = (9, 12, 12)
 # the rest with easy university courses or a related course such as calculus.
 FIRST_YEAR_COLLEGE = (3, 9, 6)
 REGULAR_TERM = (9, 18, 15)
+# A regular student takes 9-15 hours from the college, usually 12; related and university
+# courses make up the rest of the term.
+REGULAR_COLLEGE = (9, 15, 12)
 FINAL_TERM_MAX = 21
 EASY_FINAL_TERM = (9, 12, 12)
 UNIVERSITY_COURSE_HOURS = 3
@@ -74,7 +77,7 @@ LOAD_RULES = {
                   "والباقي من متطلبات الجامعة أو المواد المساندة مثل التفاضل والتكامل.",
     "final_term": "الفصل الأخير: تسجيل الساعات المتبقية كلها هو الخيار الأمثل.",
     "final_term_easy": "الفصل الأخير بجدول سهل: 9–12 ساعة، ويؤجَّل الباقي.",
-    "regular": "فصل عادي: 9–18 ساعة.",
+    "regular": "فصل عادي: 9–18 ساعة، منها 9–15 ساعة من مواد الكلية (عادة 12).",
 }
 
 
@@ -101,16 +104,23 @@ def load_limits(difficulty, completed=None, remaining=None, outside=None):
     else:
         term, rule = REGULAR_TERM, "regular"
     low, high, target = term
-    college = FIRST_YEAR_COLLEGE[:2] if rule == "first_year" else None
+    shares = {"first_year": FIRST_YEAR_COLLEGE, "regular": REGULAR_COLLEGE}
+    college = shares[rule][:2] if rule in shares else None
     if outside is None:
         if rule == "first_year":
             # Aim for 6 college hours; related courses join only when requested.
-            low, c_high, c_target = FIRST_YEAR_COLLEGE
-            return Load(term, (low, high, c_target), college, True, rule)
+            c_low, _, c_target = FIRST_YEAR_COLLEGE
+            return Load(term, (c_low, high, c_target), college, True, rule)
+        if rule == "regular":
+            # Aim for 12 college hours; related courses still join as the plan needs them.
+            return Load(term, (low, high, REGULAR_COLLEGE[2]), college, True, rule)
         return Load(term, term, None, False, rule)
     if outside >= high:
         raise ValueError(f"ساعات متطلبات الجامعة ({outside}) تملأ الفصل كله "
                          f"(الحد الأقصى {high}).")
+    if college:
+        # Many university hours leave less room than the usual college minimum.
+        college = (min(college[0], high - outside), college[1])
     scheduled = (max(college[0] if college else 0, low - outside), high - outside,
                  max(0, target - outside))
     if college:

@@ -42,7 +42,7 @@ class DepartmentTests(unittest.TestCase):
                 error = next((root / 'state').glob('*/runs/*/error.json'))
                 self.assertIn('time_limit_minutes', json.loads(error.read_text())['error'])
 
-    def test_students_demand_source_needs_course_requests(self):
+    def test_students_demand_source_needs_the_student_records_program(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'settings').mkdir()
@@ -51,7 +51,7 @@ class DepartmentTests(unittest.TestCase):
                     'os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}):
                 self.assertEqual(main(['--output', str(root / 'out')]), 2)
                 error = next((root / 'state').glob('*/runs/*/error.json'))
-                self.assertIn('demand_source is students', json.loads(error.read_text())['error'])
+                self.assertIn('student records program was not found', json.loads(error.read_text())['error'])
 
     def test_shared_headcount_cannot_hide_overbooking(self):
         data = fixture((20, 20), capacity=10)

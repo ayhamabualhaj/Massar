@@ -11,7 +11,7 @@ from unittest.mock import patch
 from ortools.sat.python import cp_model
 from massar.budget import run_budget
 from massar.scheduling.slot_planning import solve_slot_sections
-from massar.scheduling.checker import check_enrollments
+from massar.scheduling.checker import check_enrollments, check_saved_timetable
 from massar.scheduling.planning import assign_teachers, solve_sections
 from massar.sections import planned_data
 from massar.errors import InputError
@@ -104,6 +104,80 @@ class CompactSlotTests(unittest.TestCase):
         bad=copy.deepcopy(effective)
         bad['groups'][0]['section_ids'].pop()
         with self.assertRaises(InputError):check_enrollments(prepare(data),prepare(bad))
+
+    def clashing_courses(self, starts):
+        """One group needs courses C and D; with one start time they can only clash."""
+        data=fixture((10,),capacity=40)
+        data['patterns']['P']['starts']=starts
+        data['rooms'].append(dict(data['rooms'][0],id='R2'))
+        data['sections'].append(dict(data['sections'][0],id='D',course_code='D'))
+        data['groups']=[dict(id='G',students=10,section_ids=['C_1','D'],splittable=True)]
+        return data
+
+    def test_a_course_that_cannot_fit_is_missed_only_when_allowed(self):
+        strict=solve_slot_sections(self.clashing_courses([510]),seconds=3)
+        self.assertFalse(strict['has_solution'])
+        data=dict(self.clashing_courses([510]),students_may_miss_courses=True)
+        result=solve_slot_sections(data,seconds=3)
+        self.assertTrue(result['has_solution'],result['diagnostics'])
+        [missed]=result['missed_courses']
+        self.assertEqual(missed['students'],10)
+        self.assertIn(missed['course_code'],('C','D'))
+        effective=planned_data(data,result)
+        self.assertEqual(len(effective['sections']),1)
+        self.assertTrue(inspect_solution(prepare(effective),result['assignments'])['valid'])
+        self.assertTrue(check_saved_timetable(data,result)['valid'])
+        self.assertTrue(any('did not fit without a clash' in d for d in result['diagnostics']))
+        # A missed course must be recorded: dropping it silently still fails the check.
+        with self.assertRaises(InputError):
+            check_saved_timetable(data,dict(result,missed_courses=[]))
+
+    def test_a_timetable_with_missed_courses_seeds_the_next_search(self):
+        data=dict(self.clashing_courses([510]),students_may_miss_courses=True)
+        first=solve_slot_sections(data,seconds=3)
+        self.assertTrue(first['missed_courses'])
+        again=solve_slot_sections(data,seconds=3,hints=first)
+        self.assertTrue(again['has_solution'],again['diagnostics'])
+        self.assertIs(again['search_statistics']['incumbent_hint_applied'],True)
+
+    def test_courses_that_share_students_are_kept_apart_when_asked(self):
+        data=self.clashing_courses([510,570])
+        # C and D are requested separately, so no group forbids them to meet at once.
+        data['groups']=[dict(id='GC',students=10,section_ids=['C_1'],splittable=True),
+                        dict(id='GD',students=10,section_ids=['D'],splittable=True)]
+        data['course_clash_weights']=[dict(course_codes=['C','D'],students=10)]
+        result=solve_slot_sections(data,seconds=5)
+        self.assertTrue(result['has_solution'],result['diagnostics'])
+        starts={a['start'] for a in result['assignments']}
+        self.assertEqual(starts,{510,570})
+        self.assertTrue(check_saved_timetable(data,result)['valid'])
+
+    def test_nothing_is_missed_when_every_course_fits(self):
+        data=dict(self.clashing_courses([510,570]),students_may_miss_courses=True)
+        result=solve_slot_sections(data,seconds=3)
+        self.assertTrue(result['has_solution'],result['diagnostics'])
+        self.assertEqual(result['missed_courses'],[])
+        self.assertEqual(len(planned_data(data,result)['sections']),2)
+
+    def one_teacher_two_rooms(self):
+        """40 students, 20-seat rooms and one start time: two sections meet at once, one teacher."""
+        data=fixture((40,),capacity=20)
+        data['patterns']['P']['starts']=[510]
+        data['rooms'].append(dict(data['rooms'][0],id='R2'))
+        data['groups']=[dict(id='G',students=40,section_ids=['C_1'],splittable=True)]
+        data['teachers']=[dict(id='A')]
+        data['sections'][0]['teacher_ids']=['A']
+        return data
+
+    def test_teacher_limits_are_soft_only_when_sections_may_have_no_teacher(self):
+        strict=solve_slot_sections(self.one_teacher_two_rooms(),seconds=3)
+        self.assertFalse(strict['has_solution'])
+        data=dict(self.one_teacher_two_rooms(),sections_may_have_no_teacher=True)
+        result=solve_slot_sections(data,seconds=10)
+        self.assertTrue(result['has_solution'],result['diagnostics'])
+        self.assertEqual(len(planned_data(data,result)['sections']),2)
+        # The first plan (without teacher rules) seeded the full search.
+        self.assertGreater(result['search_statistics']['first_plan_variables_hinted'],0)
 
     def test_course_time_can_share_students_across_multiple_rooms(self):
         data=fixture((40,),capacity=20)

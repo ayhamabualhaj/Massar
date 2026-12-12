@@ -73,6 +73,7 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
         pools[section_pool(section, reference['patterns'])].append(section)
     demand = defaultdict(int)
     bundles = {}
+    clash_weights = Counter()  # (course, course) -> students who want both
     rooms = _room_shares(indexed, pools)
     for rid, request in indexed.items():
         need(whole(request.get('students'), 1, 100000), f'{rid}: invalid student count.')
@@ -114,6 +115,17 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
             selected.append(options[0])
             demand[options[0]] += request['students']
         bundles[rid] = selected
+        # Optional: course pairs, each in another request, that share students.
+        for pair in request.get('avoid_clash_with', []):
+            need(
+                isinstance(pair, dict)
+                and isinstance(pair.get('course_codes'), list)
+                and len(set(pair['course_codes'])) == 2
+                and all(isinstance(c, str) for c in pair['course_codes'])
+                and whole(pair.get('students'), 1, 100000),
+                f'{rid}: each avoid_clash_with entry needs two course_codes and a student count.',
+            )
+            clash_weights[tuple(sorted(pair['course_codes']))] += pair['students']
     seeds = {}
     options = {}
     for i, (key, count) in enumerate(sorted(demand.items()), 1):
@@ -161,6 +173,11 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
             )
             for rid, keys in bundles.items()
             if keys
+        ],
+        # Pairs of courses in different requests that share students: the compact search
+        # keeps them at different times where it can (see slot_planning).
+        course_clash_weights=[
+            dict(course_codes=list(pair), students=count) for pair, count in sorted(clash_weights.items())
         ],
         enrollment_generation={'enabled': False},
         group_generation={'enabled': False},

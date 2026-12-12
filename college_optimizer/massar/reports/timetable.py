@@ -4,7 +4,7 @@ from collections import defaultdict
 
 from massar.operations import section_limit
 from massar.records import Data, Record, Result
-from massar.sections import activity_type, planned_data, section_pool
+from massar.sections import PROJECT_GROUP_SIZE, activity_type, planned_data, section_pool
 from massar.validation import prepare
 from massar.weekdays import DAY_NAMES, saved_pair
 
@@ -81,6 +81,14 @@ def teacher_views(data, rows, result=None):
     return views
 
 
+def _training_supervisor(section):
+    """The supervisor of a field training: each major's training has one, named in teachers.csv."""
+    teachers = section.get('teacher_ids') or []
+    if activity_type(section) == 'field_training' and len(teachers) == 1:
+        return teachers[0]
+    return None
+
+
 def _room_free_rows(data, majors=None):
     """Build timetable rows for projects and training that have no classroom meeting."""
     majors = _course_majors(data) if majors is None else majors
@@ -92,7 +100,8 @@ def _room_free_rows(data, majors=None):
             'اسم المادة': s['name_ar'],
             'الشعبة': s.get('section_number', 1),
             'عدد الطلبة': s['students'],
-            'الحد الأقصى للطلبة': s['students']
+            # A project team can grow to the team limit, not only to its current size.
+            'الحد الأقصى للطلبة': PROJECT_GROUP_SIZE
             if activity_type(s) == 'graduation_project'
             else 'لا يتطلب قاعة',
             'من': '—',
@@ -100,7 +109,7 @@ def _room_free_rows(data, majors=None):
             'الأيام': '—',
             'القاعة': 'لا يتطلب قاعة',
             'مكان التدريس': 'نشاط دون حجز قاعة',
-            'المدرس': names.get(supervisors.get(s['id']), 'غير مسند'),
+            'المدرس': names.get(supervisors.get(s['id'], _training_supervisor(s)), 'غير مسند'),
             'ملاحظات': 'نشاط بإشراف دون موعد صفي',
             'الفئة': majors.get(s['course_code'], 'غير محدد في الخطط الدراسية'),
         }
@@ -137,6 +146,7 @@ def _proposed_section_rows(data):
         maximum = 'غير محدود' if online else max(capacities) if capacities else 'غير محدد'
         requirement = {
             'computers': 'مختبر حاسوب',
+            'classroom_only': 'قاعة محاضرات فقط',
             'lecture': 'قاعة مناسبة للمحاضرات',
             'online': 'عن بعد',
             'external_languages_classroom': 'قاعة لغات خارج الكلية',

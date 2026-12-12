@@ -12,7 +12,7 @@ from massar.budget import phase_time
 from massar.errors import InputError, need
 from massar.operations import add_travel, enforce_commitments, lock_candidates, section_limit
 from massar.records import Data, Result
-from massar.sections import minimum_enrollment, planned_data, section_pool
+from massar.sections import largest_room, minimum_enrollment, planned_data, section_pool
 from massar.validation import prepare
 from massar.weekdays import SUNDAY_FIRST, sunday_input, sunday_result
 
@@ -20,6 +20,7 @@ from . import fixed
 from .checker import check_enrollments, inspect_solution
 from .memory import DEFAULT_MEMORY_MB, solve_with_memory_limit
 from .resources import room_requirements
+from .room_fit import fit_rooms
 from .slot_planning import _current_hint, _section_summary, solve_slot_sections
 from .staffing import add_teacher_constraints, add_teacher_day_rules
 
@@ -202,6 +203,7 @@ def _build_model(ctx, candidates, demands, pools, room_options):
                         ctx['rooms'][rid]['capacity'],
                         demands[key],
                         ctx['data'].get('minimum_section_fill', 0),
+                        largest_room(ctx['rooms'].values(), ctx['data']['compatibility'], key[2]),
                     )
                 ).only_enforce_if(chosen)
                 for day in pattern['days']:
@@ -247,7 +249,8 @@ def _build_model(ctx, candidates, demands, pools, room_options):
                 model.add(starts[first] <= starts[second]).only_enforce_if(opened[second])
 
     allocations = _allocate_group_seats(model, ctx, candidates, pools, opened, loads, starts)
-    model.minimize(sum(opened.values()))
+    # A section left without a teacher (sections_may_have_no_teacher) costs more than every section.
+    model.minimize(sum(opened.values()) + (len(opened) + 1) * sum(model.no_teacher))
     return model, opened, loads, starts, choices, allocations
 
 
@@ -437,6 +440,14 @@ def assign_teachers(result: Result, effective: Data, seconds: float, workers: in
             hints=result['assignments'],
             workers=workers,
         )
+        if not stage['has_solution'] and stage.get('clash_pairs_kept_apart') and phase_time(seconds) > 0:
+            # The kept-apart clash pairs may leave no staffable timetable: try again without them.
+            result['diagnostics'].append(
+                f"Teacher search with {stage['clash_pairs_kept_apart']} clash pairs kept apart "
+                f"ended {stage['status']}; retried without them.")
+            stage = fixed.solve_fixed(
+                effective, optimize=optimize, seconds=max(0.001, seconds / 2),
+                hints=result['assignments'], workers=workers, keep_apart=False)
     except TimeoutError:
         stage = dict(
             status='UNKNOWN',
@@ -482,11 +493,49 @@ def assign_teachers(result: Result, effective: Data, seconds: float, workers: in
     result['preference_score_after'] = stage['validation']['weighted_score']
     result['preference_metrics_before'] = before['metrics']
     result['mode'] = result['mode'] + '_then_teacher_assignment'
+    _note_sections_without_teacher(result, effective)
     return result
+
+
+def _note_sections_without_teacher(result, effective):
+    """List the sections published without a teacher (sections_may_have_no_teacher)."""
+    sections = {s['id']: s for s in effective['sections']}
+    missing = [
+        a['event_id']
+        for a in result['assignments']
+        if a.get('teacher_id') is None
+        and any(sections.get(sid, {}).get('teacher_ids') for sid in a.get('source_ids', [a['event_id']]))
+    ]
+    result['sections_without_teacher'] = missing
+    if missing:
+        result['diagnostics'].append(
+            f'{len(missing)} sections have no teacher (غير مسند): no qualified teacher had room for them '
+            'under settings/teachers.csv. They are listed under sections_without_teacher.'
+        )
 
 
 # Share of the search time for a new section plan when previous sections can be re-staffed.
 RESTAFF_SEARCH_SHARE = 0.5
+
+
+def _previous_sections(data, hints):
+    """The previous timetable's sections if they still carry exactly this term's students.
+
+    Returns (context, rebuilt hint, effective data), or None when the demand or the courses
+    changed and the previous sections no longer fit.
+    """
+    if not (hints or {}).get('planned_sections'):
+        return None
+    ctx = prepare(data)
+    hint = _current_hint(ctx, hints)
+    if hint is None:
+        return None
+    try:
+        effective = planned_data(data, hint)
+        check_enrollments(ctx, prepare(effective), hint.get('missed_courses', []))
+    except (InputError, KeyError, ValueError):
+        return None
+    return ctx, hint, effective
 
 
 def _restaff_previous(data, hints, result, seconds, workers, optimize):
@@ -494,17 +543,13 @@ def _restaff_previous(data, hints, result, seconds, workers, optimize):
 
     The previous sections must still carry exactly the current students; times,
     rooms and teachers are chosen again, and the result is checked independently.
+    Returns the data the result was checked with, or None when nothing was re-staffed.
     """
 
-    ctx = prepare(data)
-    hint = _current_hint(ctx, hints)
-    if hint is None:
+    previous = _previous_sections(data, hints)
+    if previous is None:
         return
-    try:
-        effective = planned_data(data, hint)
-        check_enrollments(ctx, prepare(effective))
-    except (InputError, KeyError, ValueError):
-        return  # Demand or courses changed: the previous sections no longer fit.
+    ctx, hint, effective = previous
     _refresh_teachers(effective, data)
     starts = [{k: v for k, v in a.items() if k != 'teacher_id'} for a in hints.get('assignments', [])]
     try:
@@ -528,6 +573,7 @@ def _restaff_previous(data, hints, result, seconds, workers, optimize):
         coverage=fixed.group_coverage(prepare(effective)),
         planning_status='FEASIBLE',
         section_plan=_section_summary(ctx, effective, lower, None, None),
+        missed_courses=hint.get('missed_courses', []),
         preference_status=stage['status'] if optimize else 'NOT_RUN',
         teacher_status=stage['status'],
         mode=result['mode'] + '_previous_sections_restaffed',
@@ -536,6 +582,8 @@ def _restaff_previous(data, hints, result, seconds, workers, optimize):
             'under the current teacher settings and checked independently.'
         ],
     )
+    _note_sections_without_teacher(result, effective)
+    return effective
 
 
 def solve_sections(
@@ -596,7 +644,18 @@ def _uses_compact_search(data):
 
 
 def _compact_search(data, optimize, seconds, hints, beginning, workers):
-    """Choose sections, times and rooms without teachers, then staff them (or improve preferences)."""
+    """Choose sections, times and rooms without teachers, then staff them (or improve preferences).
+
+    Once times and teachers are final, every section moves to the smallest free room that fits.
+    """
+    result, effective = _compact_plan(data, optimize, seconds, hints, beginning, workers)
+    if effective is not None:
+        fit_rooms(result, effective, workers)
+    return result
+
+
+def _compact_plan(data, optimize, seconds, hints, beginning, workers):
+    """The compact search and its staffing; returns the result and the data it was checked with."""
     teachers = data['teachers_enabled']
     remaining = seconds - (time.monotonic() - beginning)
     share = TEACHER_PLANNING_SHARE if teachers else PLANNING_SHARE if optimize else 1.0
@@ -615,8 +674,9 @@ def _compact_search(data, optimize, seconds, hints, beginning, workers):
         # Aggregate load feasibility is evaluated during detailed staffing with supervision included.
         compact = dict(compact, teachers=[])
     handoff_at = time.monotonic() + remaining * share if share < 1 else None
-    # Keep time to re-time and staff the previous sections if no new plan is found.
-    fallback = teachers and bool((hints or {}).get('planned_sections'))
+    # Keep time to re-time and staff the previous sections if no new plan is found, but only
+    # when they still fit this term's demand; otherwise the search gets all the time.
+    fallback = teachers and _previous_sections(data, hints) is not None
     result = solve_slot_sections(
         compact,
         seconds=max(0.001, remaining * (RESTAFF_SEARCH_SHARE if fallback else 1)),
@@ -625,20 +685,22 @@ def _compact_search(data, optimize, seconds, hints, beginning, workers):
         hints=hints,
     )
     if fallback and not result.get('has_solution'):
-        _restaff_previous(data, hints, result, seconds - (time.monotonic() - beginning), workers, optimize)
-        return result
+        effective = _restaff_previous(
+            data, hints, result, seconds - (time.monotonic() - beginning), workers, optimize
+        )
+        return result, effective
     if not result.get('has_solution'):
-        return result
+        return result, None
     effective = planned_data(data, result)
     if not teachers:
         if optimize:
             improve_preferences(result, effective, seconds - (time.monotonic() - beginning), workers)
-        return result
+        return result, effective
     _refresh_teachers(effective, data)
     assign_teachers(result, effective, (seconds - (time.monotonic() - beginning)) * 0.70, workers, optimize)
     retry_budget = seconds - (time.monotonic() - beginning)
     if result['has_solution'] or phase_time(retry_budget) < 1:
-        return result
+        return result, effective
     # Staffing failed: look for a different section plan and staff that one instead.
     retry = solve_slot_sections(
         compact,
@@ -651,9 +713,9 @@ def _compact_search(data, optimize, seconds, hints, beginning, workers):
         alternative = planned_data(data, retry)
         _refresh_teachers(alternative, data)
         assign_teachers(retry, alternative, seconds - (time.monotonic() - beginning), workers, optimize)
-        result = retry
+        result, effective = retry, alternative
     result['staffing_retried'] = True
-    return result
+    return result, effective
 
 
 def _full_search(data, optimize, seconds, beginning, workers, original_ctx, requirements):

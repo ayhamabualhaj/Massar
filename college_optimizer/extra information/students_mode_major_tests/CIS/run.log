@@ -1,0 +1,16 @@
+Demand source: supplied course requests.
+Teachers: 23 active; 0 courses open to any teacher.
+Solver budget: 900 seconds; 8 search workers; memory guard 16384 MB.
+No earlier timetable to start from. A first run can need 10 minutes or more; raise time_limit_minutes in settings/rules.csv if it stops without a timetable.
+FEASIBLE ['Complete timetable validated; global minimum section count is not proven.']
+Opened sections: 86; minimum proven: False
+Validation: 0 hard constraint violations.
+Historical source audit: 5 overlapping section pairs; see model_audit/historical_schedule_audit.json.
+Data: unverified_room_capacities = 5. Room capacities are assumed or unverified; capacity conclusions are scenario estimates.
+Data: unverified_external_room_inventory = 4. External rooms are estimated placeholders; actual outside-room inventory and fixed meeting times have not been supplied.
+Data: teacher_settings_unverified = 23. Teacher qualifications come from one past semester and weekly limits are editable defaults; verify settings/teachers.csv.
+Data: estimated_meeting_patterns = 5. Weekly contact patterns are approved estimates, not verified university teaching hours.
+Capacity-only section lower bound: 41
+Room-free project/training courses retained: 2; no fixed room/time reservations.
+Run saved in /tmp/claude-1000/-home-lime-PycharmProjects-Massar/bfedff2c-7c4c-4038-8f3c-bbee50181d7d/scratchpad/combos/CIS/extra information/out/runs/20261207T191643Z_csl60r28
+Published timetable: /tmp/claude-1000/-home-lime-PycharmProjects-Massar/bfedff2c-7c4c-4038-8f3c-bbee50181d7d/scratchpad/combos/CIS/out/timetable.csv

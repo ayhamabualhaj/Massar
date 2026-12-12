@@ -4,12 +4,17 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from student_planner.check import FULL, NONE, NOTHING, check_student
+from student_planner.check import FULL, NONE, NOTHING, check_student, swap_student
 from student_planner.demand import (
+    COLLEGE_TARGET_SHARES,
     DEFAULT_STUDENTS,
+    MAX_REQUEST_HOURS,
+    OUTSIDE_HOURS_SHARES,
     choose_courses,
+    college_target,
     course_requests,
     load_catalog,
+    outside_hours,
     read_students,
 )
 from student_planner.eligibility import assess
@@ -80,10 +85,61 @@ class CourseChoice(unittest.TestCase):
         self.assertTrue(first and second)
         self.assertFalse(set(first) & set(second))
 
-    def test_students_with_the_same_courses_share_one_request(self):
-        requests, choices = course_requests(self.catalog, [("a", record("CS")), ("b", record("CS"))])
-        self.assertEqual(len(choices), 2)
-        self.assertEqual([r["students"] for r in requests], [2])
+    def test_random_loads_are_repeatable_and_follow_the_shares(self):
+        for draw, shares in ((college_target, COLLEGE_TARGET_SHARES),
+                             (outside_hours, OUTSIDE_HOURS_SHARES)):
+            with self.subTest(draw=draw.__name__):
+                self.assertEqual(draw("2006_CS_010"), draw("2006_CS_010"))
+                drawn = Counter(draw(f"student_{n}") for n in range(2000))
+                self.assertEqual(set(drawn), set(shares))
+                for hours, share in shares.items():
+                    self.assertAlmostEqual(drawn[hours] / 2000, share / 100, delta=0.04)
+
+    def test_regular_students_take_nine_to_fifteen_college_hours(self):
+        _, choices = course_requests(self.catalog, read_students(DEFAULT_STUDENTS))
+        types, credits = self.catalog.table.course_types, self.catalog.table.credits
+        regular = 0
+        for name, (_, request, choice, _) in choices.items():
+            if choice.rule != "regular":
+                continue
+            regular += 1
+            college = sum(credits[c] for c in choice.courses if types.get(c, "college") == "college")
+            with self.subTest(student=name):
+                self.assertLessEqual(college, 15)
+                self.assertLessEqual(choice.hours - college, outside_hours(name))
+                self.assertLessEqual(choice.hours, 18)
+                if college < 9:
+                    # Under 9 only when no required college course is left to take.
+                    plan = self.catalog.table.programs[request.program_id]
+                    left = [c for c in assess(self.catalog.table, request).eligible
+                            if c not in choice.courses and c in self.catalog.timetable_courses
+                            and plan[c]["category"].endswith("إجباري")
+                            and self.catalog.kinds.get(c) != "field_training"]
+                    self.assertEqual(left, [])
+        self.assertGreater(regular, 400)
+
+    def test_requests_give_every_course_the_students_whose_list_holds_it(self):
+        students = [(f"s{n}", record("CS")) for n in range(20)]
+        requests, choices = course_requests(self.catalog, students)
+        self.assertEqual(len(choices), 20)
+        seats = Counter()
+        for r in requests:
+            self.assertTrue(r["id"].startswith("CS_year1_"))
+            self.assertLessEqual(sum(self.catalog.table.credits[c] for c in r["course_codes"]),
+                                 MAX_REQUEST_HOURS)
+            for code in r["course_codes"]:
+                seats[code] += r["students"]
+        listed = Counter(c for *_, timetable in choices.values() for c in timetable)
+        self.assertTrue(seats)
+        self.assertEqual(seats, listed)
+
+    def test_field_training_is_requested_for_every_student_who_has_only_it_left(self):
+        done = record("CS", self.required_except(self.training) + self.electives)
+        for count in (1, 3, 7):
+            with self.subTest(students=count):
+                requests, _ = course_requests(self.catalog, [(f"s{n}", done) for n in range(count)])
+                training = [r for r in requests if r["course_codes"] == [self.training]]
+                self.assertEqual([r["students"] for r in training], [count])
 
     def test_every_mock_student_gets_offered_courses_with_their_labs(self):
         students = read_students(DEFAULT_STUDENTS)
@@ -113,6 +169,12 @@ class TimetableCheck(unittest.TestCase):
         self.assertTrue(reason)
         first = choose_courses(catalog, parse_request(record("CS")), Counter()).courses
         self.assertEqual(check_student(table, record("CS"), first)[0], FULL)
+        # With swaps, the course without sections is dropped and the term still fills.
+        wanted = [*first, off]
+        _, missing, _ = check_student(table, record("CS"), wanted)
+        dropped, added = swap_student(table, record("CS"), wanted, missing)
+        self.assertEqual(dropped, (off,))
+        self.assertNotIn(off, added)
 
 
 if __name__ == "__main__":

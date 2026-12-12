@@ -1,0 +1,65 @@
+Demand source: students
+=== Course demand from student records ===
+Students: 891; with timetable courses: 890; registration_percent: 80; requests: 83; course seats: 3330.
+Course requests: /home/lime/PycharmProjects/Massar/student_optimizer/output/course_requests.json
+Each student's courses: /home/lime/PycharmProjects/Massar/student_optimizer/output/course_choices.csv
+=== College optimizer ===
+Demand source: supplied course requests.
+Teachers: 23 active; 0 courses open to any teacher.
+Solver budget: 7200 seconds; 8 search workers; memory guard 16384 MB.
+Starting from 102 validated sections of run 20261207T104139Z_amoyn1u4 (input changed; re-checked before use).
+FEASIBLE ['2 course registrations did not fit without a clash; those students take the course outside the college or in a later term (missed_courses).', 'Complete timetable validated; global minimum section count is not proven.']
+Opened sections: 99; minimum proven: True
+Validation: 0 hard constraint violations.
+Historical source audit: 5 overlapping section pairs; see model_audit/historical_schedule_audit.json.
+Capacity-only section lower bound: 99
+Room-free project/training courses retained: 6; no fixed room/time reservations.
+Run saved in /home/lime/.local/state/massar/729a664915c166fa/massar_v2_output/runs/20261207T214621Z_fyfq67ky
+Published timetable: /home/lime/PycharmProjects/Massar/college_optimizer/massar_v2_output/timetable.csv
+=== Timetable check for every student ===
+Timetable check (/home/lime/PycharmProjects/Massar/college_optimizer/massar_v2_output/timetable.csv): 891 students.
+  full: 809
+  missing courses: 0
+  no schedule: 82
+  nothing to take: 0
+Courses that stop the most students:
+  0612333 مختبر خوارزميات الحاسوب: 23 students
+  0615205 أساسيات علم البيانات: 15 students
+  0615454 الإبصار الحاسوبي: 12 students
+  0613102 مقدمة في نظم المعلومات: 12 students
+  0615208 مختبر هندسة البيانات: 11 students
+  0614211 قضايا مهنية وأخلاقية في الحوسبة: 11 students
+  0615207 هندسة البيانات: 11 students
+  0614351 إدارة المشاريع البرمجية وجودتها: 8 students
+  0615435 مختبر إنترنت الأشياء: 7 students
+  0612413 البرمجة بلغة مرئية (2): 7 students
+Courses with fewer seats than students who want them:
+  0613101 أساسيات في تكنولوجيا المعلومات: 268 students, 223 seats
+  0612223 مختبر تراكيب البيانات: 219 students, 180 seats
+  0612112 لغة برمجة (1): 215 students, 180 seats
+  0612214 البرمجة الشيئية (1): 161 students, 132 seats
+  0612215 مختبر البرمجة الشيئية (1): 176 students, 152 seats
+  0612333 مختبر خوارزميات الحاسوب: 93 students, 76 seats
+  0612222 تراكيب البيانات: 97 students, 84 seats
+  0615204 مختبر برمجة علوم البيانات والذكاء الاصطناعي: 42 students, 30 seats
+  0612201 النظرية الاحتسابية: 104 students, 96 seats
+  0615208 مختبر هندسة البيانات: 37 students, 30 seats
+  0612321 خوارزميات الحاسوب: 83 students, 77 seats
+  0615206 مختبر أساسيات علم البيانات: 44 students, 38 seats
+  0615201 برمجة علوم البيانات والذكاء الاصطناعي: 36 students, 30 seats
+  0614204 مقدمة في هندسة البرمجيات: 194 students, 190 seats
+  0615454 الإبصار الحاسوبي: 16 students, 13 seats
+  0614490 مشروع تخرج - هندسة البرمجيات: 23 students, 20 seats
+  0612118 مختبر لغة برمجة (2): 79 students, 76 seats
+Per student: /home/lime/PycharmProjects/Massar/student_optimizer/output/timetable_check.csv
+=== Student planner ===
+الطالب: 02_SE_year2
+الجدول الجامعي: /home/lime/PycharmProjects/Massar/student_optimizer/university_timetable/university_timetable.csv
+ملف المواد المؤهلة: /home/lime/PycharmProjects/Massar/student_optimizer/output/eligible_courses.csv
+ملف النتائج: /home/lime/PycharmProjects/Massar/student_optimizer/output/student schedule/schedule.csv
+المواد المؤهلة المطروحة: 0612215، 0511231، 0612331، 0614422، 0614445، 0614448
+ساعات الفصل 9–18 (الهدف 15)، منها في الجدول 9–18، ومواد الكلية وحدها 9–15 (الهدف 12). فصل عادي: 9–18 ساعة، منها 9–15 ساعة من مواد الكلية (عادة 12).
+جدولك (متوسط) — اختيرت مواد جدولك من قائمة المواد المؤهلة بمجموع 12 ساعة معتمدة. الحضور الأحد، الاثنين، الثلاثاء، الأربعاء، الخميس، وأطول يوم يمتد 4 ساعات و30 دقيقة.
+  نظم تشغيل الحاسوب (شعبة 3)، تفاعل الإنسان مع الحاسوب والواجهات (شعبة 1)، تطوير البرمجيات وتوثيقها (شعبة 1)، فحص البرمجيات والأنظمة الذكية (شعبة 1)
+  إعادة مادة سابقة: 0613457 غير مدرجة — لا توجد شعبة منشورة هذا الفصل.
+  أضف 3 ساعات من متطلبات الجامعة (تُختار عند التسجيل، بدون موعد هنا).

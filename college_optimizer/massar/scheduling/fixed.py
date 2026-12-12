@@ -13,7 +13,7 @@ from massar.validation import prepare
 from .checker import inspect_solution
 from .constraints import add_group_constraints, add_objective, add_room_constraints
 from .memory import DEFAULT_MEMORY_MB, solve_with_memory_limit
-from .staffing import add_teacher_constraints, add_teacher_day_rules
+from .staffing import NO_TEACHER_WEIGHT, add_teacher_constraints, add_teacher_day_rules
 
 
 def _find_input_problems(ctx):
@@ -76,14 +76,53 @@ def group_coverage(ctx: Context) -> dict:
     }
 
 
+def _keep_clashes_apart(model, ctx, starts, hints):
+    """Keep apart the sections of clash pairs that the hinted timetable kept apart.
+
+    ``course_clash_weights`` lists course pairs that share students. The section search
+    places them at different times where it can; the later stages re-time sections with
+    other goals (teacher days, gaps, the real schedule's times) and could put them back
+    together. Every two sections of such a pair that did not meet at the same time in the
+    hints may not meet at the same time here either.
+    """
+    pairs = {tuple(p['course_codes']) for p in ctx['data'].get('course_clash_weights') or []}
+    if not pairs or not hints:
+        return 0
+    hinted = {a['event_id']: a['start'] for a in hints}
+    by_course = {}
+    for section_id, event_id in ctx['section_event'].items():
+        if event_id in hinted:
+            by_course.setdefault(ctx['sections'][section_id]['course_code'], set()).add(event_id)
+    added = 0
+    for first, second in pairs:
+        for a in by_course.get(first, ()):
+            for b in by_course.get(second, ()):
+                pa = ctx['patterns'][ctx['events'][a]['pattern_id']]
+                pb = ctx['patterns'][ctx['events'][b]['pattern_id']]
+                if a == b or not set(pa['days']) & set(pb['days']):
+                    continue
+                sa, sb = hinted[a], hinted[b]
+                if sa < sb + pb['duration'] and sb < sa + pa['duration']:
+                    continue  # They already met in the hints: no promise to keep.
+                before = model.new_bool_var(f'apart@{a}@{b}')
+                model.add(starts[a] + pa['duration'] <= starts[b]).only_enforce_if(before)
+                model.add(starts[b] + pb['duration'] <= starts[a]).only_enforce_if(before.Not())
+                added += 1
+    return added
+
+
 def solve_fixed(
     data: Data,
     optimize: bool = True,
     seconds: float = 30,
     hints: list[Record] | None = None,
     workers: int = 1,
+    keep_apart: bool = True,
 ) -> Result:
-    """Build and solve a timetable without changing input data or writing files."""
+    """Build and solve a timetable without changing input data or writing files.
+
+    With ``keep_apart``, clash pairs the hints kept apart stay apart (_keep_clashes_apart).
+    """
     need(type(optimize) is bool, 'optimize must be Boolean.')
     need(
         type(seconds) in (int, float) and math.isfinite(seconds) and seconds > 0,
@@ -120,9 +159,14 @@ def solve_fixed(
     idle_minutes = add_group_constraints(model, ctx, starts)
     staff_cost = add_teacher_day_rules(model, ctx, ctx['events'], starts, teacher_choices, score=optimize)
     staff_cost += getattr(model, 'load_cost', 0)  # Extra-hour preferences (settings/rules.csv).
+    staff_cost += NO_TEACHER_WEIGHT * sum(model.no_teacher)
     if optimize:
         add_objective(model, ctx, starts, idle_minutes, staff_cost)
+    elif model.no_teacher:
+        model.minimize(sum(model.no_teacher))  # Even without preferences, staff every section possible.
 
+    if keep_apart:
+        result['clash_pairs_kept_apart'] = _keep_clashes_apart(model, ctx, starts, hints)
     for assignment in hints or []:
         event_id = assignment['event_id']
         model.add_hint(starts[event_id], assignment['start'])

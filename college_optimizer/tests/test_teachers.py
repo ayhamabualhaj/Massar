@@ -22,31 +22,31 @@ CATALOG = {r['course_code'] for r in json.loads(
     (ROOT / 'course_requirements/five_majors_degree_plans.json').read_text())['records']}
 
 
-HEADER = 'teacher_id,teacher_name,active,rank,base_weekly_hours,max_extra_hours,historical_weekly_hours,courses\n'
+HEADER = 'teacher_id,teacher_name,active,rank,base_weekly_hours,max_extra_hours,wants_extra_hours,historical_weekly_hours,courses\n'
 
 
 def _settings(teachers):
     """Settings with one faculty course (Math) and one course taught outside IT (Calculus, in data/external.json)."""
     directory = Path(tempfile.mkdtemp())
     (directory / 'teachers.csv').write_text(HEADER + teachers)
-    (directory / 'courses.csv').write_text('course_code,course_name,category,catalog_types,enabled\n'
-                                         '0612102,Math,Faculty Requirements,كلية إجباري,1\n'
-                                         '0302106,Calculus,Faculty Requirements,كلية إجباري,1\n')
+    (directory / 'courses.csv').write_text('course_code,course_name,category,catalog_types,enabled,room\n'
+                                         '0612102,Math,Faculty Requirements,كلية إجباري,1,both\n'
+                                         '0302106,Calculus,Faculty Requirements,كلية إجباري,1,\n')
     return directory
 
 
 class TeacherSettingsTests(unittest.TestCase):
     def test_courses_column_controls_which_teacher_can_be_assigned(self):
-        directory = _settings('A,أ,1,دكتور,,,0,\nB,ب,1,مدرس,,,0,Math\n')
+        directory = _settings('A,أ,1,دكتور,,,,0,\nB,ب,1,مدرس,,,,0,Math\n')
         data = fixture((10,))
         data['sections'][0]['course_code'] = '0612102'
         selected = with_teachers(data, read_teachers(directory, CATALOG))
         result = solve(selected, plan_sections=False, optimize=False)
         self.assertEqual(result['assignments'][0]['teacher_id'], 'B')
-        (directory / 'teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,0,\nB,ب,1,مدرس,,,0,\n')
+        (directory / 'teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,,0,\nB,ب,1,مدرس,,,,0,\n')
         with self.assertRaisesRegex(InputError, '0612102: no active teacher selected'):
             with_teachers(data, read_teachers(directory, CATALOG))
-        (directory / 'teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,0,Calculus\n')
+        (directory / 'teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,,0,Calculus\n')
         with self.assertRaisesRegex(InputError, 'external'):
             read_teachers(directory, CATALOG)
 
@@ -77,14 +77,21 @@ class TeacherSettingsTests(unittest.TestCase):
             read_teachers(directory, CATALOG)
 
     def test_inactive_teachers_and_limits(self):
-        staff = read_teachers(_settings('A,أ,1,دكتور,,0,0,Math\nB,ب,0,مدرس,,,0,Math\n'), CATALOG)
+        staff = read_teachers(_settings('A,أ,1,دكتور,,0,,0,Math\nB,ب,0,مدرس,,,,0,Math\n'), CATALOG)
         self.assertEqual([t['id'] for t in staff['teachers']], ['A'])
         self.assertEqual(staff['teachers'][0]['max_weekly_minutes'], 720)  # doctor: 12 h base, no extra
         self.assertEqual(staff['qualifications'], {'0612102': ['A']})
 
+    def test_teachers_who_do_not_want_extra_hours_teach_their_base_only(self):
+        staff = read_teachers(_settings('A,أ,1,مدرس,,6,1,0,Math\nB,ب,1,مدرس,,6,0,0,Math\nC,ج,1,مدرس,,6,,0,Math\n'),
+                              CATALOG)
+        limits = {t['id']: (t['max_extra_minutes'], t['max_weekly_minutes']) for t in staff['teachers']}
+        self.assertEqual(limits, {'A': (360, 1260), 'B': (0, 900), 'C': (360, 1260)})  # blank = 1
+
     def test_invalid_rows_are_rejected(self):
-        for teachers in ['A,أ,2,مدرس,,,0,\n', 'A,أ,1,مدرس,abc,,0,\n', 'A,أ,1,بروف,,,0,\n',
-                         'A,أ,1,مدرس,,,0,Unknown course\n', 'A,أ,1,مدرس,,,0,Math; Math\n']:
+        for teachers in ['A,أ,2,مدرس,,,,0,\n', 'A,أ,1,مدرس,abc,,,0,\n', 'A,أ,1,بروف,,,,0,\n',
+                         'A,أ,1,مدرس,,,2,0,\n',
+                         'A,أ,1,مدرس,,,,0,Unknown course\n', 'A,أ,1,مدرس,,,,0,Math; Math\n']:
             with self.subTest(teachers=teachers), self.assertRaises(InputError):
                 read_teachers(_settings(teachers), CATALOG)
 
@@ -132,6 +139,20 @@ class TeacherAssignmentTests(unittest.TestCase):
         # sections at once, so no plan (and no timetable) is reported.
         result = solve(_staffed(data, ['A']), seconds=10)
         self.assertFalse(result['has_solution'])
+
+    def test_a_section_without_a_teacher_only_when_switched_on(self):
+        # One teacher, two sections that must run at the same time.
+        data = fixture((10, 10))
+        data['patterns']['P']['starts'] = [510]
+        data['rooms'].append(dict(id='R2', name_ar='قاعة', type='classroom', capacity=40, blackouts=[]))
+        data = _staffed(data, ['A'])
+        self.assertFalse(solve(data, seconds=5, plan_sections=False)['has_solution'])
+        data['sections_may_have_no_teacher'] = True
+        for optimize in (True, False):
+            result = solve(data, seconds=5, plan_sections=False, optimize=optimize)
+            self.assertTrue(result['has_solution'], result['diagnostics'])
+            self.assertEqual(sorted(a['teacher_id'] or '-' for a in result['assignments']), ['-', 'A'])
+            self.assertEqual(result['validation']['metrics']['sections_without_teacher'], 1)
 
     def test_section_search_respects_combined_teacher_hours(self):
         # 240 students fit in three 100-seat sections or four 60-seat sections; each

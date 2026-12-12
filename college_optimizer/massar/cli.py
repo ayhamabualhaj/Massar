@@ -6,8 +6,10 @@ import json
 import math
 import os
 import platform
+import subprocess
 import sys
 import time
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -17,6 +19,8 @@ from massar.budget import remaining, run_budget
 from massar.demand.supervision import assign_project_supervision
 from massar.errors import need
 from massar.reports.audit import official_issues
+from massar.reports.fill import fill_line, section_fill
+from massar.reports.not_offered import not_offered_rows
 from massar.sections import with_result_supervision
 
 from .demand.scenario import prepare_scenario
@@ -97,11 +101,13 @@ def main(argv: list[str] | None = None) -> int:
             run_dir = new_run_dir(state)
             try:
                 rules = read_rules(root / 'settings')
-                need(
-                    rules['demand_source'] == 'forecast' or args.requests or args.input,
-                    'settings/rules.csv: demand_source is students, so the course demand comes from the '
-                    'student records. Run the root main.py, which builds it first, or pass --requests.',
-                )
+                if rules['demand_source'] == 'students' and not (args.requests or args.input):
+                    need(
+                        not args.fixed_sections,
+                        'settings/rules.csv: demand_source is students, which plans sections from the '
+                        'student records; --fixed-sections keeps the sections as they are.',
+                    )
+                    args.requests = _requests_from_students(root)
                 if args.seconds is None:
                     args.seconds = (
                         DEFAULT_SECONDS if args.deterministic_work else rules['time_limit_minutes'] * 60
@@ -122,6 +128,27 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_NO_TIMETABLE
     finally:
         os.umask(old_mask)
+
+
+def _requests_from_students(root):
+    """Build the course requests from the student records, as the root main.py does first.
+
+    Runs the student side's demand step (student_optimizer/student_planner/demand.py) and
+    returns the course requests file it wrote.
+    """
+    student = root.parent / 'student_optimizer'
+    requests = student / 'output' / 'course_requests.json'
+    need(
+        (student / 'student_planner' / 'demand.py').is_file(),
+        f'settings/rules.csv: demand_source is students, but the student records program was not '
+        f'found at {student}. Pass --requests, or set demand_source to forecast.',
+    )
+    print('demand_source is students: building the course demand from the student records.', flush=True)
+    code = subprocess.run(
+        [sys.executable, '-m', 'student_planner.demand', '--output', str(requests)], cwd=student, check=False
+    ).returncode
+    need(code == 0, f'building the course demand from the student records stopped with exit code {code}.')
+    return requests
 
 
 def _run(root, args, out, state, run_dir):
@@ -201,11 +228,28 @@ def _run(root, args, out, state, run_dir):
         constraints=dict(rooms=True, student_groups=True, teachers=data['teachers_enabled']),
     )
     print(result['status'], result['diagnostics'])
+    seeded = result.get('search_statistics', {}).get('incumbent_hint_applied')
+    if hint is not None and seeded is not None:
+        print(
+            'The search started from the previous timetable.'
+            if seeded
+            else 'The previous timetable did not fit this input; the search started from scratch.',
+            flush=True,
+        )
     if result.get('section_plan'):
         plan = result['section_plan']
         print(f'Opened sections: {plan["opened_sections"]}; minimum proven: {plan["minimum_proven"]}')
     if result['validation']:
         print(f'Validation: {result["validation"]["hard_rule_violations"]} hard constraint violations.')
+    result['section_fill'] = section_fill(data, result)
+    if result['section_fill']:
+        print(fill_line(result['section_fill']), flush=True)
+    if data.get('closed_courses'):
+        result['closed_courses'] = data['closed_courses']
+    if args.input is None and result['has_solution']:
+        result['courses_not_offered'] = not_offered_rows(root / 'settings' / 'courses.csv', data, result)
+        reasons = Counter(row['السبب'] for row in result['courses_not_offered'])
+        print('Courses not offered: ' + '; '.join(f'{n} {reason}' for reason, n in reasons.items()), flush=True)
     result['release_issues'] = (
         official_issues(with_result_supervision(data, result), result)
         if args.official and result['has_solution']

@@ -27,7 +27,11 @@ from .enrollment import write_enrollment_reports
 from .external_courses import write_external_reports
 from .groups import write_group_reports
 from .historical_audit import write_historical_audit
+from .not_offered import COLUMNS as NOT_OFFERED_COLUMNS
 from .timetable import TABLE_COLUMNS, major_views, table_rows, teacher_views
+
+# The courses of settings/courses.csv the timetable does not offer, and why.
+NOT_OFFERED = 'courses_not_offered.csv'
 
 
 @contextmanager
@@ -126,6 +130,8 @@ def write_outputs(scenario, result: Result, run_dir: Path) -> Result:
     if not isinstance(columns, list) or sorted(columns) != sorted(TABLE_COLUMNS):
         raise ValueError('timetable_columns must contain each timetable header exactly once.')
     _write_csv(rows, run_dir / 'timetable.csv', columns)
+    if result.get('courses_not_offered') is not None:
+        _write_csv(result['courses_not_offered'], run_dir / NOT_OFFERED, NOT_OFFERED_COLUMNS)
     by_major = run_dir / 'by_major'
     by_major.mkdir(exist_ok=True)
     for program, program_rows in major_views(data, rows).items():
@@ -224,6 +230,9 @@ def _publish_plan(run_dir, out, reports_destination, timetable):
         (run_dir / 'timetable.csv', timetable),
         (run_dir / 'input_snapshot.json', out / 'input_snapshot.json'),
     ]
+    if (run_dir / NOT_OFFERED).is_file():
+        # Published next to the timetable, where the department reads it.
+        pairs.append((run_dir / NOT_OFFERED, timetable.parent / NOT_OFFERED))
     pairs += [(path, out / 'by_major' / path.name) for path in sorted((run_dir / 'by_major').glob('*.csv'))]
     pairs += [
         (path, out / 'by_teacher' / path.name) for path in sorted((run_dir / 'by_teacher').glob('*.csv'))

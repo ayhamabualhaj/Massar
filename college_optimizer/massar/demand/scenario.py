@@ -6,11 +6,13 @@ from pathlib import Path
 
 from massar.errors import need
 from massar.operations import CONTROL_FIELDS, apply_controls
+from massar.sections import close_small_courses, with_course_rooms
 from massar.settings import (
     apply_major_totals,
     apply_room_inventory,
     apply_student_counts,
     intake_counts,
+    read_course_rooms,
     read_course_switches,
     read_major_totals,
     read_room_inventory,
@@ -145,6 +147,12 @@ def _load_input(root, input_path):
     for key in ('current_year', 'current_semester'):
         need(key in rules, f'{root / "settings/rules.csv"}: {key} is missing.')
         forecast[key] = rules[key]
+    # A section must hold at least this share of its room's seats, or it is not opened.
+    forecast['minimum_section_fill'] = rules['minimum_section_fill_percent'] / 100
+    forecast['students_may_miss_courses'] = rules['students_may_miss_courses']
+    forecast['sections_may_have_no_teacher'] = rules['sections_may_have_no_teacher']
+    # A course is not opened when its students fill less than this share of its smallest room.
+    forecast['minimum_course_fill'] = rules['minimum_course_fill_percent'] / 100
     kinds = _read_json(root / 'data/course_types.json')
     forecast['field_training_course_codes'] = sorted(
         c for c, kind in kinds.items() if kind == 'field_training'
@@ -178,6 +186,12 @@ def _with_department_staff(root, data, forecast, curriculum, use_department):
     fill = forecast.get('minimum_section_fill', 0)
     if fill:
         data['minimum_section_fill'] = fill
+    if forecast.get('students_may_miss_courses'):
+        # A course that cannot fit a student's week is taken outside the college or later.
+        data['students_may_miss_courses'] = True
+    if forecast.get('sections_may_have_no_teacher'):
+        # A section no teacher can take is published without one (غير مسند).
+        data['sections_may_have_no_teacher'] = True
     if not use_department:
         return data
     catalog = curriculum or _read_json(root / 'course_requirements/five_majors_degree_plans.json')
@@ -250,6 +264,10 @@ def prepare_scenario(
     if source != 'section_counts':
         use_department = input_path is None or forecast.get('enabled') or not data['teachers_enabled']
         data = _with_department_staff(root, data, forecast, curriculum, use_department)
+        if input_path is None or forecast.get('enabled'):
+            # Like the room capacities: the settings apply unless a section list brings its own.
+            data = with_course_rooms(data, read_course_rooms(root / 'settings'))
+        data = close_small_courses(data, forecast.get('minimum_course_fill', 0))
     apply_controls(data, controls, fixed_sections)
     check_project_supervisors(data)
     return Scenario(data, reference, historical, curriculum, source)

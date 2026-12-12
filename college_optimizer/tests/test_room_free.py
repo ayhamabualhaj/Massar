@@ -66,7 +66,7 @@ class RoomFreeActivityTests(unittest.TestCase):
             self.assertNotIn('الحالة',row)
             self.assertEqual(row['القاعة'],'لا يتطلب قاعة')
             self.assertEqual(row['الحد الأقصى للطلبة'],
-                             row['عدد الطلبة'] if 'مشروع تخرج' in row['اسم المادة'] else 'لا يتطلب قاعة')
+                             '5' if 'مشروع تخرج' in row['اسم المادة'] else 'لا يتطلب قاعة')
             self.assertTrue(all(row[k]=='—' for k in ['من','إلى','الأيام']))
             self.assertGreater(int(row['عدد الطلبة']),0)
 

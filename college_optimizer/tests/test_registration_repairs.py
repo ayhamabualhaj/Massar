@@ -51,7 +51,7 @@ class RegistrationRepairTests(unittest.TestCase):
         self.assertTrue(result['has_solution'],result['diagnostics'])
         activities=[row for row in table_rows(requests,result) if row['رقم المادة']=='PROJECT']
         self.assertEqual([row['عدد الطلبة'] for row in activities],[5,5,5,4,4])
-        self.assertEqual([row['الحد الأقصى للطلبة'] for row in activities],[5,5,5,4,4])
+        self.assertEqual([row['الحد الأقصى للطلبة'] for row in activities],[5,5,5,5,5])
         self.assertTrue(all('الحالة' not in row for row in activities))
 
     def test_failed_request_run_exports_counts_without_assigned_times(self):
@@ -67,7 +67,8 @@ class RegistrationRepairTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             directory=Path(tmp)
             request=directory/'requests.json'
-            request.write_text(json.dumps([dict(id='R',students=2,course_codes=['0511336','0612490'])]))
+            # 5 students: the smallest lab (13 seats) must stay above minimum_course_fill_percent.
+            request.write_text(json.dumps([dict(id='R',students=5,course_codes=['0511336','0612490'])]))
             proc=subprocess.run([sys.executable,'-B',str(ROOT/'main.py'),'--requests',str(request),
                 '--output',str(directory/'out'),'--seconds','3','--no-optimize'],capture_output=True,text=True)
             self.assertEqual(proc.returncode,0,proc.stdout+proc.stderr)

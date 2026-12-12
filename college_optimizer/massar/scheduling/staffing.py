@@ -22,6 +22,14 @@ DEFAULT_EXTRA_SPREAD_MINUTES = 180
 # much in the timetable score (a minute of group idle time costs 100).
 EXTRA_MINUTE_WEIGHT = 300
 LARGEST_EXTRA_WEIGHT = 300
+# With ``sections_may_have_no_teacher``, a section may be left without a teacher.
+# Each one costs more than any realistic sum of the other preferences, so it
+# happens only when no teacher assignment exists.
+NO_TEACHER_WEIGHT = 10**9
+
+
+def no_teacher_allowed(ctx):
+    return ctx['data'].get('sections_may_have_no_teacher', False)
 
 
 def _weekly_minutes(ctx, section):
@@ -113,6 +121,7 @@ def _add_load_rules(model, ctx, sections, workload, opened):
 def add_teacher_constraints(model, ctx, starts, sections=None, opened=None):
     """Enforce instructor availability, qualifications, and teaching limits when assigning classes."""
     choices = {}
+    model.no_teacher = []
     if not ctx['data']['teachers_enabled']:
         return choices
     daily = defaultdict(list)
@@ -132,7 +141,13 @@ def add_teacher_constraints(model, ctx, starts, sections=None, opened=None):
                         starts[sid], pattern['duration'], selected, f'teacher@{sid}@{tid}@{day}'
                     )
                 )
-        model.add(sum(choices[sid].values()) == (opened[sid] if opened is not None else 1))
+        needed = opened[sid] if opened is not None else 1
+        if no_teacher_allowed(ctx):
+            nobody = model.new_bool_var(f'no_teacher@{sid}')
+            model.no_teacher.append(nobody)
+            model.add(sum(choices[sid].values()) + nobody == needed)
+        else:
+            model.add(sum(choices[sid].values()) == needed)
     for row in ctx['data'].get('supervision', []):
         workload[row['teacher_id']].append(row['weekly_minutes'])
     for tid, teacher in ctx['teachers'].items():
@@ -153,10 +168,12 @@ def add_teacher_constraints(model, ctx, starts, sections=None, opened=None):
 def check_teachers(ctx, scheduled, errors):
     """Independent validation; do not trust the solver's teacher choices.
 
-    Returns the load preference cost (see :func:`load_score`).
+    Returns the load preference cost (see :func:`load_score`) and the number of
+    sections left without a teacher (allowed only with ``sections_may_have_no_teacher``).
     """
     if not ctx['data']['teachers_enabled']:
-        return 0
+        return 0, 0
+    no_teacher = 0
     daily = defaultdict(list)
     workload = defaultdict(int)
     for eid, assignment in scheduled.items():
@@ -165,6 +182,9 @@ def check_teachers(ctx, scheduled, errors):
         if not event['teacher_ids']:
             if tid is not None:
                 errors.append(f'{eid}: teacher assigned to a section taught outside IT.')
+            continue
+        if tid is None and no_teacher_allowed(ctx):
+            no_teacher += 1
             continue
         if tid not in event['teacher_ids']:
             errors.append(f'{eid}: unknown or unqualified teacher.')
@@ -209,7 +229,7 @@ def check_teachers(ctx, scheduled, errors):
             for second in meetings[i + 1 :]:
                 if max(first[0], second[0]) < min(first[1], second[1]):
                     errors.append(f'Teacher clash {tid}, day {day}: {first[2]}, {second[2]}.')
-    return load_score(ctx, workload)
+    return load_score(ctx, workload), no_teacher
 
 
 def add_teacher_day_rules(model, ctx, sections, starts, choices, score=False):

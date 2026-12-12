@@ -123,6 +123,20 @@ class EngineTests(unittest.TestCase):
         d['objective_weights']['group_idle_minutes']=100
         self.assertEqual(solve(d)['validation']['metrics']['group_idle_minutes'],0)
 
+    def test_retiming_keeps_clash_pairs_apart_that_the_hints_kept_apart(self):
+        from massar.scheduling.fixed import solve_fixed
+        d=fixture();d['groups']=[];d['rooms'].append(dict(d['rooms'][0],id='R2'))
+        for s in d['sections']:
+            s['source_start']=510  # The real schedule pulls both courses to 08:30.
+        d['course_clash_weights']=[dict(course_codes=['001','002'],students=10)]
+        hints=[dict(event_id='S1',start=510,room_id='R'),dict(event_id='S2',start=570,room_id='R2')]
+        starts=lambda r:{a['event_id']:a['start'] for a in r['assignments']}
+        kept=solve_fixed(d,seconds=2,hints=hints)
+        self.assertTrue(kept['has_solution']);self.assertEqual(kept['clash_pairs_kept_apart'],1)
+        self.assertNotEqual(starts(kept)['S1'],starts(kept)['S2'])
+        free=solve_fixed(d,seconds=2,hints=hints,keep_apart=False)
+        self.assertEqual(starts(free),{'S1':510,'S2':510})
+
 
 
 if __name__ == "__main__":

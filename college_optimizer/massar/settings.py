@@ -67,6 +67,14 @@ def _demand_source(text: str) -> str | None:
     return text if text in DEMAND_SOURCES else None
 
 
+def _percent(text: str) -> int | None:
+    return int(text) if text.isdecimal() and int(text) < 100 else None
+
+
+def _registration_percent(text: str) -> int | None:
+    return int(text) if text.isdecimal() and 1 <= int(text) <= 100 else None
+
+
 RULES = {
     'time_limit_minutes': (_minutes, f'a positive number of minutes up to {MAX_TIME_LIMIT_MINUTES}'),
     'current_year': (_year, 'a year such as 2026'),
@@ -74,6 +82,11 @@ RULES = {
     'extra_only_after_every_base_load_is_full': (_switch, '0 or 1'),
     'extra_hours_shared_evenly': (_switch, '0 or 1'),
     'demand_source': (_demand_source, 'forecast or students'),
+    'minimum_section_fill_percent': (_percent, 'a whole number from 0 to 99'),
+    'minimum_course_fill_percent': (_percent, 'a whole number from 0 to 99'),
+    'students_may_miss_courses': (_switch, '0 or 1'),
+    'sections_may_have_no_teacher': (_switch, '0 or 1'),
+    'registration_percent': (_registration_percent, 'a whole number from 1 to 100'),
 }
 """Each setting in ``rules.csv``, how its value is read, and what the value must be."""
 RULE_DEFAULTS = {
@@ -81,6 +94,11 @@ RULE_DEFAULTS = {
     'extra_only_after_every_base_load_is_full': True,
     'extra_hours_shared_evenly': True,
     'demand_source': 'forecast',
+    'minimum_section_fill_percent': 20,
+    'minimum_course_fill_percent': 0,
+    'students_may_miss_courses': False,
+    'sections_may_have_no_teacher': False,
+    'registration_percent': 100,
 }
 """Values for settings left out of ``rules.csv``. The current year and semester have none."""
 
@@ -273,7 +291,12 @@ COURSE_CATEGORIES = (
     'Faculty-College Elective Courses',
     'Major Elective Courses',
 )
-COURSE_COLUMNS = ['course_code', 'course_name', 'category', 'catalog_types', 'enabled']
+COURSE_COLUMNS = ['course_code', 'course_name', 'category', 'catalog_types', 'enabled', 'room']
+# Where a course may meet: a classroom only, a computer lab only, either, or online (a set time,
+# no room); no_room for a
+# graduation project or field training, which meets without a room. Blank keeps the room type
+# of the course's sections in the scheduling data (used for courses taught outside the college).
+COURSE_ROOMS = ('classroom', 'lab', 'both', 'online', 'no_room')
 
 
 def read_course_switches(directory: Path | str, catalog_codes: set[str]) -> dict[str, bool]:
@@ -288,8 +311,28 @@ def read_course_switches(directory: Path | str, catalog_codes: set[str]) -> dict
         need(code not in switches, f'{path}:{line}: duplicate course {code}.')
         need(category in COURSE_CATEGORIES, f'{path}:{line}: invalid category for {code}.')
         need(flag in ('0', '1'), f'{path}:{line}: {code} enabled must be 1 or 0.')
+        room = row['room'].strip()
+        need(
+            room in ('', *COURSE_ROOMS),
+            f'{path}:{line}: {code} room must be classroom, lab, both, online, no_room or blank, not {room!r}.',
+        )
         switches[code] = flag == '1'
     return switches
+
+
+def read_course_rooms(directory: Path | str) -> dict[str, str]:
+    """The ``room`` column of ``courses.csv``: course code -> classroom, lab or both (blank left out)."""
+    path = Path(directory) / 'courses.csv'
+    rooms = {}
+    for line, row in enumerate(_rows(path, COURSE_COLUMNS), 2):
+        room = row['room'].strip()
+        need(
+            room in ('', *COURSE_ROOMS),
+            f'{path}:{line}: {row["course_code"]} room must be classroom, lab, both, online, no_room or blank, not {room!r}.',
+        )
+        if room:
+            rooms[row['course_code'].strip()] = room
+    return rooms
 
 
 # Teachers
@@ -301,6 +344,7 @@ TEACHER_COLUMNS = [
     'rank',
     'base_weekly_hours',
     'max_extra_hours',
+    'wants_extra_hours',
     'historical_weekly_hours',
     'courses',
 ]
@@ -353,6 +397,11 @@ def _read_teacher_list(
         extra = _hours(
             row['max_extra_hours'], DEFAULT_MAX_EXTRA_HOURS, f'{path}:{line}: {tid} max_extra_hours'
         )
+        # The teacher's own choice: 1 = may teach up to max_extra_hours above base, 0 = base only.
+        wants_extra = row['wants_extra_hours'].strip() or '1'
+        need(wants_extra in ('0', '1'), f'{path}:{line}: {tid} wants_extra_hours must be 1 or 0.')
+        if wants_extra == '0':
+            extra = 0
         if active == '0':
             continue
         teachers[tid] = dict(

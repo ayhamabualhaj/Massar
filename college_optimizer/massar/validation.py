@@ -5,7 +5,7 @@ from collections import defaultdict
 from massar.errors import need, whole
 from massar.operations import validate_operations
 from massar.records import Context, Data, Record
-from massar.sections import activity_type, minimum_enrollment, section_pool
+from massar.sections import activity_type, largest_room, minimum_enrollment, section_pool
 from massar.weekdays import sunday_input
 
 OBJECTIVE_KEYS = {
@@ -264,7 +264,12 @@ def _eligible_rooms(events, rooms, compatibility, sections=None, patterns=None, 
             return True
         return all(
             sections[sid]['students']
-            >= minimum_enrollment(room['capacity'], demand[section_pool(sections[sid], patterns)], fill)
+            >= minimum_enrollment(
+                room['capacity'],
+                demand[section_pool(sections[sid], patterns)],
+                fill,
+                largest_room(rooms.values(), compatibility, event['room_requirement']),
+            )
             for sid in event['source_ids']
         )
 
@@ -291,6 +296,10 @@ def prepare(data: Data) -> Context:
     need(type(data.get('teachers_enabled')) is bool, 'teachers_enabled must be Boolean.')
     need(
         type(data.get('teacher_extra_after_base', True)) is bool, 'teacher_extra_after_base must be Boolean.'
+    )
+    need(
+        type(data.get('sections_may_have_no_teacher', False)) is bool,
+        'sections_may_have_no_teacher must be Boolean.',
     )
     need(
         type(data.get('teacher_extra_shared_evenly', True)) is bool,

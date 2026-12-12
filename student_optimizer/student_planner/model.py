@@ -74,20 +74,20 @@ class Selection:
         self.model.add(total >= request.min_credits).only_enforce_if([v.Not() for v in training])
         measured = total
         if request.college_limits:
-            # First year: college (IT) courses alone have their own range and target.
+            # College (IT) courses alone have their own range, and may carry the target.
             types = table.course_types
             measured = sum(table.credits[c] * take for c, take in self.enrolled.items()
                            if types.get(c, "college") == "college")
             low, high = request.college_limits
             self.model.add(measured <= high)
             self.model.add(measured >= low).only_enforce_if([v.Not() for v in training])
-            if request.college_target:
-                # Aiming at college hours alone, related courses (calculus, physics, ...) join
-                # only when requested; otherwise a neat week could pull one in uninvited.
+            if request.college_target and request.load_rule == "first_year":
+                # A first year aims at college hours alone: related courses (calculus,
+                # physics, ...) join only when requested, or a neat week could pull one in.
                 for code, take in self.enrolled.items():
                     if types.get(code) == "related" and code not in request.courses:
                         self.model.add(take == 0)
-            else:
+            elif not request.college_target:
                 measured = total
         target = request.target_credits
         if target is None:

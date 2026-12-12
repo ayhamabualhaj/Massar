@@ -18,7 +18,7 @@ from massar.budget import remaining
 from massar.errors import need
 from massar.operations import section_limit, transit
 from massar.records import Data, Result
-from massar.sections import minimum_enrollment, planned_data, section_pool
+from massar.sections import largest_room, minimum_enrollment, planned_data, section_pool
 from massar.validation import prepare
 
 from . import fixed
@@ -79,9 +79,16 @@ def _travel_conflicts(ctx, pools, options):
 
 
 def _build(ctx, route_limit):
-    """Model possible room and time assignments and the routes students can take through them."""
+    """Model possible room and time assignments and the routes students can take through them.
+
+    With ``students_may_miss_courses``, a route may leave out a course it cannot fit (its
+    students take it outside the college or in a later term). Each missed registration
+    costs more than any number of sections, so the search misses as few as it can.
+    """
     data = ctx['data']
+    soft = bool(data.get('students_may_miss_courses'))
     model = cp_model.CpModel()
+    model.missed = {}
     pools = defaultdict(list)
     for sid in ctx['section_event']:
         section = ctx['sections'][sid]
@@ -129,7 +136,12 @@ def _build(ctx, route_limit):
                     smallest = (
                         1
                         if rid is None
-                        else minimum_enrollment(capacity, demand, data.get('minimum_section_fill', 0))
+                        else minimum_enrollment(
+                            capacity,
+                            demand,
+                            data.get('minimum_section_fill', 0),
+                            largest_room(ctx['rooms'].values(), data['compatibility'], key[2]),
+                        )
                     )
                     model.add(students >= smallest * chosen)
                     model.add(students <= capacity * chosen)
@@ -143,6 +155,9 @@ def _build(ctx, route_limit):
                                     start, pattern['duration'], chosen, f'room@{tag}@{day}'
                                 )
                             )
+        if soft:
+            # Seats match the students who attend, set once the routes are built.
+            continue
         model.add(sum(load for (option, _), load in loads.items() if option[0] == key) == demand)
         # Expose the proven per-course capacity bound to search directly.
         maximum = (
@@ -189,7 +204,7 @@ def _build(ctx, route_limit):
     for intervals in daily.values():
         model.add_no_overlap(intervals)
     model.committed_slots = _commit_slots(model, data, opened)
-    _add_teacher_hour_limits(model, ctx, opened)
+    teacher_over, teacher_most = _add_teacher_hour_limits(model, ctx, opened)
 
     conflicts = _travel_conflicts(ctx, pools, options)
     routes, demand_by_time = [], defaultdict(list)
@@ -223,7 +238,18 @@ def _build(ctx, route_limit):
                                 start, pattern['duration'], selected, f'attend@{name}@{option}@{day}'
                             )
                         )
-                model.add(sum(flags[key].values()) == active)
+                if soft:
+                    missed = model.new_bool_var(f'miss@{name}@{key}')
+                    students = model.new_int_var(0, group['students'], f'missed@{name}@{key}')
+                    model.add(sum(flags[key].values()) + missed == active)
+                    model.add(students == size).only_enforce_if(missed)
+                    model.add(students == 0).only_enforce_if(missed.Not())
+                    model.missed[gid, index, key] = (missed, students)
+                else:
+                    model.add(sum(flags[key].values()) == active)
+            if soft:
+                # A route keeps at least one course: a group cannot be left with none.
+                model.add(sum(f for alternatives in flags.values() for f in alternatives.values()) >= active)
             for intervals in daily.values():
                 model.add_no_overlap(intervals)
             for (left, right), pairs in conflicts.items():
@@ -234,11 +260,76 @@ def _build(ctx, route_limit):
         model.add(sum(sizes) == group['students'])
         for first, second in pairwise(sizes):
             model.add(first >= second)
-    for course_options in options.values():
+    for key, course_options in options.items():
         for option in course_options:
             model.add(sum(demand_by_time[option]) <= sum(supply[option]))
-    model.minimize(sum(opened.values()))
+        if soft:
+            model.add(
+                sum(load for (option, _), load in loads.items() if option[0] == key)
+                == sum(count for option in course_options for count in demand_by_time[option])
+            )
+    clash, clash_most = _course_clashes(model, ctx, opened)
+    sections = SECTION_COST * sum(opened.values()) if clash_most else sum(opened.values())
+    section_most = (SECTION_COST if clash_most else 1) * len(opened)
+    # Teaching above the teacher limits (soft only with sections_may_have_no_teacher) costs
+    # more than every possible section and clash together.
+    teacher_weight = section_most + clash_most + 1
+    teacher = teacher_weight * teacher_over
+    if soft:
+        # Missing one registration costs more than everything else together.
+        weight = teacher_weight * (teacher_most + 1)
+        model.minimize(weight * sum(students for _, students in model.missed.values())
+                       + teacher + sections + clash)
+    else:
+        model.minimize(teacher + sections + clash)
     return model, opened, loads, sources, routes
+
+
+# Course clashes are counted in students times CLASH_SLOT minutes of overlap on one day. One
+# more section is worth opening when it removes SECTION_COST of them (for example 20
+# students whose two courses overlap 90 minutes on two days are 20 * 3 * 2 = 120).
+CLASH_SLOT = 30
+SECTION_COST = 100
+
+
+def _course_clashes(model, ctx, opened):
+    """The overlap of course pairs that share students but are not requested together.
+
+    ``course_clash_weights`` (from the requests' ``avoid_clash_with``) gives each pair's
+    shared students. For every CLASH_SLOT-minute slot of a day, a course is busy when any of
+    its sections meets then; a pair costs its students for each slot where both are busy.
+    Students of a busy slot may still have another section of the course, so this keeps the
+    courses apart where it can without forbidding any timetable. Returns (cost, largest cost).
+    """
+    weights = ctx['data'].get('course_clash_weights') or []
+    codes = {c for pair in weights for c in pair['course_codes']}
+    covering = defaultdict(list)
+    for (option, _), chosen in opened.items():
+        (key, pid, start) = option
+        if key[0] not in codes:
+            continue
+        pattern = ctx['patterns'][pid]
+        first, last = start // CLASH_SLOT, math.ceil((start + pattern['duration']) / CLASH_SLOT)
+        for day in pattern['days']:
+            for slot in range(first, last):
+                covering[key[0], day, slot].append(chosen)
+    busy = {}
+    for place, chosen in covering.items():
+        busy[place] = model.new_bool_var(f'busy@{place}')
+        for flag in chosen:
+            model.add_implication(flag, busy[place])
+    terms, most = [], 0
+    for pair in weights:
+        first, second = pair['course_codes']
+        for (code, day, slot), flag in busy.items():
+            other = busy.get((second, day, slot))
+            if code != first or other is None:
+                continue
+            both = model.new_bool_var(f'clash@{first}@{second}@{day}@{slot}')
+            model.add_bool_or([flag.Not(), other.Not(), both])
+            terms.append(pair['students'] * both)
+            most += pair['students']
+    return sum(terms), most
 
 
 SMALL_TEACHER_GROUP = 3
@@ -277,9 +368,35 @@ def _teacher_rules(ctx, keys):
     return qualified, hours, concurrent, bases
 
 
+# Soft teacher limits: teaching above a group's weekly limit is counted in steps of
+# TEACHER_OVER_STEP minutes, at most TEACHER_OVER_STEPS of them (50 hours); at most
+# TEACHER_OVER_AT_ONCE more sections than teachers may meet at once.
+TEACHER_OVER_STEP = 30
+TEACHER_OVER_STEPS = 100
+TEACHER_OVER_AT_ONCE = 10
+
+
 def _add_teacher_hour_limits(model, ctx, opened):
-    """Open no more teaching than the qualified teachers can cover, in hours and at once."""
+    """Open no more teaching than the qualified teachers can cover, in hours and at once.
+
+    With ``sections_may_have_no_teacher`` these limits are soft: teaching above them is
+    allowed (those sections go without a teacher) but costs per minute. Kept hard, together
+    with the fill rule they left the search unable to find any timetable in two hours.
+    Returns (cost, largest cost); both 0 when the limits are hard.
+    """
     qualified, hours, concurrent, bases = _teacher_rules(ctx, {option[0] for option, _ in opened})
+    soft = bool(ctx['data'].get('sections_may_have_no_teacher'))
+    over, most = [], 0
+
+    def allowance(limit, upper, name, unit=1):
+        """``limit``, raised in soft mode by up to ``upper`` costed steps of ``unit``."""
+        nonlocal most
+        if not soft:
+            return limit
+        extra = model.new_int_var(0, upper, f'teacher_over@{name}')
+        over.append(extra)
+        most += upper
+        return limit + unit * extra
 
     def exclusive(key, limited):
         return bool(qualified.get(key)) and set(qualified[key]) <= limited
@@ -290,7 +407,8 @@ def _add_teacher_hour_limits(model, ctx, opened):
     for limited, limit, base in hours:
         model.add(
             sum(key[3] * chosen for ((key, _, _), _), chosen in opened.items() if exclusive(key, limited))
-            <= base + (limit - base) * extra
+            <= allowance(base + (limit - base) * extra, TEACHER_OVER_STEPS, f'hours@{sorted(limited)}',
+                         TEACHER_OVER_STEP)
         )
     if not ctx['data'].get('teacher_extra_after_base', True):
         model.add(extra == 1)  # Extra hours do not wait for every base load.
@@ -329,8 +447,14 @@ def _add_teacher_hour_limits(model, ctx, opened):
                             f'teach@{sorted(limited)}@{option}@{room}@{day}',
                         )
                     )
-        for intervals in daily.values():
-            model.add_cumulative(intervals, [1] * len(intervals), len(limited))
+        for day, intervals in daily.items():
+            # In soft mode each extra section at once costs as much as one step of hours.
+            at_once = allowance(len(limited), min(len(intervals), TEACHER_OVER_AT_ONCE),
+                                f'at_once@{sorted(limited)}@{day}')
+            model.add_cumulative(intervals, [1] * len(intervals), at_once)
+    if soft and over:
+        return sum(over), most
+    return 0, 0
 
 
 def _meets_teacher_rules(ctx, tags):
@@ -350,12 +474,15 @@ def _apply_hint(ctx, model, opened, loads, routes, hint):
 
     Check both allowed meeting options and complete student bundles before
     using an incumbent as an upper bound. Incompatible hints are ignored.
+    With ``students_may_miss_courses``, the courses the previous timetable left out
+    (``missed_courses``) are seeded as missed, so such a timetable can seed the search too.
     """
     if not isinstance(hint, dict) or not hint.get('has_solution'):
         return False
+    soft = bool(ctx['data'].get('students_may_miss_courses'))
     try:
         planned = prepare(planned_data(ctx['data'], hint))
-        check_enrollments(ctx, planned)
+        check_enrollments(ctx, planned, hint.get('missed_courses', []))
         if not inspect_solution(planned, hint['assignments'])['valid']:
             return False
         sections = planned['sections']
@@ -387,39 +514,124 @@ def _apply_hint(ctx, model, opened, loads, routes, hint):
         for group, size, flags in routes:
             available[group['id']].append((size, flags))
         values = []
+        # Groups whose previous routes cannot be written in this model (for example, re-timed
+        # by staffing into more combinations than solver_route_limit): left for the search to
+        # place; everything else is still seeded, as a starting point only.
+        unplaced = 0
         for gid, candidates in available.items():
             choices = sorted(bundles[gid].items(), key=lambda pair: (-pair[1], pair[0]))
-            if len(choices) > len(candidates):
-                return False
+            group_values = []
             for index, (size, flags) in enumerate(candidates):
+                if len(choices) > len(candidates):
+                    break
                 bundle, count = choices[index] if index < len(choices) else ((), 0)
                 selected = {option[0]: option for option in bundle}
+                # A course the group missed is simply not in its bundle (soft mode only).
+                missing = set(flags) - set(selected) if count else set()
                 if count and (
-                    set(selected) != set(flags) or any(selected[key] not in flags[key] for key in flags)
+                    not set(selected) <= set(flags)
+                    or (missing and not soft)
+                    or not selected
+                    or any(selected[key] not in flags[key] for key in selected)
                 ):
-                    return False
-                values.append((size, count))
+                    break
+                group_values.append((size, count))
                 for key, alternatives in flags.items():
-                    values.extend(
+                    group_values.extend(
                         (flag, int(option == selected.get(key))) for option, flag in alternatives.items()
                     )
+                    if soft:
+                        missed, students = model.missed[gid, index, key]
+                        group_values.append((missed, int(key in missing)))
+                        group_values.append((students, count if key in missing else 0))
+            else:
+                values.extend(group_values)
+                continue
+            unplaced += 1
         values.extend((var, int(tag in previous)) for tag, var in opened.items())
         values.extend((var, previous.get(tag, 0)) for tag, var in loads.items())
     except (KeyError, TypeError, ValueError):
         return False
     for variable, value in values:
         model.add_hint(variable, value)
-    if hint.get('hint_only') or not _meets_teacher_rules(ctx, previous):
+    if unplaced or hint.get('hint_only') or not _meets_teacher_rules(ctx, previous):
         # Built under other teacher settings: a starting point only, not an upper
         # bound on sections and never a fallback result.
         return 'partial'
-    model.add(sum(opened.values()) <= len(previous))
+    if not soft:
+        # With missed courses allowed, a timetable that misses fewer may need more sections.
+        model.add(sum(opened.values()) <= len(previous))
     return True
 
 
-def _extract(ctx, solver, opened, loads, sources, routes, lock_options):
+def _hint_previous_sections(model, ctx, opened, loads, hint):
+    """Seed only the previous timetable's sections when the whole timetable cannot seed the search.
+
+    When the demand changed (other student groups, more seats, other courses), _apply_hint
+    refuses the previous timetable and the search used to start from nothing. Its sections,
+    times and rooms are still a good start: each one that is still a possible section here is
+    hinted open with its previous students, and the search adds or moves the rest. A hint
+    only guides the search; it never decides the result. Returns the number of hinted sections.
+    """
+    if not isinstance(hint, dict) or not hint.get('has_solution'):
+        return 0
+    sections = {s['id']: s for s in hint.get('planned_sections') or ()}
+    previous = {}
+    for assignment in hint.get('assignments') or ():
+        section = sections.get(assignment.get('event_id'))
+        if section is None or section.get('pattern_id') not in ctx['patterns']:
+            continue
+        option = (section_pool(section, ctx['patterns']), section['pattern_id'], assignment['start'])
+        tag = (option, assignment.get('room_id'))
+        if tag in opened and tag not in previous:
+            previous[tag] = section['students']
+    for tag, students in previous.items():
+        model.add_hint(opened[tag], 1)
+        model.add_hint(loads[tag], students)
+    return len(previous)
+
+
+# The first phase (see _first_plan) gets at most this share of the search time.
+FIRST_PLAN_SHARE = 0.25
+FIRST_PLAN_MAX_SECONDS = 1200
+
+
+def _first_plan(data, route_limit, seconds, workers):
+    """A quick first timetable without the teacher rules, as {variable name: value}.
+
+    With the teacher limits in the model, the search could run for hours without finding
+    any timetable; without them it finds one in a few minutes. With soft teacher limits
+    (``sections_may_have_no_teacher``) that timetable is also a valid start for the full
+    search, which then lowers the teaching above the limits. Returns None if none is found.
+    """
+    free = dict(data, teachers=[],
+                sections=[dict(s, teacher_ids=[]) for s in data['sections']])
+    model, *_ = _build(prepare(free), route_limit)
+    model.clear_objective()
+    solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = max(0.001, seconds)
+    solver.parameters.num_workers = workers
+    solver.parameters.random_seed = 0
+    if solver.solve(model) not in (cp_model.FEASIBLE, cp_model.OPTIMAL):
+        return None
+    return {v.name: solver.value(model.get_int_var_from_proto_index(i))
+            for i, v in enumerate(model.proto.variables) if v.name}
+
+
+def _hint_first_plan(model, values):
+    """Hint every variable of ``model`` that the first plan has a value for."""
+    model.clear_hints()
+    count = 0
+    for i, v in enumerate(model.proto.variables):
+        if v.name in values:
+            model.add_hint(model.get_int_var_from_proto_index(i), values[v.name])
+            count += 1
+    return count
+
+
+def _extract(ctx, solver, opened, loads, sources, routes, lock_options, missed_vars=None):
     """Turn the solver's choices into sections, student groups, and timetable assignments."""
-    sections, assignments, groups = [], [], []
+    sections, assignments, groups, missed = [], [], [], []
     seats, serial = defaultdict(list), defaultdict(int)
     by_tag = {
         tag: sid
@@ -466,13 +678,22 @@ def _extract(ctx, solver, opened, loads, sources, routes, lock_options):
 
     serial = defaultdict(int)
     used_ids = set(ctx['groups'])
+    route_index = defaultdict(int)
     for source, size, flags in routes:
+        index = route_index[source['id']]
+        route_index[source['id']] += 1
         unassigned = solver.value(size)
         if not unassigned:
             continue
+        skipped = [
+            key
+            for key in flags
+            if missed_vars and solver.boolean_value(missed_vars[source['id'], index, key][0])
+        ]
         options = [
             next(option for option, selected in alternatives.items() if solver.boolean_value(selected))
-            for alternatives in flags.values()
+            for key, alternatives in flags.items()
+            if key not in skipped
         ]
         while unassigned:
             selected_seats = [next(seat for seat in seats[option] if seat[1] > 0) for option in options]
@@ -490,6 +711,9 @@ def _extract(ctx, solver, opened, loads, sources, routes, lock_options):
                 section_ids=[seat[0] for seat in selected_seats],
             )
             groups.append(group)
+            missed.extend(
+                dict(group_id=gid, course_code=key[0], pool=list(key), students=count) for key in skipped
+            )
             for seat in selected_seats:
                 seat[1] -= count
             unassigned -= count
@@ -499,7 +723,8 @@ def _extract(ctx, solver, opened, loads, sources, routes, lock_options):
             enrolled[sid] += group['students']
     for section in sections:
         section['unmodeled_student_count'] = section['students'] - enrolled[section['id']]
-    return dict(ctx['data'], sections=sections, groups=groups, section_pattern_options={}), assignments
+    effective = dict(ctx['data'], sections=sections, groups=groups, section_pattern_options={})
+    return effective, assignments, missed
 
 
 def _section_summary(ctx, effective, lower, bound, seconds):
@@ -624,8 +849,19 @@ def solve_slot_sections(
             for a in exclude['assignments']
         }
         model.add(sum(var.Not() if tag in old_tags else var for tag, var in opened.items()) >= 1)
+    previous = hints
     hints = _current_hint(ctx, hints)
     hint_applied = _apply_hint(ctx, model, opened, loads, routes, hints)
+    seeded_sections = first_plan = 0
+    workers = data.get('solver_workers', 4)
+    need(type(workers) is int and workers in (1, 2, 4, 8), 'Invalid worker count.')
+    if not hint_applied:
+        seeded_sections = _hint_previous_sections(model, ctx, opened, loads, previous)
+        if data.get('sections_may_have_no_teacher') and data.get('teachers') and not exclude:
+            values = _first_plan(data, route_limit,
+                                 min(seconds * FIRST_PLAN_SHARE, FIRST_PLAN_MAX_SECONDS), workers)
+            if values:
+                first_plan = _hint_first_plan(model, values)
     build_seconds = time.monotonic() - beginning
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = max(0.001, seconds - build_seconds)
@@ -634,8 +870,6 @@ def solve_slot_sections(
         solver.parameters.max_time_in_seconds = min(
             solver.parameters.max_time_in_seconds, max(0.001, handoff_at - time.monotonic())
         )
-    workers = data.get('solver_workers', 4)
-    need(type(workers) is int and workers in (1, 2, 4, 8), 'Invalid worker count.')
     solver.parameters.num_workers = workers
     solver.parameters.random_seed = 0
     if progress:
@@ -674,6 +908,8 @@ def solve_slot_sections(
         backend='room_time_slots',
         route_limit=route_limit,
         incumbent_hint_applied=hint_applied,
+        previous_sections_hinted=seeded_sections,
+        first_plan_variables_hinted=first_plan,
     )
     if status not in (cp_model.FEASIBLE, cp_model.OPTIMAL):
         if hint_applied is True and status == cp_model.UNKNOWN:
@@ -724,15 +960,17 @@ def solve_slot_sections(
             )
         result['solver_seconds'] = time.monotonic() - beginning
         return result
-    effective, assignments = _extract(ctx, solver, opened, loads, sources, routes, model.committed_slots)
+    effective, assignments, missed = _extract(
+        ctx, solver, opened, loads, sources, routes, model.committed_slots, model.missed
+    )
     planned = prepare(effective)
-    check_enrollments(ctx, planned)
+    check_enrollments(ctx, planned, missed)
     validation = inspect_solution(planned, assignments)
     need(validation['valid'], 'Compact timetable failed independent validation: ' + str(validation['errors']))
     # A restricted search optimum is not a proof of the unrestricted minimum.
     # Equality to the independent room-capacity bound IS a global proof.
     count = len(effective['sections'])
-    minimum_proven = count == lower
+    minimum_proven = count == lower and not missed
     result.update(
         status='OPTIMAL' if minimum_proven else 'FEASIBLE',
         has_solution=True,
@@ -745,7 +983,13 @@ def solve_slot_sections(
         preference_status='NOT_RUN',
         section_plan=_section_summary(ctx, effective, lower, solver.best_objective_bound, solver.wall_time),
         solver_seconds=time.monotonic() - beginning,
+        missed_courses=missed,
     )
+    if missed:
+        result['diagnostics'].append(
+            f'{sum(m["students"] for m in missed)} course registrations did not fit without a clash; '
+            'those students take the course outside the college or in a later term (missed_courses).'
+        )
     if not minimum_proven:
         result['diagnostics'].append(
             'Complete timetable validated; global minimum section count is not proven.'

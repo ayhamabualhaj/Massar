@@ -1,0 +1,2601 @@
+diff --git a/college_optimizer/massar/cli.py b/college_optimizer/massar/cli.py
+index 34ddd52..47406f1 100644
+--- a/college_optimizer/massar/cli.py
++++ b/college_optimizer/massar/cli.py
+@@ -6,8 +6,10 @@ import json
+ import math
+ import os
+ import platform
++import subprocess
+ import sys
+ import time
++from collections import Counter
+ from datetime import UTC, datetime
+ from pathlib import Path
+ 
+@@ -17,6 +19,8 @@ from massar.budget import remaining, run_budget
+ from massar.demand.supervision import assign_project_supervision
+ from massar.errors import need
+ from massar.reports.audit import official_issues
++from massar.reports.fill import fill_line, section_fill
++from massar.reports.not_offered import not_offered_rows
+ from massar.sections import with_result_supervision
+ 
+ from .demand.scenario import prepare_scenario
+@@ -97,11 +101,13 @@ def main(argv: list[str] | None = None) -> int:
+             run_dir = new_run_dir(state)
+             try:
+                 rules = read_rules(root / 'settings')
+-                need(
+-                    rules['demand_source'] == 'forecast' or args.requests or args.input,
+-                    'settings/rules.csv: demand_source is students, so the course demand comes from the '
+-                    'student records. Run the root main.py, which builds it first, or pass --requests.',
+-                )
++                if rules['demand_source'] == 'students' and not (args.requests or args.input):
++                    need(
++                        not args.fixed_sections,
++                        'settings/rules.csv: demand_source is students, which plans sections from the '
++                        'student records; --fixed-sections keeps the sections as they are.',
++                    )
++                    args.requests = _requests_from_students(root)
+                 if args.seconds is None:
+                     args.seconds = (
+                         DEFAULT_SECONDS if args.deterministic_work else rules['time_limit_minutes'] * 60
+@@ -124,6 +130,27 @@ def main(argv: list[str] | None = None) -> int:
+         os.umask(old_mask)
+ 
+ 
++def _requests_from_students(root):
++    """Build the course requests from the student records, as the root main.py does first.
++
++    Runs the student side's demand step (student_optimizer/student_planner/demand.py) and
++    returns the course requests file it wrote.
++    """
++    student = root.parent / 'student_optimizer'
++    requests = student / 'output' / 'course_requests.json'
++    need(
++        (student / 'student_planner' / 'demand.py').is_file(),
++        f'settings/rules.csv: demand_source is students, but the student records program was not '
++        f'found at {student}. Pass --requests, or set demand_source to forecast.',
++    )
++    print('demand_source is students: building the course demand from the student records.', flush=True)
++    code = subprocess.run(
++        [sys.executable, '-m', 'student_planner.demand', '--output', str(requests)], cwd=student, check=False
++    ).returncode
++    need(code == 0, f'building the course demand from the student records stopped with exit code {code}.')
++    return requests
++
++
+ def _run(root, args, out, state, run_dir):
+     started = time.monotonic()
+     scenario = prepare_scenario(root, args.input, args.requests, fixed_sections=args.fixed_sections)
+@@ -201,11 +228,28 @@ def _run(root, args, out, state, run_dir):
+         constraints=dict(rooms=True, student_groups=True, teachers=data['teachers_enabled']),
+     )
+     print(result['status'], result['diagnostics'])
++    seeded = result.get('search_statistics', {}).get('incumbent_hint_applied')
++    if hint is not None and seeded is not None:
++        print(
++            'The search started from the previous timetable.'
++            if seeded
++            else 'The previous timetable did not fit this input; the search started from scratch.',
++            flush=True,
++        )
+     if result.get('section_plan'):
+         plan = result['section_plan']
+         print(f'Opened sections: {plan["opened_sections"]}; minimum proven: {plan["minimum_proven"]}')
+     if result['validation']:
+         print(f'Validation: {result["validation"]["hard_rule_violations"]} hard constraint violations.')
++    result['section_fill'] = section_fill(data, result)
++    if result['section_fill']:
++        print(fill_line(result['section_fill']), flush=True)
++    if data.get('closed_courses'):
++        result['closed_courses'] = data['closed_courses']
++    if args.input is None and result['has_solution']:
++        result['courses_not_offered'] = not_offered_rows(root / 'settings' / 'courses.csv', data, result)
++        reasons = Counter(row['السبب'] for row in result['courses_not_offered'])
++        print('Courses not offered: ' + '; '.join(f'{n} {reason}' for reason, n in reasons.items()), flush=True)
+     result['release_issues'] = (
+         official_issues(with_result_supervision(data, result), result)
+         if args.official and result['has_solution']
+diff --git a/college_optimizer/massar/demand/requests.py b/college_optimizer/massar/demand/requests.py
+index 33a2dd3..fdc95d7 100644
+--- a/college_optimizer/massar/demand/requests.py
++++ b/college_optimizer/massar/demand/requests.py
+@@ -73,6 +73,7 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
+         pools[section_pool(section, reference['patterns'])].append(section)
+     demand = defaultdict(int)
+     bundles = {}
++    clash_weights = Counter()  # (course, course) -> students who want both
+     rooms = _room_shares(indexed, pools)
+     for rid, request in indexed.items():
+         need(whole(request.get('students'), 1, 100000), f'{rid}: invalid student count.')
+@@ -114,6 +115,17 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
+             selected.append(options[0])
+             demand[options[0]] += request['students']
+         bundles[rid] = selected
++        # Optional: course pairs, each in another request, that share students.
++        for pair in request.get('avoid_clash_with', []):
++            need(
++                isinstance(pair, dict)
++                and isinstance(pair.get('course_codes'), list)
++                and len(set(pair['course_codes'])) == 2
++                and all(isinstance(c, str) for c in pair['course_codes'])
++                and whole(pair.get('students'), 1, 100000),
++                f'{rid}: each avoid_clash_with entry needs two course_codes and a student count.',
++            )
++            clash_weights[tuple(sorted(pair['course_codes']))] += pair['students']
+     seeds = {}
+     options = {}
+     for i, (key, count) in enumerate(sorted(demand.items()), 1):
+@@ -162,6 +174,11 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
+             for rid, keys in bundles.items()
+             if keys
+         ],
++        # Pairs of courses in different requests that share students: the compact search
++        # keeps them at different times where it can (see slot_planning).
++        course_clash_weights=[
++            dict(course_codes=list(pair), students=count) for pair, count in sorted(clash_weights.items())
++        ],
+         enrollment_generation={'enabled': False},
+         group_generation={'enabled': False},
+         request_provenance={
+diff --git a/college_optimizer/massar/demand/scenario.py b/college_optimizer/massar/demand/scenario.py
+index 811b707..b8c8143 100644
+--- a/college_optimizer/massar/demand/scenario.py
++++ b/college_optimizer/massar/demand/scenario.py
+@@ -6,11 +6,13 @@ from pathlib import Path
+ 
+ from massar.errors import need
+ from massar.operations import CONTROL_FIELDS, apply_controls
++from massar.sections import close_small_courses, with_course_rooms
+ from massar.settings import (
+     apply_major_totals,
+     apply_room_inventory,
+     apply_student_counts,
+     intake_counts,
++    read_course_rooms,
+     read_course_switches,
+     read_major_totals,
+     read_room_inventory,
+@@ -145,6 +147,12 @@ def _load_input(root, input_path):
+     for key in ('current_year', 'current_semester'):
+         need(key in rules, f'{root / "settings/rules.csv"}: {key} is missing.')
+         forecast[key] = rules[key]
++    # A section must hold at least this share of its room's seats, or it is not opened.
++    forecast['minimum_section_fill'] = rules['minimum_section_fill_percent'] / 100
++    forecast['students_may_miss_courses'] = rules['students_may_miss_courses']
++    forecast['sections_may_have_no_teacher'] = rules['sections_may_have_no_teacher']
++    # A course is not opened when its students fill less than this share of its smallest room.
++    forecast['minimum_course_fill'] = rules['minimum_course_fill_percent'] / 100
+     kinds = _read_json(root / 'data/course_types.json')
+     forecast['field_training_course_codes'] = sorted(
+         c for c, kind in kinds.items() if kind == 'field_training'
+@@ -178,6 +186,12 @@ def _with_department_staff(root, data, forecast, curriculum, use_department):
+     fill = forecast.get('minimum_section_fill', 0)
+     if fill:
+         data['minimum_section_fill'] = fill
++    if forecast.get('students_may_miss_courses'):
++        # A course that cannot fit a student's week is taken outside the college or later.
++        data['students_may_miss_courses'] = True
++    if forecast.get('sections_may_have_no_teacher'):
++        # A section no teacher can take is published without one (غير مسند).
++        data['sections_may_have_no_teacher'] = True
+     if not use_department:
+         return data
+     catalog = curriculum or _read_json(root / 'course_requirements/five_majors_degree_plans.json')
+@@ -250,6 +264,10 @@ def prepare_scenario(
+     if source != 'section_counts':
+         use_department = input_path is None or forecast.get('enabled') or not data['teachers_enabled']
+         data = _with_department_staff(root, data, forecast, curriculum, use_department)
++        if input_path is None or forecast.get('enabled'):
++            # Like the room capacities: the settings apply unless a section list brings its own.
++            data = with_course_rooms(data, read_course_rooms(root / 'settings'))
++        data = close_small_courses(data, forecast.get('minimum_course_fill', 0))
+     apply_controls(data, controls, fixed_sections)
+     check_project_supervisors(data)
+     return Scenario(data, reference, historical, curriculum, source)
+diff --git a/college_optimizer/massar/reports/output.py b/college_optimizer/massar/reports/output.py
+index c6c7138..fbfd388 100644
+--- a/college_optimizer/massar/reports/output.py
++++ b/college_optimizer/massar/reports/output.py
+@@ -27,8 +27,12 @@ from .enrollment import write_enrollment_reports
+ from .external_courses import write_external_reports
+ from .groups import write_group_reports
+ from .historical_audit import write_historical_audit
++from .not_offered import COLUMNS as NOT_OFFERED_COLUMNS
+ from .timetable import TABLE_COLUMNS, major_views, table_rows, teacher_views
+ 
++# The courses of settings/courses.csv the timetable does not offer, and why.
++NOT_OFFERED = 'courses_not_offered.csv'
++
+ 
+ @contextmanager
+ def state_lock(directory, name='.publish.lock'):
+@@ -126,6 +130,8 @@ def write_outputs(scenario, result: Result, run_dir: Path) -> Result:
+     if not isinstance(columns, list) or sorted(columns) != sorted(TABLE_COLUMNS):
+         raise ValueError('timetable_columns must contain each timetable header exactly once.')
+     _write_csv(rows, run_dir / 'timetable.csv', columns)
++    if result.get('courses_not_offered') is not None:
++        _write_csv(result['courses_not_offered'], run_dir / NOT_OFFERED, NOT_OFFERED_COLUMNS)
+     by_major = run_dir / 'by_major'
+     by_major.mkdir(exist_ok=True)
+     for program, program_rows in major_views(data, rows).items():
+@@ -224,6 +230,9 @@ def _publish_plan(run_dir, out, reports_destination, timetable):
+         (run_dir / 'timetable.csv', timetable),
+         (run_dir / 'input_snapshot.json', out / 'input_snapshot.json'),
+     ]
++    if (run_dir / NOT_OFFERED).is_file():
++        # Published next to the timetable, where the department reads it.
++        pairs.append((run_dir / NOT_OFFERED, timetable.parent / NOT_OFFERED))
+     pairs += [(path, out / 'by_major' / path.name) for path in sorted((run_dir / 'by_major').glob('*.csv'))]
+     pairs += [
+         (path, out / 'by_teacher' / path.name) for path in sorted((run_dir / 'by_teacher').glob('*.csv'))
+diff --git a/college_optimizer/massar/reports/timetable.py b/college_optimizer/massar/reports/timetable.py
+index 7d7b7f5..ce3d753 100644
+--- a/college_optimizer/massar/reports/timetable.py
++++ b/college_optimizer/massar/reports/timetable.py
+@@ -4,7 +4,7 @@ from collections import defaultdict
+ 
+ from massar.operations import section_limit
+ from massar.records import Data, Record, Result
+-from massar.sections import activity_type, planned_data, section_pool
++from massar.sections import PROJECT_GROUP_SIZE, activity_type, planned_data, section_pool
+ from massar.validation import prepare
+ from massar.weekdays import DAY_NAMES, saved_pair
+ 
+@@ -81,6 +81,14 @@ def teacher_views(data, rows, result=None):
+     return views
+ 
+ 
++def _training_supervisor(section):
++    """The supervisor of a field training: each major's training has one, named in teachers.csv."""
++    teachers = section.get('teacher_ids') or []
++    if activity_type(section) == 'field_training' and len(teachers) == 1:
++        return teachers[0]
++    return None
++
++
+ def _room_free_rows(data, majors=None):
+     """Build timetable rows for projects and training that have no classroom meeting."""
+     majors = _course_majors(data) if majors is None else majors
+@@ -92,7 +100,8 @@ def _room_free_rows(data, majors=None):
+             'اسم المادة': s['name_ar'],
+             'الشعبة': s.get('section_number', 1),
+             'عدد الطلبة': s['students'],
+-            'الحد الأقصى للطلبة': s['students']
++            # A project team can grow to the team limit, not only to its current size.
++            'الحد الأقصى للطلبة': PROJECT_GROUP_SIZE
+             if activity_type(s) == 'graduation_project'
+             else 'لا يتطلب قاعة',
+             'من': '—',
+@@ -100,7 +109,7 @@ def _room_free_rows(data, majors=None):
+             'الأيام': '—',
+             'القاعة': 'لا يتطلب قاعة',
+             'مكان التدريس': 'نشاط دون حجز قاعة',
+-            'المدرس': names.get(supervisors.get(s['id']), 'غير مسند'),
++            'المدرس': names.get(supervisors.get(s['id'], _training_supervisor(s)), 'غير مسند'),
+             'ملاحظات': 'نشاط بإشراف دون موعد صفي',
+             'الفئة': majors.get(s['course_code'], 'غير محدد في الخطط الدراسية'),
+         }
+@@ -137,6 +146,7 @@ def _proposed_section_rows(data):
+         maximum = 'غير محدود' if online else max(capacities) if capacities else 'غير محدد'
+         requirement = {
+             'computers': 'مختبر حاسوب',
++            'classroom_only': 'قاعة محاضرات فقط',
+             'lecture': 'قاعة مناسبة للمحاضرات',
+             'online': 'عن بعد',
+             'external_languages_classroom': 'قاعة لغات خارج الكلية',
+diff --git a/college_optimizer/massar/scheduling/checker.py b/college_optimizer/massar/scheduling/checker.py
+index 465bfb8..27840ba 100644
+--- a/college_optimizer/massar/scheduling/checker.py
++++ b/college_optimizer/massar/scheduling/checker.py
+@@ -6,12 +6,18 @@ from itertools import combinations
+ from massar.errors import need
+ from massar.operations import inspect_operations, transit
+ from massar.records import Context, Data, Record, Result
+-from massar.sections import minimum_enrollment, planned_data, section_pool, with_result_supervision
++from massar.sections import (
++    largest_room,
++    minimum_enrollment,
++    planned_data,
++    section_pool,
++    with_result_supervision,
++)
+ from massar.validation import prepare
+ from massar.weekdays import saved_pair
+ 
+ from .constraints import parallel_pairs
+-from .staffing import check_teacher_days, check_teachers
++from .staffing import NO_TEACHER_WEIGHT, check_teacher_days, check_teachers
+ 
+ 
+ def _pool_demand(ctx):
+@@ -61,7 +67,10 @@ def _check_assignments(ctx, assignments, errors, metrics):
+                 for sid in event['source_ids']:
+                     section = ctx['sections'][sid]
+                     smallest = minimum_enrollment(
+-                        room['capacity'], demand[section_pool(section, ctx['patterns'])], fill
++                        room['capacity'],
++                        demand[section_pool(section, ctx['patterns'])],
++                        fill,
++                        largest_room(ctx['rooms'].values(), ctx['data']['compatibility'], event['room_requirement']),
+                     )
+                     if section['students'] < smallest:
+                         errors.append(
+@@ -176,16 +185,19 @@ def inspect_solution(ctx: Context, assignments: list[Record]) -> dict:
+             errors.append(f'{shared["id"]}: inconsistent shared-class headcount.')
+     _check_room_clashes(ctx, room_meetings, errors)
+     inspect_operations(ctx, scheduled, errors)
+-    load_cost = check_teachers(ctx, scheduled, errors)
++    load_cost, no_teacher = check_teachers(ctx, scheduled, errors)
+     group_report = _check_group_clashes(ctx, scheduled, errors, metrics)
+     _measure_preferences(ctx, scheduled, metrics)
+ 
+     weights = ctx['data']['objective_weights']
+     metrics['teacher_preference_score'] = check_teacher_days(ctx, scheduled, errors)
+     metrics['teacher_load_score'] = load_cost
++    if no_teacher:
++        metrics['sections_without_teacher'] = no_teacher
+     score = (
+         metrics['teacher_preference_score']
+         + load_cost
++        + NO_TEACHER_WEIGHT * no_teacher
+         + sum(weight * metrics[name] for name, weight in weights.items())
+     )
+     return {
+@@ -198,8 +210,17 @@ def inspect_solution(ctx: Context, assignments: list[Record]) -> dict:
+     }
+ 
+ 
+-def check_enrollments(original: Context, planned: Context) -> None:
+-    """Check enrollment conservation and group course membership independently."""
++def check_enrollments(original: Context, planned: Context, missed=()) -> None:
++    """Check enrollment conservation and group course membership independently.
++
++    ``missed`` lists the registrations a group left out (``students_may_miss_courses``):
++    those students are not seated in that course, and nobody else may go missing.
++    """
++    lost, skipped = defaultdict(int), defaultdict(set)
++    for row in missed:
++        pool = tuple(row['pool'])
++        lost[pool] += row['students']
++        skipped[row['group_id']].add(pool)
+ 
+     def totals(ctx):
+         """Count students across sections with the same teaching requirements."""
+@@ -209,7 +230,11 @@ def check_enrollments(original: Context, planned: Context) -> None:
+             result[section_pool(section, ctx['patterns'])] += section['students']
+         return result
+ 
+-    need(totals(original) == totals(planned), 'Section planning changed course enrollment totals.')
++    expected = totals(original)
++    for pool, students in lost.items():
++        expected[pool] -= students
++    expected = {pool: n for pool, n in expected.items() if n}
++    need(expected == totals(planned), 'Section planning changed course enrollment totals.')
+     members = defaultdict(list)
+     for gid, group in planned['groups'].items():
+         source = gid if gid in original['groups'] else group.get('source_group_id')
+@@ -229,10 +254,19 @@ def check_enrollments(original: Context, planned: Context) -> None:
+             after = [
+                 section_pool(planned['sections'][sid], planned['patterns']) for sid in new['section_ids']
+             ]
++            left_out = skipped.get(new['id'], set())
+             need(
+-                len(after) == len(set(after)) and set(after) == before,
++                len(after) == len(set(after))
++                and set(after) | left_out == before
++                and not set(after) & left_out,
+                 f'{gid}: section planning changed group enrollment.',
+             )
++    for row in missed:
++        group = planned['groups'].get(row['group_id'])
++        need(
++            group is not None and group['students'] == row['students'],
++            f'{row["group_id"]}: missed course does not match its student group.',
++        )
+ 
+ 
+ # Share of the time budget spent choosing sections when preferences are optimized afterwards.
+@@ -244,8 +278,9 @@ def check_saved_timetable(data: Data, result: Result) -> dict:
+     data = with_result_supervision(data, result)
+     original = prepare(data)
+     effective = prepare(planned_data(data, result))
++    missed = result.get('missed_courses', [])
+     if 'planned_sections' in result:
+-        check_enrollments(original, effective)
++        check_enrollments(original, effective, missed)
+     validation = inspect_solution(effective, result['assignments'])
+     need(validation['valid'], 'Archived assignment failed validation: ' + ', '.join(validation['errors']))
+     # Recount directly from the serialized source and allocated records. This also
+@@ -259,7 +294,11 @@ def check_saved_timetable(data: Data, result: Result) -> dict:
+             counts[s['course_code']] += s['students']
+         return counts
+ 
+-    need(enrollments(source) == enrollments(assigned), 'Published course enrollments differ from input.')
++    expected = enrollments(source)
++    for row in missed:
++        expected[row['course_code']] -= row['students']
++    # Counters compare missing entries as zero; a negative count never matches.
++    need(expected == enrollments(assigned), 'Published course enrollments differ from input.')
+     for event in data.get('shared_classes', []):
+         members = [s['students'] for s in source if s['id'] in event['section_ids']]
+         need(
+diff --git a/college_optimizer/massar/scheduling/fixed.py b/college_optimizer/massar/scheduling/fixed.py
+index 4d9dde2..638fe9e 100644
+--- a/college_optimizer/massar/scheduling/fixed.py
++++ b/college_optimizer/massar/scheduling/fixed.py
+@@ -13,7 +13,7 @@ from massar.validation import prepare
+ from .checker import inspect_solution
+ from .constraints import add_group_constraints, add_objective, add_room_constraints
+ from .memory import DEFAULT_MEMORY_MB, solve_with_memory_limit
+-from .staffing import add_teacher_constraints, add_teacher_day_rules
++from .staffing import NO_TEACHER_WEIGHT, add_teacher_constraints, add_teacher_day_rules
+ 
+ 
+ def _find_input_problems(ctx):
+@@ -76,14 +76,53 @@ def group_coverage(ctx: Context) -> dict:
+     }
+ 
+ 
++def _keep_clashes_apart(model, ctx, starts, hints):
++    """Keep apart the sections of clash pairs that the hinted timetable kept apart.
++
++    ``course_clash_weights`` lists course pairs that share students. The section search
++    places them at different times where it can; the later stages re-time sections with
++    other goals (teacher days, gaps, the real schedule's times) and could put them back
++    together. Every two sections of such a pair that did not meet at the same time in the
++    hints may not meet at the same time here either.
++    """
++    pairs = {tuple(p['course_codes']) for p in ctx['data'].get('course_clash_weights') or []}
++    if not pairs or not hints:
++        return 0
++    hinted = {a['event_id']: a['start'] for a in hints}
++    by_course = {}
++    for section_id, event_id in ctx['section_event'].items():
++        if event_id in hinted:
++            by_course.setdefault(ctx['sections'][section_id]['course_code'], set()).add(event_id)
++    added = 0
++    for first, second in pairs:
++        for a in by_course.get(first, ()):
++            for b in by_course.get(second, ()):
++                pa = ctx['patterns'][ctx['events'][a]['pattern_id']]
++                pb = ctx['patterns'][ctx['events'][b]['pattern_id']]
++                if a == b or not set(pa['days']) & set(pb['days']):
++                    continue
++                sa, sb = hinted[a], hinted[b]
++                if sa < sb + pb['duration'] and sb < sa + pa['duration']:
++                    continue  # They already met in the hints: no promise to keep.
++                before = model.new_bool_var(f'apart@{a}@{b}')
++                model.add(starts[a] + pa['duration'] <= starts[b]).only_enforce_if(before)
++                model.add(starts[b] + pb['duration'] <= starts[a]).only_enforce_if(before.Not())
++                added += 1
++    return added
++
++
+ def solve_fixed(
+     data: Data,
+     optimize: bool = True,
+     seconds: float = 30,
+     hints: list[Record] | None = None,
+     workers: int = 1,
++    keep_apart: bool = True,
+ ) -> Result:
+-    """Build and solve a timetable without changing input data or writing files."""
++    """Build and solve a timetable without changing input data or writing files.
++
++    With ``keep_apart``, clash pairs the hints kept apart stay apart (_keep_clashes_apart).
++    """
+     need(type(optimize) is bool, 'optimize must be Boolean.')
+     need(
+         type(seconds) in (int, float) and math.isfinite(seconds) and seconds > 0,
+@@ -120,9 +159,14 @@ def solve_fixed(
+     idle_minutes = add_group_constraints(model, ctx, starts)
+     staff_cost = add_teacher_day_rules(model, ctx, ctx['events'], starts, teacher_choices, score=optimize)
+     staff_cost += getattr(model, 'load_cost', 0)  # Extra-hour preferences (settings/rules.csv).
++    staff_cost += NO_TEACHER_WEIGHT * sum(model.no_teacher)
+     if optimize:
+         add_objective(model, ctx, starts, idle_minutes, staff_cost)
++    elif model.no_teacher:
++        model.minimize(sum(model.no_teacher))  # Even without preferences, staff every section possible.
+ 
++    if keep_apart:
++        result['clash_pairs_kept_apart'] = _keep_clashes_apart(model, ctx, starts, hints)
+     for assignment in hints or []:
+         event_id = assignment['event_id']
+         model.add_hint(starts[event_id], assignment['start'])
+diff --git a/college_optimizer/massar/scheduling/planning.py b/college_optimizer/massar/scheduling/planning.py
+index 987af2c..055fde9 100644
+--- a/college_optimizer/massar/scheduling/planning.py
++++ b/college_optimizer/massar/scheduling/planning.py
+@@ -12,7 +12,7 @@ from massar.budget import phase_time
+ from massar.errors import InputError, need
+ from massar.operations import add_travel, enforce_commitments, lock_candidates, section_limit
+ from massar.records import Data, Result
+-from massar.sections import minimum_enrollment, planned_data, section_pool
++from massar.sections import largest_room, minimum_enrollment, planned_data, section_pool
+ from massar.validation import prepare
+ from massar.weekdays import SUNDAY_FIRST, sunday_input, sunday_result
+ 
+@@ -20,6 +20,7 @@ from . import fixed
+ from .checker import check_enrollments, inspect_solution
+ from .memory import DEFAULT_MEMORY_MB, solve_with_memory_limit
+ from .resources import room_requirements
++from .room_fit import fit_rooms
+ from .slot_planning import _current_hint, _section_summary, solve_slot_sections
+ from .staffing import add_teacher_constraints, add_teacher_day_rules
+ 
+@@ -202,6 +203,7 @@ def _build_model(ctx, candidates, demands, pools, room_options):
+                         ctx['rooms'][rid]['capacity'],
+                         demands[key],
+                         ctx['data'].get('minimum_section_fill', 0),
++                        largest_room(ctx['rooms'].values(), ctx['data']['compatibility'], key[2]),
+                     )
+                 ).only_enforce_if(chosen)
+                 for day in pattern['days']:
+@@ -247,7 +249,8 @@ def _build_model(ctx, candidates, demands, pools, room_options):
+                 model.add(starts[first] <= starts[second]).only_enforce_if(opened[second])
+ 
+     allocations = _allocate_group_seats(model, ctx, candidates, pools, opened, loads, starts)
+-    model.minimize(sum(opened.values()))
++    # A section left without a teacher (sections_may_have_no_teacher) costs more than every section.
++    model.minimize(sum(opened.values()) + (len(opened) + 1) * sum(model.no_teacher))
+     return model, opened, loads, starts, choices, allocations
+ 
+ 
+@@ -437,6 +440,14 @@ def assign_teachers(result: Result, effective: Data, seconds: float, workers: in
+             hints=result['assignments'],
+             workers=workers,
+         )
++        if not stage['has_solution'] and stage.get('clash_pairs_kept_apart') and phase_time(seconds) > 0:
++            # The kept-apart clash pairs may leave no staffable timetable: try again without them.
++            result['diagnostics'].append(
++                f"Teacher search with {stage['clash_pairs_kept_apart']} clash pairs kept apart "
++                f"ended {stage['status']}; retried without them.")
++            stage = fixed.solve_fixed(
++                effective, optimize=optimize, seconds=max(0.001, seconds / 2),
++                hints=result['assignments'], workers=workers, keep_apart=False)
+     except TimeoutError:
+         stage = dict(
+             status='UNKNOWN',
+@@ -482,29 +493,63 @@ def assign_teachers(result: Result, effective: Data, seconds: float, workers: in
+     result['preference_score_after'] = stage['validation']['weighted_score']
+     result['preference_metrics_before'] = before['metrics']
+     result['mode'] = result['mode'] + '_then_teacher_assignment'
++    _note_sections_without_teacher(result, effective)
+     return result
+ 
+ 
++def _note_sections_without_teacher(result, effective):
++    """List the sections published without a teacher (sections_may_have_no_teacher)."""
++    sections = {s['id']: s for s in effective['sections']}
++    missing = [
++        a['event_id']
++        for a in result['assignments']
++        if a.get('teacher_id') is None
++        and any(sections.get(sid, {}).get('teacher_ids') for sid in a.get('source_ids', [a['event_id']]))
++    ]
++    result['sections_without_teacher'] = missing
++    if missing:
++        result['diagnostics'].append(
++            f'{len(missing)} sections have no teacher (غير مسند): no qualified teacher had room for them '
++            'under settings/teachers.csv. They are listed under sections_without_teacher.'
++        )
++
++
+ # Share of the search time for a new section plan when previous sections can be re-staffed.
+ RESTAFF_SEARCH_SHARE = 0.5
+ 
+ 
+-def _restaff_previous(data, hints, result, seconds, workers, optimize):
+-    """Re-time and staff the previous timetable's sections when no new plan was found.
++def _previous_sections(data, hints):
++    """The previous timetable's sections if they still carry exactly this term's students.
+ 
+-    The previous sections must still carry exactly the current students; times,
+-    rooms and teachers are chosen again, and the result is checked independently.
++    Returns (context, rebuilt hint, effective data), or None when the demand or the courses
++    changed and the previous sections no longer fit.
+     """
+-
++    if not (hints or {}).get('planned_sections'):
++        return None
+     ctx = prepare(data)
+     hint = _current_hint(ctx, hints)
+     if hint is None:
+-        return
++        return None
+     try:
+         effective = planned_data(data, hint)
+-        check_enrollments(ctx, prepare(effective))
++        check_enrollments(ctx, prepare(effective), hint.get('missed_courses', []))
+     except (InputError, KeyError, ValueError):
+-        return  # Demand or courses changed: the previous sections no longer fit.
++        return None
++    return ctx, hint, effective
++
++
++def _restaff_previous(data, hints, result, seconds, workers, optimize):
++    """Re-time and staff the previous timetable's sections when no new plan was found.
++
++    The previous sections must still carry exactly the current students; times,
++    rooms and teachers are chosen again, and the result is checked independently.
++    Returns the data the result was checked with, or None when nothing was re-staffed.
++    """
++
++    previous = _previous_sections(data, hints)
++    if previous is None:
++        return
++    ctx, hint, effective = previous
+     _refresh_teachers(effective, data)
+     starts = [{k: v for k, v in a.items() if k != 'teacher_id'} for a in hints.get('assignments', [])]
+     try:
+@@ -528,6 +573,7 @@ def _restaff_previous(data, hints, result, seconds, workers, optimize):
+         coverage=fixed.group_coverage(prepare(effective)),
+         planning_status='FEASIBLE',
+         section_plan=_section_summary(ctx, effective, lower, None, None),
++        missed_courses=hint.get('missed_courses', []),
+         preference_status=stage['status'] if optimize else 'NOT_RUN',
+         teacher_status=stage['status'],
+         mode=result['mode'] + '_previous_sections_restaffed',
+@@ -536,6 +582,8 @@ def _restaff_previous(data, hints, result, seconds, workers, optimize):
+             'under the current teacher settings and checked independently.'
+         ],
+     )
++    _note_sections_without_teacher(result, effective)
++    return effective
+ 
+ 
+ def solve_sections(
+@@ -596,7 +644,18 @@ def _uses_compact_search(data):
+ 
+ 
+ def _compact_search(data, optimize, seconds, hints, beginning, workers):
+-    """Choose sections, times and rooms without teachers, then staff them (or improve preferences)."""
++    """Choose sections, times and rooms without teachers, then staff them (or improve preferences).
++
++    Once times and teachers are final, every section moves to the smallest free room that fits.
++    """
++    result, effective = _compact_plan(data, optimize, seconds, hints, beginning, workers)
++    if effective is not None:
++        fit_rooms(result, effective, workers)
++    return result
++
++
++def _compact_plan(data, optimize, seconds, hints, beginning, workers):
++    """The compact search and its staffing; returns the result and the data it was checked with."""
+     teachers = data['teachers_enabled']
+     remaining = seconds - (time.monotonic() - beginning)
+     share = TEACHER_PLANNING_SHARE if teachers else PLANNING_SHARE if optimize else 1.0
+@@ -615,8 +674,9 @@ def _compact_search(data, optimize, seconds, hints, beginning, workers):
+         # Aggregate load feasibility is evaluated during detailed staffing with supervision included.
+         compact = dict(compact, teachers=[])
+     handoff_at = time.monotonic() + remaining * share if share < 1 else None
+-    # Keep time to re-time and staff the previous sections if no new plan is found.
+-    fallback = teachers and bool((hints or {}).get('planned_sections'))
++    # Keep time to re-time and staff the previous sections if no new plan is found, but only
++    # when they still fit this term's demand; otherwise the search gets all the time.
++    fallback = teachers and _previous_sections(data, hints) is not None
+     result = solve_slot_sections(
+         compact,
+         seconds=max(0.001, remaining * (RESTAFF_SEARCH_SHARE if fallback else 1)),
+@@ -625,20 +685,22 @@ def _compact_search(data, optimize, seconds, hints, beginning, workers):
+         hints=hints,
+     )
+     if fallback and not result.get('has_solution'):
+-        _restaff_previous(data, hints, result, seconds - (time.monotonic() - beginning), workers, optimize)
+-        return result
++        effective = _restaff_previous(
++            data, hints, result, seconds - (time.monotonic() - beginning), workers, optimize
++        )
++        return result, effective
+     if not result.get('has_solution'):
+-        return result
++        return result, None
+     effective = planned_data(data, result)
+     if not teachers:
+         if optimize:
+             improve_preferences(result, effective, seconds - (time.monotonic() - beginning), workers)
+-        return result
++        return result, effective
+     _refresh_teachers(effective, data)
+     assign_teachers(result, effective, (seconds - (time.monotonic() - beginning)) * 0.70, workers, optimize)
+     retry_budget = seconds - (time.monotonic() - beginning)
+     if result['has_solution'] or phase_time(retry_budget) < 1:
+-        return result
++        return result, effective
+     # Staffing failed: look for a different section plan and staff that one instead.
+     retry = solve_slot_sections(
+         compact,
+@@ -651,9 +713,9 @@ def _compact_search(data, optimize, seconds, hints, beginning, workers):
+         alternative = planned_data(data, retry)
+         _refresh_teachers(alternative, data)
+         assign_teachers(retry, alternative, seconds - (time.monotonic() - beginning), workers, optimize)
+-        result = retry
++        result, effective = retry, alternative
+     result['staffing_retried'] = True
+-    return result
++    return result, effective
+ 
+ 
+ def _full_search(data, optimize, seconds, beginning, workers, original_ctx, requirements):
+diff --git a/college_optimizer/massar/scheduling/slot_planning.py b/college_optimizer/massar/scheduling/slot_planning.py
+index f8a49af..e948324 100644
+--- a/college_optimizer/massar/scheduling/slot_planning.py
++++ b/college_optimizer/massar/scheduling/slot_planning.py
+@@ -18,7 +18,7 @@ from massar.budget import remaining
+ from massar.errors import need
+ from massar.operations import section_limit, transit
+ from massar.records import Data, Result
+-from massar.sections import minimum_enrollment, planned_data, section_pool
++from massar.sections import largest_room, minimum_enrollment, planned_data, section_pool
+ from massar.validation import prepare
+ 
+ from . import fixed
+@@ -79,9 +79,16 @@ def _travel_conflicts(ctx, pools, options):
+ 
+ 
+ def _build(ctx, route_limit):
+-    """Model possible room and time assignments and the routes students can take through them."""
++    """Model possible room and time assignments and the routes students can take through them.
++
++    With ``students_may_miss_courses``, a route may leave out a course it cannot fit (its
++    students take it outside the college or in a later term). Each missed registration
++    costs more than any number of sections, so the search misses as few as it can.
++    """
+     data = ctx['data']
++    soft = bool(data.get('students_may_miss_courses'))
+     model = cp_model.CpModel()
++    model.missed = {}
+     pools = defaultdict(list)
+     for sid in ctx['section_event']:
+         section = ctx['sections'][sid]
+@@ -129,7 +136,12 @@ def _build(ctx, route_limit):
+                     smallest = (
+                         1
+                         if rid is None
+-                        else minimum_enrollment(capacity, demand, data.get('minimum_section_fill', 0))
++                        else minimum_enrollment(
++                            capacity,
++                            demand,
++                            data.get('minimum_section_fill', 0),
++                            largest_room(ctx['rooms'].values(), data['compatibility'], key[2]),
++                        )
+                     )
+                     model.add(students >= smallest * chosen)
+                     model.add(students <= capacity * chosen)
+@@ -143,6 +155,9 @@ def _build(ctx, route_limit):
+                                     start, pattern['duration'], chosen, f'room@{tag}@{day}'
+                                 )
+                             )
++        if soft:
++            # Seats match the students who attend, set once the routes are built.
++            continue
+         model.add(sum(load for (option, _), load in loads.items() if option[0] == key) == demand)
+         # Expose the proven per-course capacity bound to search directly.
+         maximum = (
+@@ -189,7 +204,7 @@ def _build(ctx, route_limit):
+     for intervals in daily.values():
+         model.add_no_overlap(intervals)
+     model.committed_slots = _commit_slots(model, data, opened)
+-    _add_teacher_hour_limits(model, ctx, opened)
++    teacher_over, teacher_most = _add_teacher_hour_limits(model, ctx, opened)
+ 
+     conflicts = _travel_conflicts(ctx, pools, options)
+     routes, demand_by_time = [], defaultdict(list)
+@@ -223,7 +238,18 @@ def _build(ctx, route_limit):
+                                 start, pattern['duration'], selected, f'attend@{name}@{option}@{day}'
+                             )
+                         )
+-                model.add(sum(flags[key].values()) == active)
++                if soft:
++                    missed = model.new_bool_var(f'miss@{name}@{key}')
++                    students = model.new_int_var(0, group['students'], f'missed@{name}@{key}')
++                    model.add(sum(flags[key].values()) + missed == active)
++                    model.add(students == size).only_enforce_if(missed)
++                    model.add(students == 0).only_enforce_if(missed.Not())
++                    model.missed[gid, index, key] = (missed, students)
++                else:
++                    model.add(sum(flags[key].values()) == active)
++            if soft:
++                # A route keeps at least one course: a group cannot be left with none.
++                model.add(sum(f for alternatives in flags.values() for f in alternatives.values()) >= active)
+             for intervals in daily.values():
+                 model.add_no_overlap(intervals)
+             for (left, right), pairs in conflicts.items():
+@@ -234,13 +260,78 @@ def _build(ctx, route_limit):
+         model.add(sum(sizes) == group['students'])
+         for first, second in pairwise(sizes):
+             model.add(first >= second)
+-    for course_options in options.values():
++    for key, course_options in options.items():
+         for option in course_options:
+             model.add(sum(demand_by_time[option]) <= sum(supply[option]))
+-    model.minimize(sum(opened.values()))
++        if soft:
++            model.add(
++                sum(load for (option, _), load in loads.items() if option[0] == key)
++                == sum(count for option in course_options for count in demand_by_time[option])
++            )
++    clash, clash_most = _course_clashes(model, ctx, opened)
++    sections = SECTION_COST * sum(opened.values()) if clash_most else sum(opened.values())
++    section_most = (SECTION_COST if clash_most else 1) * len(opened)
++    # Teaching above the teacher limits (soft only with sections_may_have_no_teacher) costs
++    # more than every possible section and clash together.
++    teacher_weight = section_most + clash_most + 1
++    teacher = teacher_weight * teacher_over
++    if soft:
++        # Missing one registration costs more than everything else together.
++        weight = teacher_weight * (teacher_most + 1)
++        model.minimize(weight * sum(students for _, students in model.missed.values())
++                       + teacher + sections + clash)
++    else:
++        model.minimize(teacher + sections + clash)
+     return model, opened, loads, sources, routes
+ 
+ 
++# Course clashes are counted in students times CLASH_SLOT minutes of overlap on one day. One
++# more section is worth opening when it removes SECTION_COST of them (for example 20
++# students whose two courses overlap 90 minutes on two days are 20 * 3 * 2 = 120).
++CLASH_SLOT = 30
++SECTION_COST = 100
++
++
++def _course_clashes(model, ctx, opened):
++    """The overlap of course pairs that share students but are not requested together.
++
++    ``course_clash_weights`` (from the requests' ``avoid_clash_with``) gives each pair's
++    shared students. For every CLASH_SLOT-minute slot of a day, a course is busy when any of
++    its sections meets then; a pair costs its students for each slot where both are busy.
++    Students of a busy slot may still have another section of the course, so this keeps the
++    courses apart where it can without forbidding any timetable. Returns (cost, largest cost).
++    """
++    weights = ctx['data'].get('course_clash_weights') or []
++    codes = {c for pair in weights for c in pair['course_codes']}
++    covering = defaultdict(list)
++    for (option, _), chosen in opened.items():
++        (key, pid, start) = option
++        if key[0] not in codes:
++            continue
++        pattern = ctx['patterns'][pid]
++        first, last = start // CLASH_SLOT, math.ceil((start + pattern['duration']) / CLASH_SLOT)
++        for day in pattern['days']:
++            for slot in range(first, last):
++                covering[key[0], day, slot].append(chosen)
++    busy = {}
++    for place, chosen in covering.items():
++        busy[place] = model.new_bool_var(f'busy@{place}')
++        for flag in chosen:
++            model.add_implication(flag, busy[place])
++    terms, most = [], 0
++    for pair in weights:
++        first, second = pair['course_codes']
++        for (code, day, slot), flag in busy.items():
++            other = busy.get((second, day, slot))
++            if code != first or other is None:
++                continue
++            both = model.new_bool_var(f'clash@{first}@{second}@{day}@{slot}')
++            model.add_bool_or([flag.Not(), other.Not(), both])
++            terms.append(pair['students'] * both)
++            most += pair['students']
++    return sum(terms), most
++
++
+ SMALL_TEACHER_GROUP = 3
+ 
+ 
+@@ -277,9 +368,35 @@ def _teacher_rules(ctx, keys):
+     return qualified, hours, concurrent, bases
+ 
+ 
++# Soft teacher limits: teaching above a group's weekly limit is counted in steps of
++# TEACHER_OVER_STEP minutes, at most TEACHER_OVER_STEPS of them (50 hours); at most
++# TEACHER_OVER_AT_ONCE more sections than teachers may meet at once.
++TEACHER_OVER_STEP = 30
++TEACHER_OVER_STEPS = 100
++TEACHER_OVER_AT_ONCE = 10
++
++
+ def _add_teacher_hour_limits(model, ctx, opened):
+-    """Open no more teaching than the qualified teachers can cover, in hours and at once."""
++    """Open no more teaching than the qualified teachers can cover, in hours and at once.
++
++    With ``sections_may_have_no_teacher`` these limits are soft: teaching above them is
++    allowed (those sections go without a teacher) but costs per minute. Kept hard, together
++    with the fill rule they left the search unable to find any timetable in two hours.
++    Returns (cost, largest cost); both 0 when the limits are hard.
++    """
+     qualified, hours, concurrent, bases = _teacher_rules(ctx, {option[0] for option, _ in opened})
++    soft = bool(ctx['data'].get('sections_may_have_no_teacher'))
++    over, most = [], 0
++
++    def allowance(limit, upper, name, unit=1):
++        """``limit``, raised in soft mode by up to ``upper`` costed steps of ``unit``."""
++        nonlocal most
++        if not soft:
++            return limit
++        extra = model.new_int_var(0, upper, f'teacher_over@{name}')
++        over.append(extra)
++        most += upper
++        return limit + unit * extra
+ 
+     def exclusive(key, limited):
+         return bool(qualified.get(key)) and set(qualified[key]) <= limited
+@@ -290,7 +407,8 @@ def _add_teacher_hour_limits(model, ctx, opened):
+     for limited, limit, base in hours:
+         model.add(
+             sum(key[3] * chosen for ((key, _, _), _), chosen in opened.items() if exclusive(key, limited))
+-            <= base + (limit - base) * extra
++            <= allowance(base + (limit - base) * extra, TEACHER_OVER_STEPS, f'hours@{sorted(limited)}',
++                         TEACHER_OVER_STEP)
+         )
+     if not ctx['data'].get('teacher_extra_after_base', True):
+         model.add(extra == 1)  # Extra hours do not wait for every base load.
+@@ -329,8 +447,14 @@ def _add_teacher_hour_limits(model, ctx, opened):
+                             f'teach@{sorted(limited)}@{option}@{room}@{day}',
+                         )
+                     )
+-        for intervals in daily.values():
+-            model.add_cumulative(intervals, [1] * len(intervals), len(limited))
++        for day, intervals in daily.items():
++            # In soft mode each extra section at once costs as much as one step of hours.
++            at_once = allowance(len(limited), min(len(intervals), TEACHER_OVER_AT_ONCE),
++                                f'at_once@{sorted(limited)}@{day}')
++            model.add_cumulative(intervals, [1] * len(intervals), at_once)
++    if soft and over:
++        return sum(over), most
++    return 0, 0
+ 
+ 
+ def _meets_teacher_rules(ctx, tags):
+@@ -350,12 +474,15 @@ def _apply_hint(ctx, model, opened, loads, routes, hint):
+ 
+     Check both allowed meeting options and complete student bundles before
+     using an incumbent as an upper bound. Incompatible hints are ignored.
++    With ``students_may_miss_courses``, the courses the previous timetable left out
++    (``missed_courses``) are seeded as missed, so such a timetable can seed the search too.
+     """
+     if not isinstance(hint, dict) or not hint.get('has_solution'):
+         return False
++    soft = bool(ctx['data'].get('students_may_miss_courses'))
+     try:
+         planned = prepare(planned_data(ctx['data'], hint))
+-        check_enrollments(ctx, planned)
++        check_enrollments(ctx, planned, hint.get('missed_courses', []))
+         if not inspect_solution(planned, hint['assignments'])['valid']:
+             return False
+         sections = planned['sections']
+@@ -387,39 +514,124 @@ def _apply_hint(ctx, model, opened, loads, routes, hint):
+         for group, size, flags in routes:
+             available[group['id']].append((size, flags))
+         values = []
++        # Groups whose previous routes cannot be written in this model (for example, re-timed
++        # by staffing into more combinations than solver_route_limit): left for the search to
++        # place; everything else is still seeded, as a starting point only.
++        unplaced = 0
+         for gid, candidates in available.items():
+             choices = sorted(bundles[gid].items(), key=lambda pair: (-pair[1], pair[0]))
+-            if len(choices) > len(candidates):
+-                return False
++            group_values = []
+             for index, (size, flags) in enumerate(candidates):
++                if len(choices) > len(candidates):
++                    break
+                 bundle, count = choices[index] if index < len(choices) else ((), 0)
+                 selected = {option[0]: option for option in bundle}
++                # A course the group missed is simply not in its bundle (soft mode only).
++                missing = set(flags) - set(selected) if count else set()
+                 if count and (
+-                    set(selected) != set(flags) or any(selected[key] not in flags[key] for key in flags)
++                    not set(selected) <= set(flags)
++                    or (missing and not soft)
++                    or not selected
++                    or any(selected[key] not in flags[key] for key in selected)
+                 ):
+-                    return False
+-                values.append((size, count))
++                    break
++                group_values.append((size, count))
+                 for key, alternatives in flags.items():
+-                    values.extend(
++                    group_values.extend(
+                         (flag, int(option == selected.get(key))) for option, flag in alternatives.items()
+                     )
++                    if soft:
++                        missed, students = model.missed[gid, index, key]
++                        group_values.append((missed, int(key in missing)))
++                        group_values.append((students, count if key in missing else 0))
++            else:
++                values.extend(group_values)
++                continue
++            unplaced += 1
+         values.extend((var, int(tag in previous)) for tag, var in opened.items())
+         values.extend((var, previous.get(tag, 0)) for tag, var in loads.items())
+     except (KeyError, TypeError, ValueError):
+         return False
+     for variable, value in values:
+         model.add_hint(variable, value)
+-    if hint.get('hint_only') or not _meets_teacher_rules(ctx, previous):
++    if unplaced or hint.get('hint_only') or not _meets_teacher_rules(ctx, previous):
+         # Built under other teacher settings: a starting point only, not an upper
+         # bound on sections and never a fallback result.
+         return 'partial'
+-    model.add(sum(opened.values()) <= len(previous))
++    if not soft:
++        # With missed courses allowed, a timetable that misses fewer may need more sections.
++        model.add(sum(opened.values()) <= len(previous))
+     return True
+ 
+ 
+-def _extract(ctx, solver, opened, loads, sources, routes, lock_options):
++def _hint_previous_sections(model, ctx, opened, loads, hint):
++    """Seed only the previous timetable's sections when the whole timetable cannot seed the search.
++
++    When the demand changed (other student groups, more seats, other courses), _apply_hint
++    refuses the previous timetable and the search used to start from nothing. Its sections,
++    times and rooms are still a good start: each one that is still a possible section here is
++    hinted open with its previous students, and the search adds or moves the rest. A hint
++    only guides the search; it never decides the result. Returns the number of hinted sections.
++    """
++    if not isinstance(hint, dict) or not hint.get('has_solution'):
++        return 0
++    sections = {s['id']: s for s in hint.get('planned_sections') or ()}
++    previous = {}
++    for assignment in hint.get('assignments') or ():
++        section = sections.get(assignment.get('event_id'))
++        if section is None or section.get('pattern_id') not in ctx['patterns']:
++            continue
++        option = (section_pool(section, ctx['patterns']), section['pattern_id'], assignment['start'])
++        tag = (option, assignment.get('room_id'))
++        if tag in opened and tag not in previous:
++            previous[tag] = section['students']
++    for tag, students in previous.items():
++        model.add_hint(opened[tag], 1)
++        model.add_hint(loads[tag], students)
++    return len(previous)
++
++
++# The first phase (see _first_plan) gets at most this share of the search time.
++FIRST_PLAN_SHARE = 0.25
++FIRST_PLAN_MAX_SECONDS = 1200
++
++
++def _first_plan(data, route_limit, seconds, workers):
++    """A quick first timetable without the teacher rules, as {variable name: value}.
++
++    With the teacher limits in the model, the search could run for hours without finding
++    any timetable; without them it finds one in a few minutes. With soft teacher limits
++    (``sections_may_have_no_teacher``) that timetable is also a valid start for the full
++    search, which then lowers the teaching above the limits. Returns None if none is found.
++    """
++    free = dict(data, teachers=[],
++                sections=[dict(s, teacher_ids=[]) for s in data['sections']])
++    model, *_ = _build(prepare(free), route_limit)
++    model.clear_objective()
++    solver = cp_model.CpSolver()
++    solver.parameters.max_time_in_seconds = max(0.001, seconds)
++    solver.parameters.num_workers = workers
++    solver.parameters.random_seed = 0
++    if solver.solve(model) not in (cp_model.FEASIBLE, cp_model.OPTIMAL):
++        return None
++    return {v.name: solver.value(model.get_int_var_from_proto_index(i))
++            for i, v in enumerate(model.proto.variables) if v.name}
++
++
++def _hint_first_plan(model, values):
++    """Hint every variable of ``model`` that the first plan has a value for."""
++    model.clear_hints()
++    count = 0
++    for i, v in enumerate(model.proto.variables):
++        if v.name in values:
++            model.add_hint(model.get_int_var_from_proto_index(i), values[v.name])
++            count += 1
++    return count
++
++
++def _extract(ctx, solver, opened, loads, sources, routes, lock_options, missed_vars=None):
+     """Turn the solver's choices into sections, student groups, and timetable assignments."""
+-    sections, assignments, groups = [], [], []
++    sections, assignments, groups, missed = [], [], [], []
+     seats, serial = defaultdict(list), defaultdict(int)
+     by_tag = {
+         tag: sid
+@@ -466,13 +678,22 @@ def _extract(ctx, solver, opened, loads, sources, routes, lock_options):
+ 
+     serial = defaultdict(int)
+     used_ids = set(ctx['groups'])
++    route_index = defaultdict(int)
+     for source, size, flags in routes:
++        index = route_index[source['id']]
++        route_index[source['id']] += 1
+         unassigned = solver.value(size)
+         if not unassigned:
+             continue
++        skipped = [
++            key
++            for key in flags
++            if missed_vars and solver.boolean_value(missed_vars[source['id'], index, key][0])
++        ]
+         options = [
+             next(option for option, selected in alternatives.items() if solver.boolean_value(selected))
+-            for alternatives in flags.values()
++            for key, alternatives in flags.items()
++            if key not in skipped
+         ]
+         while unassigned:
+             selected_seats = [next(seat for seat in seats[option] if seat[1] > 0) for option in options]
+@@ -490,6 +711,9 @@ def _extract(ctx, solver, opened, loads, sources, routes, lock_options):
+                 section_ids=[seat[0] for seat in selected_seats],
+             )
+             groups.append(group)
++            missed.extend(
++                dict(group_id=gid, course_code=key[0], pool=list(key), students=count) for key in skipped
++            )
+             for seat in selected_seats:
+                 seat[1] -= count
+             unassigned -= count
+@@ -499,7 +723,8 @@ def _extract(ctx, solver, opened, loads, sources, routes, lock_options):
+             enrolled[sid] += group['students']
+     for section in sections:
+         section['unmodeled_student_count'] = section['students'] - enrolled[section['id']]
+-    return dict(ctx['data'], sections=sections, groups=groups, section_pattern_options={}), assignments
++    effective = dict(ctx['data'], sections=sections, groups=groups, section_pattern_options={})
++    return effective, assignments, missed
+ 
+ 
+ def _section_summary(ctx, effective, lower, bound, seconds):
+@@ -624,8 +849,19 @@ def solve_slot_sections(
+             for a in exclude['assignments']
+         }
+         model.add(sum(var.Not() if tag in old_tags else var for tag, var in opened.items()) >= 1)
++    previous = hints
+     hints = _current_hint(ctx, hints)
+     hint_applied = _apply_hint(ctx, model, opened, loads, routes, hints)
++    seeded_sections = first_plan = 0
++    workers = data.get('solver_workers', 4)
++    need(type(workers) is int and workers in (1, 2, 4, 8), 'Invalid worker count.')
++    if not hint_applied:
++        seeded_sections = _hint_previous_sections(model, ctx, opened, loads, previous)
++        if data.get('sections_may_have_no_teacher') and data.get('teachers') and not exclude:
++            values = _first_plan(data, route_limit,
++                                 min(seconds * FIRST_PLAN_SHARE, FIRST_PLAN_MAX_SECONDS), workers)
++            if values:
++                first_plan = _hint_first_plan(model, values)
+     build_seconds = time.monotonic() - beginning
+     solver = cp_model.CpSolver()
+     solver.parameters.max_time_in_seconds = max(0.001, seconds - build_seconds)
+@@ -634,8 +870,6 @@ def solve_slot_sections(
+         solver.parameters.max_time_in_seconds = min(
+             solver.parameters.max_time_in_seconds, max(0.001, handoff_at - time.monotonic())
+         )
+-    workers = data.get('solver_workers', 4)
+-    need(type(workers) is int and workers in (1, 2, 4, 8), 'Invalid worker count.')
+     solver.parameters.num_workers = workers
+     solver.parameters.random_seed = 0
+     if progress:
+@@ -674,6 +908,8 @@ def solve_slot_sections(
+         backend='room_time_slots',
+         route_limit=route_limit,
+         incumbent_hint_applied=hint_applied,
++        previous_sections_hinted=seeded_sections,
++        first_plan_variables_hinted=first_plan,
+     )
+     if status not in (cp_model.FEASIBLE, cp_model.OPTIMAL):
+         if hint_applied is True and status == cp_model.UNKNOWN:
+@@ -724,15 +960,17 @@ def solve_slot_sections(
+             )
+         result['solver_seconds'] = time.monotonic() - beginning
+         return result
+-    effective, assignments = _extract(ctx, solver, opened, loads, sources, routes, model.committed_slots)
++    effective, assignments, missed = _extract(
++        ctx, solver, opened, loads, sources, routes, model.committed_slots, model.missed
++    )
+     planned = prepare(effective)
+-    check_enrollments(ctx, planned)
++    check_enrollments(ctx, planned, missed)
+     validation = inspect_solution(planned, assignments)
+     need(validation['valid'], 'Compact timetable failed independent validation: ' + str(validation['errors']))
+     # A restricted search optimum is not a proof of the unrestricted minimum.
+     # Equality to the independent room-capacity bound IS a global proof.
+     count = len(effective['sections'])
+-    minimum_proven = count == lower
++    minimum_proven = count == lower and not missed
+     result.update(
+         status='OPTIMAL' if minimum_proven else 'FEASIBLE',
+         has_solution=True,
+@@ -745,7 +983,13 @@ def solve_slot_sections(
+         preference_status='NOT_RUN',
+         section_plan=_section_summary(ctx, effective, lower, solver.best_objective_bound, solver.wall_time),
+         solver_seconds=time.monotonic() - beginning,
++        missed_courses=missed,
+     )
++    if missed:
++        result['diagnostics'].append(
++            f'{sum(m["students"] for m in missed)} course registrations did not fit without a clash; '
++            'those students take the course outside the college or in a later term (missed_courses).'
++        )
+     if not minimum_proven:
+         result['diagnostics'].append(
+             'Complete timetable validated; global minimum section count is not proven.'
+diff --git a/college_optimizer/massar/scheduling/staffing.py b/college_optimizer/massar/scheduling/staffing.py
+index e79be3e..12867d1 100644
+--- a/college_optimizer/massar/scheduling/staffing.py
++++ b/college_optimizer/massar/scheduling/staffing.py
+@@ -22,6 +22,14 @@ DEFAULT_EXTRA_SPREAD_MINUTES = 180
+ # much in the timetable score (a minute of group idle time costs 100).
+ EXTRA_MINUTE_WEIGHT = 300
+ LARGEST_EXTRA_WEIGHT = 300
++# With ``sections_may_have_no_teacher``, a section may be left without a teacher.
++# Each one costs more than any realistic sum of the other preferences, so it
++# happens only when no teacher assignment exists.
++NO_TEACHER_WEIGHT = 10**9
++
++
++def no_teacher_allowed(ctx):
++    return ctx['data'].get('sections_may_have_no_teacher', False)
+ 
+ 
+ def _weekly_minutes(ctx, section):
+@@ -113,6 +121,7 @@ def _add_load_rules(model, ctx, sections, workload, opened):
+ def add_teacher_constraints(model, ctx, starts, sections=None, opened=None):
+     """Enforce instructor availability, qualifications, and teaching limits when assigning classes."""
+     choices = {}
++    model.no_teacher = []
+     if not ctx['data']['teachers_enabled']:
+         return choices
+     daily = defaultdict(list)
+@@ -132,7 +141,13 @@ def add_teacher_constraints(model, ctx, starts, sections=None, opened=None):
+                         starts[sid], pattern['duration'], selected, f'teacher@{sid}@{tid}@{day}'
+                     )
+                 )
+-        model.add(sum(choices[sid].values()) == (opened[sid] if opened is not None else 1))
++        needed = opened[sid] if opened is not None else 1
++        if no_teacher_allowed(ctx):
++            nobody = model.new_bool_var(f'no_teacher@{sid}')
++            model.no_teacher.append(nobody)
++            model.add(sum(choices[sid].values()) + nobody == needed)
++        else:
++            model.add(sum(choices[sid].values()) == needed)
+     for row in ctx['data'].get('supervision', []):
+         workload[row['teacher_id']].append(row['weekly_minutes'])
+     for tid, teacher in ctx['teachers'].items():
+@@ -153,10 +168,12 @@ def add_teacher_constraints(model, ctx, starts, sections=None, opened=None):
+ def check_teachers(ctx, scheduled, errors):
+     """Independent validation; do not trust the solver's teacher choices.
+ 
+-    Returns the load preference cost (see :func:`load_score`).
++    Returns the load preference cost (see :func:`load_score`) and the number of
++    sections left without a teacher (allowed only with ``sections_may_have_no_teacher``).
+     """
+     if not ctx['data']['teachers_enabled']:
+-        return 0
++        return 0, 0
++    no_teacher = 0
+     daily = defaultdict(list)
+     workload = defaultdict(int)
+     for eid, assignment in scheduled.items():
+@@ -166,6 +183,9 @@ def check_teachers(ctx, scheduled, errors):
+             if tid is not None:
+                 errors.append(f'{eid}: teacher assigned to a section taught outside IT.')
+             continue
++        if tid is None and no_teacher_allowed(ctx):
++            no_teacher += 1
++            continue
+         if tid not in event['teacher_ids']:
+             errors.append(f'{eid}: unknown or unqualified teacher.')
+             continue
+@@ -209,7 +229,7 @@ def check_teachers(ctx, scheduled, errors):
+             for second in meetings[i + 1 :]:
+                 if max(first[0], second[0]) < min(first[1], second[1]):
+                     errors.append(f'Teacher clash {tid}, day {day}: {first[2]}, {second[2]}.')
+-    return load_score(ctx, workload)
++    return load_score(ctx, workload), no_teacher
+ 
+ 
+ def add_teacher_day_rules(model, ctx, sections, starts, choices, score=False):
+diff --git a/college_optimizer/massar/sections.py b/college_optimizer/massar/sections.py
+index 018191d..73a992f 100644
+--- a/college_optimizer/massar/sections.py
++++ b/college_optimizer/massar/sections.py
+@@ -2,6 +2,7 @@
+ 
+ import math
+ 
++from massar.errors import need
+ from massar.project_data import read_data
+ from massar.records import Data, Record, Result
+ 
+@@ -56,16 +57,131 @@ def planned_data(data: Data, result: Result) -> Data:
+     )
+ 
+ 
+-def minimum_enrollment(capacity, pool_demand, fill):
++def minimum_enrollment(capacity, pool_demand, fill, largest=None):
+     """Fewest students an opened in-person section may hold in a room of ``capacity``.
+ 
+     A section below ``fill`` (a fraction of the room's capacity) is closed and its
+     students join another section. A course whose whole demand is smaller keeps one
+-    section, so no student loses the course.
++    section, so no student loses the course. ``largest`` is the biggest room the course may
++    use: a course too big for it needs several sections, and an even split of its students
++    over the fewest sections is always allowed (80 students with at most 78 seats per room
++    make two sections of 40, even where 40 is under ``fill`` of the room).
+     """
+     if not fill:
+         return 1 if pool_demand else 0
+-    return max(1, min(math.ceil(fill * capacity), pool_demand))
++    even = pool_demand
++    if largest and pool_demand > largest:
++        even = pool_demand // math.ceil(pool_demand / largest)
++    return max(1, min(math.ceil(fill * capacity), even))
++
++
++def largest_room(rooms, compatibility, requirement):
++    """Seats of the biggest room of the types ``requirement`` may use (None if there is none)."""
++    return max(
++        (room['capacity'] for room in rooms if room['type'] in compatibility.get(requirement, ())),
++        default=None,
++    )
++
++
++# The room choice in courses.csv as a room requirement: lab keeps the computer-lab requirement,
++# both the lecture one (classroom or lab), classroom gets its own, and online needs no room.
++COURSE_ROOM_REQUIREMENTS = {'classroom': 'classroom_only', 'lab': 'computers', 'both': 'lecture', 'online': 'online'}
++
++
++def with_course_rooms(data: Data, rooms: dict) -> Data:
++    """Apply the ``room`` column of courses.csv to the college's own timed sections.
++
++    ``rooms`` maps a course code to classroom, lab, both, online or no_room. online meets at a
++    set time with no room; the other three move an online section back into a room. Projects,
++    field training and courses taught outside the college keep their own requirement; no_room
++    is only for projects and field training, which meet without a room or a time.
++    """
++    if not rooms:
++        return data
++    sections = []
++    for section in data['sections']:
++        choice = rooms.get(section['course_code'])
++        if choice == 'no_room':
++            need(
++                section.get('room_free_activity') or section['status'] != 'scheduled',
++                f'settings/courses.csv: {section["course_code"]} is marked no_room, but it has class meetings; '
++                'no_room is for graduation projects and field training.',
++            )
++            sections.append(section)
++            continue
++        if (
++            choice
++            and section['status'] == 'scheduled'
++            and section.get('delivery') in ('in_person', 'online')
++            and section.get('teaching_location') == 'it_college'
++        ):
++            section = dict(
++                section,
++                delivery='online' if choice == 'online' else 'in_person',
++                room_requirement=COURSE_ROOM_REQUIREMENTS[choice],
++                room_requirement_status='settings_courses_csv',
++            )
++        sections.append(section)
++    compatibility = dict(data['compatibility'], classroom_only=['classroom'])
++    return dict(data, sections=sections, compatibility=compatibility)
++
++
++def close_small_courses(data: Data, fill: float) -> Data:
++    """Leave out courses too small for any room (``minimum_course_fill_percent`` in rules.csv).
++
++    A course (each room type and weekly length of it, as in :func:`section_pool`) whose whole
++    demand fills less than ``fill`` of the smallest room it may use is not opened this term:
++    its sections are removed, and its students take it later or outside the college. Online
++    courses and activities without a room always stay. The closed courses are listed under
++    ``closed_courses`` with their students.
++    """
++    if not fill:
++        return data
++    demand = {}
++    for section in data['sections']:
++        if section['status'] == 'scheduled' and section['delivery'] != 'online':
++            key = section_pool(section, data['patterns'])
++            demand[key] = demand.get(key, 0) + section['students']
++    closed, smallest = {}, {}
++    for key, students in demand.items():
++        sizes = [r['capacity'] for r in data['rooms'] if r['type'] in data['compatibility'][key[2]]]
++        if sizes and students < fill * min(sizes):
++            closed[key], smallest[key] = students, min(sizes)
++    if not closed:
++        return data
++    removed = {
++        s['id']
++        for s in data['sections']
++        if s['status'] == 'scheduled' and s['delivery'] != 'online' and section_pool(s, data['patterns']) in closed
++    }
++    sections = [s for s in data['sections'] if s['id'] not in removed]
++    codes_left = {s['id']: s['course_code'] for s in sections}
++    groups = []
++    for group in data['groups']:
++        kept = [sid for sid in group['section_ids'] if sid not in removed]
++        if not kept:
++            continue
++        group = dict(group, section_ids=kept)
++        if 'course_codes' in group:
++            group['course_codes'] = [c for c in group['course_codes'] if c in {codes_left[s] for s in kept}]
++        groups.append(group)
++    options = {sid: v for sid, v in data.get('section_pattern_options', {}).items() if sid not in removed}
++    report = [
++        dict(
++            course_code=key[0],
++            room_requirement=key[2],
++            weekly_minutes=key[3],
++            students=students,
++            smallest_room=smallest[key],
++        )
++        for key, students in sorted(closed.items())
++    ]
++    for row in report:
++        print(
++            f'Closed course {row["course_code"]} ({row["room_requirement"]}): {row["students"]} students '
++            f'fill under {fill:.0%} of the smallest room ({row["smallest_room"]} seats).'
++        )
++    return dict(data, sections=sections, groups=groups, section_pattern_options=options, closed_courses=report)
+ 
+ 
+ def all_supervision(data: Data, result: Result | None = None) -> list[Record]:
+diff --git a/college_optimizer/massar/settings.py b/college_optimizer/massar/settings.py
+index 14cb1d7..09dc92a 100644
+--- a/college_optimizer/massar/settings.py
++++ b/college_optimizer/massar/settings.py
+@@ -67,6 +67,14 @@ def _demand_source(text: str) -> str | None:
+     return text if text in DEMAND_SOURCES else None
+ 
+ 
++def _percent(text: str) -> int | None:
++    return int(text) if text.isdecimal() and int(text) < 100 else None
++
++
++def _registration_percent(text: str) -> int | None:
++    return int(text) if text.isdecimal() and 1 <= int(text) <= 100 else None
++
++
+ RULES = {
+     'time_limit_minutes': (_minutes, f'a positive number of minutes up to {MAX_TIME_LIMIT_MINUTES}'),
+     'current_year': (_year, 'a year such as 2026'),
+@@ -74,6 +82,11 @@ RULES = {
+     'extra_only_after_every_base_load_is_full': (_switch, '0 or 1'),
+     'extra_hours_shared_evenly': (_switch, '0 or 1'),
+     'demand_source': (_demand_source, 'forecast or students'),
++    'minimum_section_fill_percent': (_percent, 'a whole number from 0 to 99'),
++    'minimum_course_fill_percent': (_percent, 'a whole number from 0 to 99'),
++    'students_may_miss_courses': (_switch, '0 or 1'),
++    'sections_may_have_no_teacher': (_switch, '0 or 1'),
++    'registration_percent': (_registration_percent, 'a whole number from 1 to 100'),
+ }
+ """Each setting in ``rules.csv``, how its value is read, and what the value must be."""
+ RULE_DEFAULTS = {
+@@ -81,6 +94,11 @@ RULE_DEFAULTS = {
+     'extra_only_after_every_base_load_is_full': True,
+     'extra_hours_shared_evenly': True,
+     'demand_source': 'forecast',
++    'minimum_section_fill_percent': 20,
++    'minimum_course_fill_percent': 0,
++    'students_may_miss_courses': False,
++    'sections_may_have_no_teacher': False,
++    'registration_percent': 100,
+ }
+ """Values for settings left out of ``rules.csv``. The current year and semester have none."""
+ 
+@@ -273,7 +291,12 @@ COURSE_CATEGORIES = (
+     'Faculty-College Elective Courses',
+     'Major Elective Courses',
+ )
+-COURSE_COLUMNS = ['course_code', 'course_name', 'category', 'catalog_types', 'enabled']
++COURSE_COLUMNS = ['course_code', 'course_name', 'category', 'catalog_types', 'enabled', 'room']
++# Where a course may meet: a classroom only, a computer lab only, either, or online (a set time,
++# no room); no_room for a
++# graduation project or field training, which meets without a room. Blank keeps the room type
++# of the course's sections in the scheduling data (used for courses taught outside the college).
++COURSE_ROOMS = ('classroom', 'lab', 'both', 'online', 'no_room')
+ 
+ 
+ def read_course_switches(directory: Path | str, catalog_codes: set[str]) -> dict[str, bool]:
+@@ -288,10 +311,30 @@ def read_course_switches(directory: Path | str, catalog_codes: set[str]) -> dict
+         need(code not in switches, f'{path}:{line}: duplicate course {code}.')
+         need(category in COURSE_CATEGORIES, f'{path}:{line}: invalid category for {code}.')
+         need(flag in ('0', '1'), f'{path}:{line}: {code} enabled must be 1 or 0.')
++        room = row['room'].strip()
++        need(
++            room in ('', *COURSE_ROOMS),
++            f'{path}:{line}: {code} room must be classroom, lab, both, online, no_room or blank, not {room!r}.',
++        )
+         switches[code] = flag == '1'
+     return switches
+ 
+ 
++def read_course_rooms(directory: Path | str) -> dict[str, str]:
++    """The ``room`` column of ``courses.csv``: course code -> classroom, lab or both (blank left out)."""
++    path = Path(directory) / 'courses.csv'
++    rooms = {}
++    for line, row in enumerate(_rows(path, COURSE_COLUMNS), 2):
++        room = row['room'].strip()
++        need(
++            room in ('', *COURSE_ROOMS),
++            f'{path}:{line}: {row["course_code"]} room must be classroom, lab, both, online, no_room or blank, not {room!r}.',
++        )
++        if room:
++            rooms[row['course_code'].strip()] = room
++    return rooms
++
++
+ # Teachers
+ 
+ TEACHER_COLUMNS = [
+@@ -301,6 +344,7 @@ TEACHER_COLUMNS = [
+     'rank',
+     'base_weekly_hours',
+     'max_extra_hours',
++    'wants_extra_hours',
+     'historical_weekly_hours',
+     'courses',
+ ]
+@@ -353,6 +397,11 @@ def _read_teacher_list(
+         extra = _hours(
+             row['max_extra_hours'], DEFAULT_MAX_EXTRA_HOURS, f'{path}:{line}: {tid} max_extra_hours'
+         )
++        # The teacher's own choice: 1 = may teach up to max_extra_hours above base, 0 = base only.
++        wants_extra = row['wants_extra_hours'].strip() or '1'
++        need(wants_extra in ('0', '1'), f'{path}:{line}: {tid} wants_extra_hours must be 1 or 0.')
++        if wants_extra == '0':
++            extra = 0
+         if active == '0':
+             continue
+         teachers[tid] = dict(
+diff --git a/college_optimizer/massar/validation.py b/college_optimizer/massar/validation.py
+index 3021470..d133338 100644
+--- a/college_optimizer/massar/validation.py
++++ b/college_optimizer/massar/validation.py
+@@ -5,7 +5,7 @@ from collections import defaultdict
+ from massar.errors import need, whole
+ from massar.operations import validate_operations
+ from massar.records import Context, Data, Record
+-from massar.sections import activity_type, minimum_enrollment, section_pool
++from massar.sections import activity_type, largest_room, minimum_enrollment, section_pool
+ from massar.weekdays import sunday_input
+ 
+ OBJECTIVE_KEYS = {
+@@ -264,7 +264,12 @@ def _eligible_rooms(events, rooms, compatibility, sections=None, patterns=None,
+             return True
+         return all(
+             sections[sid]['students']
+-            >= minimum_enrollment(room['capacity'], demand[section_pool(sections[sid], patterns)], fill)
++            >= minimum_enrollment(
++                room['capacity'],
++                demand[section_pool(sections[sid], patterns)],
++                fill,
++                largest_room(rooms.values(), compatibility, event['room_requirement']),
++            )
+             for sid in event['source_ids']
+         )
+ 
+@@ -292,6 +297,10 @@ def prepare(data: Data) -> Context:
+     need(
+         type(data.get('teacher_extra_after_base', True)) is bool, 'teacher_extra_after_base must be Boolean.'
+     )
++    need(
++        type(data.get('sections_may_have_no_teacher', False)) is bool,
++        'sections_may_have_no_teacher must be Boolean.',
++    )
+     need(
+         type(data.get('teacher_extra_shared_evenly', True)) is bool,
+         'teacher_extra_shared_evenly must be Boolean.',
+diff --git a/college_optimizer/tests/test_engine.py b/college_optimizer/tests/test_engine.py
+index 75d253e..16581a7 100644
+--- a/college_optimizer/tests/test_engine.py
++++ b/college_optimizer/tests/test_engine.py
+@@ -123,6 +123,20 @@ class EngineTests(unittest.TestCase):
+         d['objective_weights']['group_idle_minutes']=100
+         self.assertEqual(solve(d)['validation']['metrics']['group_idle_minutes'],0)
+ 
++    def test_retiming_keeps_clash_pairs_apart_that_the_hints_kept_apart(self):
++        from massar.scheduling.fixed import solve_fixed
++        d=fixture();d['groups']=[];d['rooms'].append(dict(d['rooms'][0],id='R2'))
++        for s in d['sections']:
++            s['source_start']=510  # The real schedule pulls both courses to 08:30.
++        d['course_clash_weights']=[dict(course_codes=['001','002'],students=10)]
++        hints=[dict(event_id='S1',start=510,room_id='R'),dict(event_id='S2',start=570,room_id='R2')]
++        starts=lambda r:{a['event_id']:a['start'] for a in r['assignments']}
++        kept=solve_fixed(d,seconds=2,hints=hints)
++        self.assertTrue(kept['has_solution']);self.assertEqual(kept['clash_pairs_kept_apart'],1)
++        self.assertNotEqual(starts(kept)['S1'],starts(kept)['S2'])
++        free=solve_fixed(d,seconds=2,hints=hints,keep_apart=False)
++        self.assertEqual(starts(free),{'S1':510,'S2':510})
++
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/college_optimizer/tests/test_operational_scheduling.py b/college_optimizer/tests/test_operational_scheduling.py
+index f427955..96450a2 100644
+--- a/college_optimizer/tests/test_operational_scheduling.py
++++ b/college_optimizer/tests/test_operational_scheduling.py
+@@ -42,7 +42,7 @@ class DepartmentTests(unittest.TestCase):
+                 error = next((root / 'state').glob('*/runs/*/error.json'))
+                 self.assertIn('time_limit_minutes', json.loads(error.read_text())['error'])
+ 
+-    def test_students_demand_source_needs_course_requests(self):
++    def test_students_demand_source_needs_the_student_records_program(self):
+         with tempfile.TemporaryDirectory() as tmp:
+             root = Path(tmp)
+             (root / 'settings').mkdir()
+@@ -51,7 +51,7 @@ class DepartmentTests(unittest.TestCase):
+                     'os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}):
+                 self.assertEqual(main(['--output', str(root / 'out')]), 2)
+                 error = next((root / 'state').glob('*/runs/*/error.json'))
+-                self.assertIn('demand_source is students', json.loads(error.read_text())['error'])
++                self.assertIn('student records program was not found', json.loads(error.read_text())['error'])
+ 
+     def test_shared_headcount_cannot_hide_overbooking(self):
+         data = fixture((20, 20), capacity=10)
+diff --git a/college_optimizer/tests/test_registration_repairs.py b/college_optimizer/tests/test_registration_repairs.py
+index fd85438..25905bd 100644
+--- a/college_optimizer/tests/test_registration_repairs.py
++++ b/college_optimizer/tests/test_registration_repairs.py
+@@ -51,7 +51,7 @@ class RegistrationRepairTests(unittest.TestCase):
+         self.assertTrue(result['has_solution'],result['diagnostics'])
+         activities=[row for row in table_rows(requests,result) if row['رقم المادة']=='PROJECT']
+         self.assertEqual([row['عدد الطلبة'] for row in activities],[5,5,5,4,4])
+-        self.assertEqual([row['الحد الأقصى للطلبة'] for row in activities],[5,5,5,4,4])
++        self.assertEqual([row['الحد الأقصى للطلبة'] for row in activities],[5,5,5,5,5])
+         self.assertTrue(all('الحالة' not in row for row in activities))
+ 
+     def test_failed_request_run_exports_counts_without_assigned_times(self):
+@@ -67,7 +67,8 @@ class RegistrationRepairTests(unittest.TestCase):
+         with tempfile.TemporaryDirectory() as tmp:
+             directory=Path(tmp)
+             request=directory/'requests.json'
+-            request.write_text(json.dumps([dict(id='R',students=2,course_codes=['0511336','0612490'])]))
++            # 5 students: the smallest lab (13 seats) must stay above minimum_course_fill_percent.
++            request.write_text(json.dumps([dict(id='R',students=5,course_codes=['0511336','0612490'])]))
+             proc=subprocess.run([sys.executable,'-B',str(ROOT/'main.py'),'--requests',str(request),
+                 '--output',str(directory/'out'),'--seconds','3','--no-optimize'],capture_output=True,text=True)
+             self.assertEqual(proc.returncode,0,proc.stdout+proc.stderr)
+diff --git a/college_optimizer/tests/test_room_free.py b/college_optimizer/tests/test_room_free.py
+index adab1d5..e0d9dd3 100644
+--- a/college_optimizer/tests/test_room_free.py
++++ b/college_optimizer/tests/test_room_free.py
+@@ -66,7 +66,7 @@ class RoomFreeActivityTests(unittest.TestCase):
+             self.assertNotIn('الحالة',row)
+             self.assertEqual(row['القاعة'],'لا يتطلب قاعة')
+             self.assertEqual(row['الحد الأقصى للطلبة'],
+-                             row['عدد الطلبة'] if 'مشروع تخرج' in row['اسم المادة'] else 'لا يتطلب قاعة')
++                             '5' if 'مشروع تخرج' in row['اسم المادة'] else 'لا يتطلب قاعة')
+             self.assertTrue(all(row[k]=='—' for k in ['من','إلى','الأيام']))
+             self.assertGreater(int(row['عدد الطلبة']),0)
+ 
+diff --git a/college_optimizer/tests/test_settings.py b/college_optimizer/tests/test_settings.py
+index d446e5d..aca5bc0 100644
+--- a/college_optimizer/tests/test_settings.py
++++ b/college_optimizer/tests/test_settings.py
+@@ -26,9 +26,12 @@ class SettingsTests(unittest.TestCase):
+         catalog = json.loads((ROOT/'course_requirements/five_majors_degree_plans.json').read_text())
+         codes = {record['course_code'] for record in catalog['records']}
+         switches = read_course_switches(ROOT/'settings', codes)
++        # Every college course of the plans, except those taught in other colleges (data/external.json).
++        outside = set(json.loads((ROOT/'data/external.json').read_text())['courses'])
+         self.assertEqual(set(switches), {record['course_code'] for record in catalog['records']
+-                                         if record['category'] in ('كلية إجباري', 'تخصص إجباري', 'تخصص اختياري')})
+-        self.assertFalse(switches['0202100'])
++                                         if record['category'] in ('كلية إجباري', 'تخصص إجباري', 'تخصص اختياري')}
++                         - outside)
++        self.assertNotIn('0202100', switches)
+         with (ROOT/'extra information/university_schedule/real_university_schedule.tsv').open(
+                 encoding='utf-8-sig', newline='') as stream:
+             real_codes = {row['رقم المادة'] for row in csv.DictReader(stream, delimiter='\t')}
+@@ -113,16 +116,28 @@ class SettingsTests(unittest.TestCase):
+         rules = read_rules(ROOT/'settings')
+         self.assertEqual((rules['current_year'], rules['current_semester']), (2026, 1))
+         self.assertIs(rules['extra_hours_shared_evenly'], False)
++        self.assertEqual(rules['minimum_section_fill_percent'], 75)
++        self.assertEqual(rules['minimum_course_fill_percent'], 30)
++        self.assertEqual(rules['registration_percent'], 80)
++        self.assertIs(rules['sections_may_have_no_teacher'], True)
+         with tempfile.TemporaryDirectory() as directory:
+             path = Path(directory)
+             self.assertEqual(read_rules(path)['time_limit_minutes'], 15)  # No file: defaults.
+             (path/'rules.csv').write_text('setting,value\ntime_limit_minutes,0.5\n')
+             self.assertEqual(read_rules(path), dict(time_limit_minutes=0.5, extra_hours_shared_evenly=True,
+                                                     extra_only_after_every_base_load_is_full=True,
+-                                                    demand_source='forecast'))
++                                                    demand_source='forecast',
++                                                    minimum_section_fill_percent=20,
++                                                    minimum_course_fill_percent=0,
++                                                    students_may_miss_courses=False,
++                                                    sections_may_have_no_teacher=False,
++                                                    registration_percent=100))
+             for text, message in [('current_semester,3', 'current_semester must be 1 or 2'),
+                                   ('extra_hours_shared_evenly,yes', 'must be 0 or 1'),
+                                   ('demand_source,student', 'forecast or students'),
++                                  ('minimum_section_fill_percent,0.5', 'whole number from 0 to 99'),
++                                  ('minimum_course_fill_percent,100', 'whole number from 0 to 99'),
++                                  ('registration_percent,0', 'whole number from 1 to 100'),
+                                   ('time_limit_minutes,nan', 'positive number'),
+                                   ('time_limt_minutes,5', 'unknown setting'),
+                                   ('current_year,2026\ncurrent_year,2027', 'listed twice')]:
+diff --git a/college_optimizer/tests/test_slot_planning.py b/college_optimizer/tests/test_slot_planning.py
+index 8853c46..eb24797 100644
+--- a/college_optimizer/tests/test_slot_planning.py
++++ b/college_optimizer/tests/test_slot_planning.py
+@@ -11,7 +11,7 @@ from unittest.mock import patch
+ from ortools.sat.python import cp_model
+ from massar.budget import run_budget
+ from massar.scheduling.slot_planning import solve_slot_sections
+-from massar.scheduling.checker import check_enrollments
++from massar.scheduling.checker import check_enrollments, check_saved_timetable
+ from massar.scheduling.planning import assign_teachers, solve_sections
+ from massar.sections import planned_data
+ from massar.errors import InputError
+@@ -105,6 +105,80 @@ class CompactSlotTests(unittest.TestCase):
+         bad['groups'][0]['section_ids'].pop()
+         with self.assertRaises(InputError):check_enrollments(prepare(data),prepare(bad))
+ 
++    def clashing_courses(self, starts):
++        """One group needs courses C and D; with one start time they can only clash."""
++        data=fixture((10,),capacity=40)
++        data['patterns']['P']['starts']=starts
++        data['rooms'].append(dict(data['rooms'][0],id='R2'))
++        data['sections'].append(dict(data['sections'][0],id='D',course_code='D'))
++        data['groups']=[dict(id='G',students=10,section_ids=['C_1','D'],splittable=True)]
++        return data
++
++    def test_a_course_that_cannot_fit_is_missed_only_when_allowed(self):
++        strict=solve_slot_sections(self.clashing_courses([510]),seconds=3)
++        self.assertFalse(strict['has_solution'])
++        data=dict(self.clashing_courses([510]),students_may_miss_courses=True)
++        result=solve_slot_sections(data,seconds=3)
++        self.assertTrue(result['has_solution'],result['diagnostics'])
++        [missed]=result['missed_courses']
++        self.assertEqual(missed['students'],10)
++        self.assertIn(missed['course_code'],('C','D'))
++        effective=planned_data(data,result)
++        self.assertEqual(len(effective['sections']),1)
++        self.assertTrue(inspect_solution(prepare(effective),result['assignments'])['valid'])
++        self.assertTrue(check_saved_timetable(data,result)['valid'])
++        self.assertTrue(any('did not fit without a clash' in d for d in result['diagnostics']))
++        # A missed course must be recorded: dropping it silently still fails the check.
++        with self.assertRaises(InputError):
++            check_saved_timetable(data,dict(result,missed_courses=[]))
++
++    def test_a_timetable_with_missed_courses_seeds_the_next_search(self):
++        data=dict(self.clashing_courses([510]),students_may_miss_courses=True)
++        first=solve_slot_sections(data,seconds=3)
++        self.assertTrue(first['missed_courses'])
++        again=solve_slot_sections(data,seconds=3,hints=first)
++        self.assertTrue(again['has_solution'],again['diagnostics'])
++        self.assertIs(again['search_statistics']['incumbent_hint_applied'],True)
++
++    def test_courses_that_share_students_are_kept_apart_when_asked(self):
++        data=self.clashing_courses([510,570])
++        # C and D are requested separately, so no group forbids them to meet at once.
++        data['groups']=[dict(id='GC',students=10,section_ids=['C_1'],splittable=True),
++                        dict(id='GD',students=10,section_ids=['D'],splittable=True)]
++        data['course_clash_weights']=[dict(course_codes=['C','D'],students=10)]
++        result=solve_slot_sections(data,seconds=5)
++        self.assertTrue(result['has_solution'],result['diagnostics'])
++        starts={a['start'] for a in result['assignments']}
++        self.assertEqual(starts,{510,570})
++        self.assertTrue(check_saved_timetable(data,result)['valid'])
++
++    def test_nothing_is_missed_when_every_course_fits(self):
++        data=dict(self.clashing_courses([510,570]),students_may_miss_courses=True)
++        result=solve_slot_sections(data,seconds=3)
++        self.assertTrue(result['has_solution'],result['diagnostics'])
++        self.assertEqual(result['missed_courses'],[])
++        self.assertEqual(len(planned_data(data,result)['sections']),2)
++
++    def one_teacher_two_rooms(self):
++        """40 students, 20-seat rooms and one start time: two sections meet at once, one teacher."""
++        data=fixture((40,),capacity=20)
++        data['patterns']['P']['starts']=[510]
++        data['rooms'].append(dict(data['rooms'][0],id='R2'))
++        data['groups']=[dict(id='G',students=40,section_ids=['C_1'],splittable=True)]
++        data['teachers']=[dict(id='A')]
++        data['sections'][0]['teacher_ids']=['A']
++        return data
++
++    def test_teacher_limits_are_soft_only_when_sections_may_have_no_teacher(self):
++        strict=solve_slot_sections(self.one_teacher_two_rooms(),seconds=3)
++        self.assertFalse(strict['has_solution'])
++        data=dict(self.one_teacher_two_rooms(),sections_may_have_no_teacher=True)
++        result=solve_slot_sections(data,seconds=10)
++        self.assertTrue(result['has_solution'],result['diagnostics'])
++        self.assertEqual(len(planned_data(data,result)['sections']),2)
++        # The first plan (without teacher rules) seeded the full search.
++        self.assertGreater(result['search_statistics']['first_plan_variables_hinted'],0)
++
+     def test_course_time_can_share_students_across_multiple_rooms(self):
+         data=fixture((40,),capacity=20)
+         data['patterns']['P']['starts']=[510]
+diff --git a/college_optimizer/tests/test_teachers.py b/college_optimizer/tests/test_teachers.py
+index 5270eef..cfc2587 100644
+--- a/college_optimizer/tests/test_teachers.py
++++ b/college_optimizer/tests/test_teachers.py
+@@ -22,31 +22,31 @@ CATALOG = {r['course_code'] for r in json.loads(
+     (ROOT / 'course_requirements/five_majors_degree_plans.json').read_text())['records']}
+ 
+ 
+-HEADER = 'teacher_id,teacher_name,active,rank,base_weekly_hours,max_extra_hours,historical_weekly_hours,courses\n'
++HEADER = 'teacher_id,teacher_name,active,rank,base_weekly_hours,max_extra_hours,wants_extra_hours,historical_weekly_hours,courses\n'
+ 
+ 
+ def _settings(teachers):
+     """Settings with one faculty course (Math) and one course taught outside IT (Calculus, in data/external.json)."""
+     directory = Path(tempfile.mkdtemp())
+     (directory / 'teachers.csv').write_text(HEADER + teachers)
+-    (directory / 'courses.csv').write_text('course_code,course_name,category,catalog_types,enabled\n'
+-                                         '0612102,Math,Faculty Requirements,كلية إجباري,1\n'
+-                                         '0302106,Calculus,Faculty Requirements,كلية إجباري,1\n')
++    (directory / 'courses.csv').write_text('course_code,course_name,category,catalog_types,enabled,room\n'
++                                         '0612102,Math,Faculty Requirements,كلية إجباري,1,both\n'
++                                         '0302106,Calculus,Faculty Requirements,كلية إجباري,1,\n')
+     return directory
+ 
+ 
+ class TeacherSettingsTests(unittest.TestCase):
+     def test_courses_column_controls_which_teacher_can_be_assigned(self):
+-        directory = _settings('A,أ,1,دكتور,,,0,\nB,ب,1,مدرس,,,0,Math\n')
++        directory = _settings('A,أ,1,دكتور,,,,0,\nB,ب,1,مدرس,,,,0,Math\n')
+         data = fixture((10,))
+         data['sections'][0]['course_code'] = '0612102'
+         selected = with_teachers(data, read_teachers(directory, CATALOG))
+         result = solve(selected, plan_sections=False, optimize=False)
+         self.assertEqual(result['assignments'][0]['teacher_id'], 'B')
+-        (directory / 'teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,0,\nB,ب,1,مدرس,,,0,\n')
++        (directory / 'teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,,0,\nB,ب,1,مدرس,,,,0,\n')
+         with self.assertRaisesRegex(InputError, '0612102: no active teacher selected'):
+             with_teachers(data, read_teachers(directory, CATALOG))
+-        (directory / 'teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,0,Calculus\n')
++        (directory / 'teachers.csv').write_text(HEADER + 'A,أ,1,دكتور,,,,0,Calculus\n')
+         with self.assertRaisesRegex(InputError, 'external'):
+             read_teachers(directory, CATALOG)
+ 
+@@ -77,14 +77,21 @@ class TeacherSettingsTests(unittest.TestCase):
+             read_teachers(directory, CATALOG)
+ 
+     def test_inactive_teachers_and_limits(self):
+-        staff = read_teachers(_settings('A,أ,1,دكتور,,0,0,Math\nB,ب,0,مدرس,,,0,Math\n'), CATALOG)
++        staff = read_teachers(_settings('A,أ,1,دكتور,,0,,0,Math\nB,ب,0,مدرس,,,,0,Math\n'), CATALOG)
+         self.assertEqual([t['id'] for t in staff['teachers']], ['A'])
+         self.assertEqual(staff['teachers'][0]['max_weekly_minutes'], 720)  # doctor: 12 h base, no extra
+         self.assertEqual(staff['qualifications'], {'0612102': ['A']})
+ 
++    def test_teachers_who_do_not_want_extra_hours_teach_their_base_only(self):
++        staff = read_teachers(_settings('A,أ,1,مدرس,,6,1,0,Math\nB,ب,1,مدرس,,6,0,0,Math\nC,ج,1,مدرس,,6,,0,Math\n'),
++                              CATALOG)
++        limits = {t['id']: (t['max_extra_minutes'], t['max_weekly_minutes']) for t in staff['teachers']}
++        self.assertEqual(limits, {'A': (360, 1260), 'B': (0, 900), 'C': (360, 1260)})  # blank = 1
++
+     def test_invalid_rows_are_rejected(self):
+-        for teachers in ['A,أ,2,مدرس,,,0,\n', 'A,أ,1,مدرس,abc,,0,\n', 'A,أ,1,بروف,,,0,\n',
+-                         'A,أ,1,مدرس,,,0,Unknown course\n', 'A,أ,1,مدرس,,,0,Math; Math\n']:
++        for teachers in ['A,أ,2,مدرس,,,,0,\n', 'A,أ,1,مدرس,abc,,,0,\n', 'A,أ,1,بروف,,,,0,\n',
++                         'A,أ,1,مدرس,,,2,0,\n',
++                         'A,أ,1,مدرس,,,,0,Unknown course\n', 'A,أ,1,مدرس,,,,0,Math; Math\n']:
+             with self.subTest(teachers=teachers), self.assertRaises(InputError):
+                 read_teachers(_settings(teachers), CATALOG)
+ 
+@@ -133,6 +140,20 @@ class TeacherAssignmentTests(unittest.TestCase):
+         result = solve(_staffed(data, ['A']), seconds=10)
+         self.assertFalse(result['has_solution'])
+ 
++    def test_a_section_without_a_teacher_only_when_switched_on(self):
++        # One teacher, two sections that must run at the same time.
++        data = fixture((10, 10))
++        data['patterns']['P']['starts'] = [510]
++        data['rooms'].append(dict(id='R2', name_ar='قاعة', type='classroom', capacity=40, blackouts=[]))
++        data = _staffed(data, ['A'])
++        self.assertFalse(solve(data, seconds=5, plan_sections=False)['has_solution'])
++        data['sections_may_have_no_teacher'] = True
++        for optimize in (True, False):
++            result = solve(data, seconds=5, plan_sections=False, optimize=optimize)
++            self.assertTrue(result['has_solution'], result['diagnostics'])
++            self.assertEqual(sorted(a['teacher_id'] or '-' for a in result['assignments']), ['-', 'A'])
++            self.assertEqual(result['validation']['metrics']['sections_without_teacher'], 1)
++
+     def test_section_search_respects_combined_teacher_hours(self):
+         # 240 students fit in three 100-seat sections or four 60-seat sections; each
+         # section is 120 minutes. One teacher limited to 6 hours can staff only three.
+diff --git a/student_optimizer/student_planner/check.py b/student_optimizer/student_planner/check.py
+index 9d935c0..7697286 100644
+--- a/student_optimizer/student_planner/check.py
++++ b/student_optimizer/student_planner/check.py
+@@ -3,7 +3,9 @@
+ For each student this takes the course list the timetable was built for (the same choice as
+ ``demand.py``) and asks the planner for a week with all of those courses, using the real
+ sections. The report says how many students get their full list and, for the rest, which
+-courses stop them. Seats are compared per course (students who want it against the seats in
++courses stop them. A student who cannot get the exact list is tried again with swaps, as at
++real registration: the courses that stop them are dropped one at a time and the planner fills
++the term from the student's other eligible offered courses ("full with swaps"). Seats are compared per course (students who want it against the seats in
+ its sections), because in this check each student picks sections on their own; real
+ registration fills sections one student after another.
+ """
+@@ -22,6 +24,7 @@ from .university import COLLEGE_TIMETABLE, load_university_timetable, write_univ
+ STUDENT_DIR = Path(__file__).resolve().parents[1]
+ DEFAULT_OUTPUT = STUDENT_DIR / "output" / "timetable_check.csv"
+ FULL, PARTIAL, NONE, NOTHING = "full", "missing courses", "no schedule", "nothing to take"
++SWAPPED = "full with swaps"
+ 
+ 
+ def check_student(table, record, wanted):
+@@ -42,6 +45,32 @@ def check_student(table, record, wanted):
+     return NONE, courses, conflict.get("explanation", "")
+ 
+ 
++def swap_student(table, record, wanted, blocking):
++    """Drop the courses that stop the student, one at a time, and let the planner fill the term.
++
++    ``blocking`` are the courses the exact check named. Returns (dropped, added) when a week
++    is found, or None when even the student's other eligible courses cannot fill a term.
++    """
++    keep, dropped = list(wanted), []
++    stuck = [c for c in blocking if c in keep]
++    while True:
++        # Drop the last named course: with a clashing pair, keeping one of them is enough.
++        code = stuck[-1] if stuck else (keep[-1] if keep else None)
++        if code is None:
++            return None
++        keep.remove(code)
++        dropped.append(code)
++        try:
++            result = plan(table, parse_request(dict(record, requested_courses=keep)))
++        except ValueError:
++            stuck = []
++            continue
++        if result["status"] != "infeasible" and result["options"]:
++            got = {s["code"] for s in result["options"][0]["sections"]}
++            return tuple(dropped), tuple(sorted(got.difference(wanted)))
++        stuck = [c for c in result.get("conflict", {}).get("courses", ()) if c in keep]
++
++
+ def seats_by_course(timetable_csv):
+     """Each course's seats: the sum of its sections' maximum (الحد الأقصى للطلبة)."""
+     seats = Counter()
+@@ -81,25 +110,41 @@ def main(argv=None):
+         print(f"Timetable check: {error}", file=sys.stderr)
+         return 2
+ 
+-    rows, statuses, blocking = [], Counter(), Counter()
++    rows, statuses, blocking, dropped_count = [], Counter(), Counter(), Counter()
+     for name, (record, request, choice, _) in sorted(choices.items()):
+         status, missing, reason = check_student(table, record, choice.courses)
+         statuses[status] += 1
+         blocking.update(missing)
++        dropped = added = ()
++        if status in (NONE, PARTIAL):
++            swap = swap_student(table, record, choice.courses, missing)
++            if swap:
++                dropped, added = swap
++                dropped_count.update(dropped)
++                statuses[SWAPPED] += 1
+         rows.append([name, request.program_id, status, "; ".join(choice.courses),
+-                     "; ".join(missing), reason])
++                     "; ".join(missing), reason, "yes" if dropped else "no",
++                     "; ".join(dropped), "; ".join(added)])
+     short = seat_shortages(seats_by_course(combined),
+                            [choice.courses for _, _, choice, _ in choices.values()])
+     with args.output.open("w", encoding="utf-8-sig", newline="") as stream:
+         writer = csv.writer(stream, lineterminator="\n")
+         writer.writerow(["student", "program", "status", "wanted_courses", "problem_courses",
+-                         "reason"])
++                         "reason", "full_with_swaps", "dropped_courses", "added_courses"])
+         writer.writerows(rows)
+ 
+-    total = sum(statuses.values())
++    total = sum(statuses[s] for s in (FULL, PARTIAL, NONE, NOTHING))
+     print(f"Timetable check ({args.timetable}): {total} students.")
+     for status in (FULL, PARTIAL, NONE, NOTHING):
+         print(f"  {status}: {statuses[status]}")
++    print(f"With swaps (dropping the courses that stop them, taking other eligible ones):")
++    print(f"  {SWAPPED}: {statuses[SWAPPED]} of {statuses[NONE] + statuses[PARTIAL]}; "
++          f"a full term for {statuses[FULL] + statuses[SWAPPED]} of "
++          f"{total - statuses[NOTHING]} students")
++    if dropped_count:
++        print("Courses dropped most often in swaps:")
++        for code, count in dropped_count.most_common(10):
++            print(f"  {code} {table.names.get(code, '')}: {count} students")
+     if blocking:
+         print("Courses that stop the most students:")
+         for code, count in blocking.most_common(10):
+diff --git a/student_optimizer/student_planner/demand.py b/student_optimizer/student_planner/demand.py
+index ed01a62..b467a31 100644
+--- a/student_optimizer/student_planner/demand.py
++++ b/student_optimizer/student_planner/demand.py
+@@ -2,9 +2,15 @@
+ 
+ The college timetable can be built from student records instead of a forecast
+ (``demand_source,students`` in college_optimizer/settings/rules.csv). Each record is turned
+-into a course list with the planner's own rules (eligibility and the term load), and students
+-with the same list of timetable courses are grouped into one course request for the college
+-optimizer (``--requests``).
++into a course list with the planner's own rules (eligibility and the term load).
++
++The college optimizer (``--requests``) is not given those exact lists: hundreds of different
++lists are too hard to fit in one week. Instead, students are grouped by major and study year.
++In each group, every course counts the students whose own course list holds it (the
++students who could take it, up to their largest load, decide only which courses are core).
++``registration_percent`` in rules.csv is no longer used here: the exact lists are the demand.
++Each group's courses are then sent as nested requests: the most registered courses together, the fewer registered ones added on top for fewer students. The
++exact lists are kept for ``check.py``, which tests every student against the new timetable.
+ 
+ Only a student's major and record are used; personal settings such as requested courses or
+ credit limits are for planning one student's week, not for the college's demand.
+@@ -12,9 +18,11 @@ credit limits are for planning one student's week, not for the college's demand.
+ import argparse
+ import csv
+ import json
++import random
+ import sys
+-from collections import Counter
++from collections import Counter, defaultdict
+ from dataclasses import dataclass, replace
++from itertools import combinations
+ from pathlib import Path
+ 
+ from .eligibility import assess
+@@ -26,6 +34,23 @@ DEFAULT_STUDENTS = STUDENT_DIR / "students" / "mock"
+ DEFAULT_OUTPUT = STUDENT_DIR / "output" / "course_requests.json"
+ MAJOR_ELECTIVE = "تخصص اختياري"
+ MAJOR_REQUIRED = ("كلية إجباري", "تخصص إجباري")
++# Regular students do not all take the same college load: the college hours each one aims
++# for are drawn from these shares. The draw is seeded by the student's name, so a student
++# always gets the same target; change SEED for a different mix.
++COLLEGE_TARGET_SHARES = {9: 30, 12: 50, 15: 20}
++# The same for courses taught outside the college (calculus, physics, English, ...): some
++# terms have none, others one, two or three. College courses are chosen first.
++OUTSIDE_HOURS_SHARES = {0: 30, 3: 40, 6: 20, 9: 10}
++SEED = 2026
++# One request of the college holds at most MAX_REQUEST_HOURS of courses (the largest term load).
++MAX_REQUEST_HOURS = 18
++# A course is core for a major and year when at least this percent of its students could
++# take it; only core courses are kept free of clashes with each other.
++CORE_SHARE = 50
++# Course pairs outside one request that many students want together: the college is asked to
++# keep the heaviest MAX_CLASH_PAIRS of them (with at least MIN_CLASH_STUDENTS) at other times.
++MAX_CLASH_PAIRS = 300
++MIN_CLASH_STUDENTS = 5
+ 
+ 
+ @dataclass(frozen=True)
+@@ -67,6 +92,11 @@ def load_catalog(college=DEFAULT_COLLEGE):
+                    forecast["major_elective_credits"], plan_hours)
+ 
+ 
++def study_year(completed_hours):
++    """Year 1 to 4 from completed hours (about 33 hours a year)."""
++    return min(4, completed_hours // 33 + 1)
++
++
+ def _with_partners(code, concurrent):
+     """The course and every course that must be registered with it (a lecture and its lab)."""
+     unit, stack = [], [code]
+@@ -78,13 +108,31 @@ def _with_partners(code, concurrent):
+     return unit
+ 
+ 
+-def choose_courses(catalog, request, elective_counts):
++def _draw(name, kind, shares):
++    draw = random.Random(f"{SEED}:{kind}:{name}")
++    return draw.choices(list(shares), weights=list(shares.values()))[0]
++
++
++def college_target(name):
++    """The college hours this student aims for in a regular term (repeatable per name)."""
++    return _draw(name, "college", COLLEGE_TARGET_SHARES)
++
++
++def outside_hours(name):
++    """The most hours of outside-college courses this student takes in a regular term."""
++    return _draw(name, "outside", OUTSIDE_HOURS_SHARES)
++
++
++def choose_courses(catalog, request, elective_counts, target=None, outside=None):
+     """Pick next term's courses: failed courses, then required ones, then electives.
+ 
+     The term load comes from the planner's rules (first year, regular or final term).
+     Required courses go in plan order: lower course level first, then the courses that
+     open the most others. Electives go to the least chosen first, so students spread
+     evenly over them; ``elective_counts`` carries that count from student to student.
++    ``target`` replaces the usual college target (12 hours) of a regular term, and
++    ``outside`` limits its outside-college hours: college courses are then chosen first,
++    and outside courses fill the term after them, up to that limit.
+     Field training is taken alone, once nothing else is left to study.
+     """
+     table, kinds = catalog.table, catalog.kinds
+@@ -95,6 +143,8 @@ def choose_courses(catalog, request, elective_counts):
+     if remaining <= 0:
+         return Choice((), 0, "graduated")
+     request = resolve_load(replace(request, remaining_hours=remaining), done)
++    if target is not None and request.load_rule == "regular":
++        request = replace(request, target_credits=target)
+     passed = request.passed_courses
+     electives_needed = catalog.elective_credits - sum(
+         program[c]["credit_hours"] for c in passed
+@@ -127,31 +177,51 @@ def choose_courses(catalog, request, elective_counts):
+                         and c not in request.retake_courses),
+                        key=lambda c: (elective_counts[c], plan_order(c)))
+ 
++    def is_college(code):
++        return table.course_types.get(code, "college") == "college"
++
+     college_max = request.college_limits[1] if request.college_limits else request.max_credits
+-    chosen, hours, college_hours, elective_hours = [], 0, 0, 0
+-    for group, codes in (("retake", retakes), ("required", required), ("elective", electives)):
++    split = outside is not None and request.load_rule == "regular"
++    chosen, totals = [], Counter()  # hours, college, outside, elective
++
++    def take(codes, group, done):
+         for code in codes:
+-            measured = college_hours if request.college_target else hours
+-            if measured >= request.target_credits:
+-                break
+-            if group == "elective" and elective_hours >= electives_needed:
+-                break
++            if done():
++                return
++            if group == "elective" and totals["elective"] >= electives_needed:
++                return
+             unit = [c for c in _with_partners(code, academic.concurrent) if c not in chosen]
+             if not unit:
+                 continue
+             added = sum(table.credits[c] for c in unit)
+-            added_college = sum(table.credits[c] for c in unit
+-                                if table.course_types.get(c, "college") == "college")
+-            if hours + added > request.max_credits or college_hours + added_college > college_max:
++            added_college = sum(table.credits[c] for c in unit if is_college(c))
++            if (totals["hours"] + added > request.max_credits
++                    or totals["college"] + added_college > college_max
++                    or (split and totals["outside"] + added - added_college > outside)):
+                 continue
+             chosen.extend(unit)
+-            hours += added
+-            college_hours += added_college
++            totals["hours"] += added
++            totals["college"] += added_college
++            totals["outside"] += added - added_college
+             for c in unit:
+                 if program[c]["category"] == MAJOR_ELECTIVE:
+-                    elective_hours += table.credits[c]
++                    totals["elective"] += table.credits[c]
+                     elective_counts[c] += 1
+-    return Choice(tuple(sorted(chosen)), hours, request.load_rule)
++
++    groups = (("retake", retakes), ("required", required), ("elective", electives))
++    if split:
++        # College courses up to the student's target first, then outside courses up to theirs.
++        for group, codes in groups:
++            take([c for c in codes if is_college(c)], group,
++                 lambda: totals["college"] >= request.target_credits)
++        for group, codes in groups:
++            take([c for c in codes if not is_college(c)], group,
++                 lambda: totals["outside"] >= outside)
++    else:
++        for group, codes in groups:
++            take(codes, group, lambda: (totals["college"] if request.college_target
++                                        else totals["hours"]) >= request.target_credits)
++    return Choice(tuple(sorted(chosen)), totals["hours"], request.load_rule)
+ 
+ 
+ def read_students(folder):
+@@ -174,22 +244,142 @@ def read_students(folder):
+ 
+ 
+ def course_requests(catalog, students):
+-    """Choose every student's courses and group equal timetable course lists into requests."""
+-    elective_counts = Counter()
++    """Choose every student's courses, and build the college's requests per major and year.
++
++    Returns (requests, choices). ``choices`` holds each student's own course list, as
++    before. The requests count those lists per major and year; the courses each student could
++    take (up to their largest load) decide which courses are core.
++
++    Only a group's core courses (those at least CORE_SHARE percent of its students could take)
++    are requested together, so the timetable keeps them free of clashes. Every other course
++    is requested on its own, summed over all groups, with its lab or lecture partners: the
++    timetable gives it enough seats, but may place it at the same time as another course a
++    student wants. ``check.py`` shows which students that stops.
++    """
++    elective_counts, candidate_counts = Counter(), Counter()
+     choices = {}
+-    bundles = Counter()
++    could_take = defaultdict(Counter)  # (program, year) -> course -> students who could take it
++    chosen = defaultdict(Counter)      # (program, year) -> course -> students whose list holds it
++    group_sizes = Counter()
++    partners = defaultdict(set)        # course -> courses that must be taken with it
+     for name, record in students:
+         request = parse_request(record)
+-        choice = choose_courses(catalog, request, elective_counts)
++        choice = choose_courses(catalog, request, elective_counts, college_target(name),
++                                outside_hours(name))
+         timetable = tuple(c for c in choice.courses if c in catalog.timetable_courses)
+         choices[name] = (record, request, choice, timetable)
+-        if timetable:
+-            bundles[timetable] += 1
+-    requests = [dict(id=f"students_{i:03d}", students=count, course_codes=list(codes))
+-                for i, (codes, count) in enumerate(sorted(bundles.items()), 1)]
++        # Everything the student could take this term: a target no load reaches, so only the
++        # largest load stops the choice; outside courses are left out.
++        candidates = choose_courses(catalog, request, candidate_counts, 999, 0)
++        academic = assess(catalog.table, request)
++        for code, required in academic.concurrent.items():
++            partners[code].update(required)
++        group = (request.program_id, study_year(academic.completed_hours))
++        group_sizes[group] += 1
++        could_take[group].update(c for c in candidates.courses if c in catalog.timetable_courses)
++        chosen[group].update(timetable)
++    requests = []
++    credits = catalog.table.credits
++    others = Counter()  # non-core course -> expected students over all groups
++    for (program, year), counts in sorted(could_take.items()):
++        # The students whose own list holds the course: check.py tests exactly those lists,
++        # so fewer seats would leave some of them without one, and more would open sections
++        # nobody needs. (An estimate from registration_percent of the students who could take
++        # it was too few for first-year courses and too many for the rest.)
++        registered = {c: chosen[program, year][c] for c in counts}
++        alone = {c for c in registered if catalog.kinds.get(c) == "field_training"}
++        for code in alone:
++            # Field training is taken alone, by students with nothing else left to study: all
++            # of them register for it, so it keeps its exact count.
++            registered[code] = counts[code]
++        for code in sorted(alone):
++            if registered[code]:
++                requests.append(dict(id=f"{program}_year{year}_{code}", students=registered[code],
++                                     course_codes=[code]))
++        core_from = group_sizes[program, year] * CORE_SHARE / 100
++        core = {c: n for c, n in registered.items()
++                if c not in alone and n and counts[c] >= core_from}
++        for code, n in registered.items():
++            if code not in alone and code not in core:
++                others[code] += n
++        levels = sorted(set(core.values()), reverse=True)
++        # Nested requests: the core courses at or above each level, for the students between
++        # it and the next level down. The most registered courses come first, and a request
++        # holds at most MAX_REQUEST_HOURS, so no request asks for more than one term's load.
++        for i, level in enumerate(levels):
++            below = levels[i + 1] if i + 1 < len(levels) else 0
++            codes = sorted((c for c, n in core.items() if n >= level), key=lambda c: (-core[c], c))
++            chunks, hours = [[]], 0
++            for code in codes:
++                if chunks[-1] and hours + credits[code] > MAX_REQUEST_HOURS:
++                    chunks.append([])
++                    hours = 0
++                chunks[-1].append(code)
++                hours += credits[code]
++            for j, chunk in enumerate(chunks, 1):
++                requests.append(dict(id=f"{program}_year{year}_{i + 1:02d}_{j}",
++                                     students=level - below, course_codes=sorted(chunk)))
++    requests.extend(_single_course_requests(others, partners))
++    _add_clash_weights(requests, choices)
+     return requests, choices
+ 
+ 
++def _add_clash_weights(requests, choices):
++    """Tell the college which courses that are not requested together share students.
++
++    For every pair of courses in different requests, count the students whose own course
++    list holds both. The heaviest MAX_CLASH_PAIRS pairs with at least MIN_CLASH_STUDENTS go on
++    the first request holding the first course, as ``avoid_clash_with`` entries
++    {"course_codes": [first, second], "students": n}.
++    The timetable then keeps such pairs apart where it can, but may still let them meet.
++    """
++    together = {frozenset(pair) for r in requests for pair in combinations(r["course_codes"], 2)}
++    shared = Counter()
++    for *_, timetable in choices.values():
++        for pair in combinations(sorted(timetable), 2):
++            if frozenset(pair) not in together:
++                shared[pair] += 1
++    heaviest = [(pair, n) for pair, n in shared.most_common(MAX_CLASH_PAIRS)
++                if n >= MIN_CLASH_STUDENTS]
++    home = {}
++    for r in requests:
++        for code in r["course_codes"]:
++            home.setdefault(code, r)
++    for (first, second), n in sorted(heaviest):
++        home[first].setdefault("avoid_clash_with", []).append(
++            dict(course_codes=[first, second], students=n))
++
++
++def _single_course_requests(seats, partners):
++    """One request per course (or per lecture with its lab), for the non-core seats.
++
++    A lecture and its lab are requested together for the students both have; the rest of
++    either one is requested on its own.
++    """
++    requests, done = [], set()
++    for code in sorted(seats):
++        if code in done:
++            continue
++        unit, stack = set(), [code]
++        while stack:  # the course and every partner it is linked to, within these seats
++            current = stack.pop()
++            if current in seats and current not in unit:
++                unit.add(current)
++                stack.extend(partners.get(current, ()))
++                stack.extend(c for c, linked in partners.items() if current in linked)
++        done |= unit
++        shared = min(seats[c] for c in unit)
++        name = "_".join(sorted(unit))
++        if shared:
++            requests.append(dict(id=f"course_{name}", students=shared, course_codes=sorted(unit)))
++        if len(unit) > 1:
++            for c in sorted(unit):
++                if seats[c] > shared:
++                    requests.append(dict(id=f"course_{c}_only", students=seats[c] - shared,
++                                         course_codes=[c]))
++    return requests
++
++
+ def _write_choices(path, catalog, choices):
+     """One row per student, to read and check the chosen courses."""
+     with path.open("w", encoding="utf-8-sig", newline="") as stream:
+@@ -225,7 +415,7 @@ def main(argv=None):
+     with_courses = sum(1 for *_, timetable in choices.values() if timetable)
+     seats = sum(r["students"] * len(r["course_codes"]) for r in requests)
+     print(f"Students: {len(choices)}; with timetable courses: {with_courses}; "
+-          f"distinct course lists: {len(requests)}; course seats: {seats}.")
++          f"requests: {len(requests)}; course seats: {seats}.")
+     print(f"Course requests: {args.output}\nEach student's courses: {table}")
+     return 0
+ 
+diff --git a/student_optimizer/student_planner/model.py b/student_optimizer/student_planner/model.py
+index e3c89a3..7c5cd5d 100644
+--- a/student_optimizer/student_planner/model.py
++++ b/student_optimizer/student_planner/model.py
+@@ -74,20 +74,20 @@ class Selection:
+         self.model.add(total >= request.min_credits).only_enforce_if([v.Not() for v in training])
+         measured = total
+         if request.college_limits:
+-            # First year: college (IT) courses alone have their own range and target.
++            # College (IT) courses alone have their own range, and may carry the target.
+             types = table.course_types
+             measured = sum(table.credits[c] * take for c, take in self.enrolled.items()
+                            if types.get(c, "college") == "college")
+             low, high = request.college_limits
+             self.model.add(measured <= high)
+             self.model.add(measured >= low).only_enforce_if([v.Not() for v in training])
+-            if request.college_target:
+-                # Aiming at college hours alone, related courses (calculus, physics, ...) join
+-                # only when requested; otherwise a neat week could pull one in uninvited.
++            if request.college_target and request.load_rule == "first_year":
++                # A first year aims at college hours alone: related courses (calculus,
++                # physics, ...) join only when requested, or a neat week could pull one in.
+                 for code, take in self.enrolled.items():
+                     if types.get(code) == "related" and code not in request.courses:
+                         self.model.add(take == 0)
+-            else:
++            elif not request.college_target:
+                 measured = total
+         target = request.target_credits
+         if target is None:
+diff --git a/student_optimizer/student_planner/planner.py b/student_optimizer/student_planner/planner.py
+index 4019ed2..e9b830e 100644
+--- a/student_optimizer/student_planner/planner.py
++++ b/student_optimizer/student_planner/planner.py
+@@ -1,10 +1,12 @@
+ """Public library entry point for selecting and checking one weekly timetable."""
++from dataclasses import replace
++
+ from .checker import verify
+ from .eligibility import assess
+ from .explanations import all_sections_overlap, conflict, option
++from .loader import COURSE_TYPES
+ from .model import Selection, smallest_conflict, solve
+ from .preferences import Week
+-from .loader import COURSE_TYPES
+ from .request import LOAD_RULES, check_credits, outside_suggestion, resolve_load
+ 
+ 
+@@ -51,6 +53,13 @@ def _automatic(table, request, offered, academic=None):
+     if not offered:
+         return _infeasible([], "لا توجد شعبة منشورة لأي مادة من قائمة أهلية الطالب.")
+     available = sum(table.credits[c] for c in offered)
++    if request.college_limits:
++        # Fewer college hours left than the usual minimum: take all that are offered.
++        college = sum(table.credits[c] for c in offered
++                      if table.course_types.get(c, "college") == "college")
++        low, high = request.college_limits
++        if college < low:
++            request = replace(request, college_limits=(college, high))
+     training = any(c in table.activities and table.activities[c].kind == "field_training"
+                    for c in offered)
+     if available < request.min_credits and not training:
+diff --git a/student_optimizer/student_planner/request.py b/student_optimizer/student_planner/request.py
+index 57d3e99..3ff56ad 100644
+--- a/student_optimizer/student_planner/request.py
++++ b/student_optimizer/student_planner/request.py
+@@ -66,6 +66,9 @@ FIRST_YEAR_TERM = (9, 12, 12)
+ # the rest with easy university courses or a related course such as calculus.
+ FIRST_YEAR_COLLEGE = (3, 9, 6)
+ REGULAR_TERM = (9, 18, 15)
++# A regular student takes 9-15 hours from the college, usually 12; related and university
++# courses make up the rest of the term.
++REGULAR_COLLEGE = (9, 15, 12)
+ FINAL_TERM_MAX = 21
+ EASY_FINAL_TERM = (9, 12, 12)
+ UNIVERSITY_COURSE_HOURS = 3
+@@ -74,7 +77,7 @@ LOAD_RULES = {
+                   "والباقي من متطلبات الجامعة أو المواد المساندة مثل التفاضل والتكامل.",
+     "final_term": "الفصل الأخير: تسجيل الساعات المتبقية كلها هو الخيار الأمثل.",
+     "final_term_easy": "الفصل الأخير بجدول سهل: 9–12 ساعة، ويؤجَّل الباقي.",
+-    "regular": "فصل عادي: 9–18 ساعة.",
++    "regular": "فصل عادي: 9–18 ساعة، منها 9–15 ساعة من مواد الكلية (عادة 12).",
+ }
+ 
+ 
+@@ -101,16 +104,23 @@ def load_limits(difficulty, completed=None, remaining=None, outside=None):
+     else:
+         term, rule = REGULAR_TERM, "regular"
+     low, high, target = term
+-    college = FIRST_YEAR_COLLEGE[:2] if rule == "first_year" else None
++    shares = {"first_year": FIRST_YEAR_COLLEGE, "regular": REGULAR_COLLEGE}
++    college = shares[rule][:2] if rule in shares else None
+     if outside is None:
+         if rule == "first_year":
+             # Aim for 6 college hours; related courses join only when requested.
+-            low, c_high, c_target = FIRST_YEAR_COLLEGE
+-            return Load(term, (low, high, c_target), college, True, rule)
++            c_low, _, c_target = FIRST_YEAR_COLLEGE
++            return Load(term, (c_low, high, c_target), college, True, rule)
++        if rule == "regular":
++            # Aim for 12 college hours; related courses still join as the plan needs them.
++            return Load(term, (low, high, REGULAR_COLLEGE[2]), college, True, rule)
+         return Load(term, term, None, False, rule)
+     if outside >= high:
+         raise ValueError(f"ساعات متطلبات الجامعة ({outside}) تملأ الفصل كله "
+                          f"(الحد الأقصى {high}).")
++    if college:
++        # Many university hours leave less room than the usual college minimum.
++        college = (min(college[0], high - outside), college[1])
+     scheduled = (max(college[0] if college else 0, low - outside), high - outside,
+                  max(0, target - outside))
+     if college:
+diff --git a/student_optimizer/tests/test_demand.py b/student_optimizer/tests/test_demand.py
+index 482d440..f8685b4 100644
+--- a/student_optimizer/tests/test_demand.py
++++ b/student_optimizer/tests/test_demand.py
+@@ -4,12 +4,17 @@ import unittest
+ from collections import Counter
+ from pathlib import Path
+ 
+-from student_planner.check import FULL, NONE, NOTHING, check_student
++from student_planner.check import FULL, NONE, NOTHING, check_student, swap_student
+ from student_planner.demand import (
++    COLLEGE_TARGET_SHARES,
+     DEFAULT_STUDENTS,
++    MAX_REQUEST_HOURS,
++    OUTSIDE_HOURS_SHARES,
+     choose_courses,
++    college_target,
+     course_requests,
+     load_catalog,
++    outside_hours,
+     read_students,
+ )
+ from student_planner.eligibility import assess
+@@ -80,10 +85,61 @@ class CourseChoice(unittest.TestCase):
+         self.assertTrue(first and second)
+         self.assertFalse(set(first) & set(second))
+ 
+-    def test_students_with_the_same_courses_share_one_request(self):
+-        requests, choices = course_requests(self.catalog, [("a", record("CS")), ("b", record("CS"))])
+-        self.assertEqual(len(choices), 2)
+-        self.assertEqual([r["students"] for r in requests], [2])
++    def test_random_loads_are_repeatable_and_follow_the_shares(self):
++        for draw, shares in ((college_target, COLLEGE_TARGET_SHARES),
++                             (outside_hours, OUTSIDE_HOURS_SHARES)):
++            with self.subTest(draw=draw.__name__):
++                self.assertEqual(draw("2006_CS_010"), draw("2006_CS_010"))
++                drawn = Counter(draw(f"student_{n}") for n in range(2000))
++                self.assertEqual(set(drawn), set(shares))
++                for hours, share in shares.items():
++                    self.assertAlmostEqual(drawn[hours] / 2000, share / 100, delta=0.04)
++
++    def test_regular_students_take_nine_to_fifteen_college_hours(self):
++        _, choices = course_requests(self.catalog, read_students(DEFAULT_STUDENTS))
++        types, credits = self.catalog.table.course_types, self.catalog.table.credits
++        regular = 0
++        for name, (_, request, choice, _) in choices.items():
++            if choice.rule != "regular":
++                continue
++            regular += 1
++            college = sum(credits[c] for c in choice.courses if types.get(c, "college") == "college")
++            with self.subTest(student=name):
++                self.assertLessEqual(college, 15)
++                self.assertLessEqual(choice.hours - college, outside_hours(name))
++                self.assertLessEqual(choice.hours, 18)
++                if college < 9:
++                    # Under 9 only when no required college course is left to take.
++                    plan = self.catalog.table.programs[request.program_id]
++                    left = [c for c in assess(self.catalog.table, request).eligible
++                            if c not in choice.courses and c in self.catalog.timetable_courses
++                            and plan[c]["category"].endswith("إجباري")
++                            and self.catalog.kinds.get(c) != "field_training"]
++                    self.assertEqual(left, [])
++        self.assertGreater(regular, 400)
++
++    def test_requests_give_every_course_the_students_whose_list_holds_it(self):
++        students = [(f"s{n}", record("CS")) for n in range(20)]
++        requests, choices = course_requests(self.catalog, students)
++        self.assertEqual(len(choices), 20)
++        seats = Counter()
++        for r in requests:
++            self.assertTrue(r["id"].startswith("CS_year1_"))
++            self.assertLessEqual(sum(self.catalog.table.credits[c] for c in r["course_codes"]),
++                                 MAX_REQUEST_HOURS)
++            for code in r["course_codes"]:
++                seats[code] += r["students"]
++        listed = Counter(c for *_, timetable in choices.values() for c in timetable)
++        self.assertTrue(seats)
++        self.assertEqual(seats, listed)
++
++    def test_field_training_is_requested_for_every_student_who_has_only_it_left(self):
++        done = record("CS", self.required_except(self.training) + self.electives)
++        for count in (1, 3, 7):
++            with self.subTest(students=count):
++                requests, _ = course_requests(self.catalog, [(f"s{n}", done) for n in range(count)])
++                training = [r for r in requests if r["course_codes"] == [self.training]]
++                self.assertEqual([r["students"] for r in training], [count])
+ 
+     def test_every_mock_student_gets_offered_courses_with_their_labs(self):
+         students = read_students(DEFAULT_STUDENTS)
+@@ -113,6 +169,12 @@ class TimetableCheck(unittest.TestCase):
+         self.assertTrue(reason)
+         first = choose_courses(catalog, parse_request(record("CS")), Counter()).courses
+         self.assertEqual(check_student(table, record("CS"), first)[0], FULL)
++        # With swaps, the course without sections is dropped and the term still fills.
++        wanted = [*first, off]
++        _, missing, _ = check_student(table, record("CS"), wanted)
++        dropped, added = swap_student(table, record("CS"), wanted, missing)
++        self.assertEqual(dropped, (off,))
++        self.assertNotIn(off, added)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/student_optimizer/tests/test_term_load.py b/student_optimizer/tests/test_term_load.py
+index 66c8680..9601a53 100644
+--- a/student_optimizer/tests/test_term_load.py
++++ b/student_optimizer/tests/test_term_load.py
+@@ -20,10 +20,17 @@ class TermLoad(unittest.TestCase):
+                          ((9, 12, 12), (3, 12, 6), (3, 9), True, "first_year"))
+         self.assertEqual(load_limits("hard", completed=23).rule, "first_year")
+ 
+-    def test_regular_term_is_nine_to_eighteen(self):
++    def test_regular_term_is_nine_to_eighteen_with_nine_to_fifteen_college_hours(self):
+         self.assertEqual(shape(load_limits("medium", completed=60)),
+-                         ((9, 18, 15), (9, 18, 15), None, False, "regular"))
++                         ((9, 18, 15), (9, 18, 12), (9, 15), True, "regular"))
+         self.assertEqual(load_limits("easy", completed=60, remaining=40).rule, "regular")
++        # Chosen university hours shrink the scheduled part; the college share stays.
++        self.assertEqual(load_limits("medium", 60, outside=3).scheduled, (9, 15, 12))
++        self.assertEqual(load_limits("medium", 60, outside=3).college, (9, 15))
++        self.assertEqual(load_limits("medium", 60, outside=12).college, (6, 15))
++
++    def test_final_term_has_no_college_cap(self):
++        self.assertIsNone(load_limits("medium", 111, remaining=21).college)
+ 
+     def test_final_term_targets_every_remaining_hour(self):
+         for level in ("medium", "hard"):
+diff --git a/student_optimizer/tests/test_university_timetable.py b/student_optimizer/tests/test_university_timetable.py
+index 60fd35d..54608cd 100644
+--- a/student_optimizer/tests/test_university_timetable.py
++++ b/student_optimizer/tests/test_university_timetable.py
+@@ -25,8 +25,10 @@ class UniversityTimetable(unittest.TestCase):
+         with self.path.open(encoding="utf-8-sig") as stream:
+             rows = list(csv.DictReader(stream))
+         with COLLEGE_TIMETABLE.open(encoding="utf-8-sig") as stream:
+-            inside = sum(1 for _ in csv.DictReader(stream))
+-        self.assertEqual(rows[:inside][0]["رقم المادة"], "0511336")
++            college = list(csv.DictReader(stream))
++        # The college's own rows come first, in the published order.
++        self.assertEqual([r["رقم المادة"] for r in rows[:len(college)]],
++                         [r["رقم المادة"] for r in college])
+         codes = {r["رقم المادة"] for r in rows}
+         self.assertTrue({"0302106", "0303106", "0202100", "0511231"} <= codes)
+         university = [r for r in rows if r["رقم المادة"] == NONE]
