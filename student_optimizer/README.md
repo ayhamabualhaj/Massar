@@ -8,7 +8,7 @@ It runs locally using the repository's Python 3.11+ environment and OR-Tools.
 ## Run
 
 Run the college optimizer first (`college_optimizer/main.py`) so
-`college_optimizer/massar_v2_output/timetable.csv` is published. Then, from this folder:
+`college_optimizer/college_output/timetable.csv` is published. Then, from this folder:
 
 ```bash
 ../.venv/bin/python main.py
@@ -79,7 +79,7 @@ times or duration and put the most important preference first. For example, to k
 free and finish by 14:00, enable `days_off` with `[2]` and set the `time_window` end to `"14:00"`.
 Remove `start` if mornings are unrestricted. The planner satisfies the enabled preferences
 in order as far as the published sections allow, then applies the selected pace to break ties.
-All these choices are soft. Course inclusion, clashes, travel and credit checks still apply.
+All these choices are soft. Course inclusion, clashes and credit checks still apply.
 
 By default, `main.py` rebuilds the [university timetable](#university-timetable) and plans from
 it. It saves the chosen student's Arabic timetable in
@@ -103,11 +103,11 @@ the full path. Both the command line and the PyCharm run configuration use this 
 [university_timetable/university_timetable.csv](university_timetable/university_timetable.csv)
 is the IT students' timetable for the whole university. Each Run rebuilds it from:
 
-1. **College courses**: every row of `college_optimizer/massar_v2_output/timetable.csv`.
+1. **College courses**: every row of `college_optimizer/college_output/timetable.csv`.
 2. **Related courses**: [university_timetable/outside_sections.csv](university_timetable/outside_sections.csv),
    with the same columns. Its times are estimates, marked in the notes column. Replace them
    with the sections the science, languages and engineering faculties publish; add or remove
-   rows for more or fewer sections. `مكان التدريس` names the building used for travel times.
+   rows for more or fewer sections. `مكان التدريس` names the building where the section meets.
 3. **University courses**: one row each for `متطلب جامعة إجباري` and `متطلب جامعة اختياري`,
    with no code, time or course name. Students choose these at registration.
 
@@ -185,11 +185,8 @@ The available preference objects are listed below.
 | `spread_demanding` | | Pairs of marked courses meeting on the same day, counted per day |
 
 For lunch, `minutes` defaults to 30. Online meetings occupy class time and affect preferences.
-Only physical meetings count toward campus days. Between consecutive physical stops on the same
-day, the planner compares elapsed minutes with the configured directional building travel time.
-The room building, course building rule and section teaching location supply the building in
-that order. Massar's default building is `it_college`; a missing route has a zero-minute buffer.
-The current college travel table is empty.
+Only physical meetings count toward campus days. A section's building is its teaching location
+(`it_college` by default); travel time between buildings is not modeled.
 
 ## Results
 
@@ -258,7 +255,7 @@ Existing integrations that already provide an eligibility list can continue usin
 These two steps use all the students in `massar_input/data/students.json` (today generated test data, see
 [students/mock/README.md](students/mock/README.md)); `--students FOLDER` reads a folder of student files instead.
 The root `main.py` runs them when `demand_source` is `students` in
-`college_optimizer/settings/rules.csv`; each also runs alone:
+`massar_input/data/rules.json`; each also runs alone:
 
 ```bash
 ../.venv/bin/python -m student_planner.cli.demand    # every student's next-term courses

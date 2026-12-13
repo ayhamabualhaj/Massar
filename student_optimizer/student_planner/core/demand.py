@@ -1,14 +1,14 @@
 """Choose the courses each student will take next term, before any timetable exists.
 
 The college timetable can be built from student records instead of a forecast
-(``demand_source,students`` in college_optimizer/settings/rules.csv). Each record is turned
+(``demand_source`` ``students`` in massar_input/data/rules.json). Each record is turned
 into a course list with the planner's own rules (eligibility and the term load).
 
 The college optimizer (``--requests``) is not given those exact lists: hundreds of different
 lists are too hard to fit in one week. Instead, students are grouped by major and study year.
 In each group, every course counts the students whose own course list holds it (the
 students who could take it, up to their largest load, decide only which courses are core).
-``registration_percent`` in rules.csv is no longer used here: the exact lists are the demand.
+``registration_percent`` in rules.json is no longer used here: the exact lists are the demand.
 Each group's courses are then sent as nested requests: the most registered courses together, the fewer registered ones added on top for fewer students. The
 exact lists are kept for ``cli/check.py``, which tests every student against the new timetable.
 

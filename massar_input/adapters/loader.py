@@ -13,8 +13,11 @@ from massar_input.models.contract import (
     SCHEMA_VERSION,
     CoursesFile,
     InputData,
+    MajorStudents,
+    MajorStudentsFile,
     ProgramsFile,
     RoomsFile,
+    RulesFile,
     StudentsFile,
     TeachersFile,
 )
@@ -63,7 +66,7 @@ def _unique(name: str, kind: str, ids: list[str]) -> None:
         seen.add(value)
 
 
-def _check_links(courses, programs, students, teachers, rooms) -> None:
+def _check_links(courses, programs, students, teachers, rooms, major_students: list[MajorStudents]) -> None:
     """IDs are unique, and every reference points at something that exists."""
     _unique('courses.json', 'course code', [c.code for c in courses])
     _unique('programs.json', 'program_id', [p.program_id for p in programs])
@@ -104,6 +107,16 @@ def _check_links(courses, programs, students, teachers, rooms) -> None:
             course = known.get(code)
             if course is None or not course.scheduled_by_college:
                 raise InputError(f'{where}: {code} is not a course the college schedules.')
+    _unique('major_students.json', 'program_id', [m.program_id for m in major_students])
+    counted = {m.program_id for m in major_students}
+    unknown = sorted(counted - programs_by_id)
+    if unknown:
+        raise InputError(f'major_students.json: unknown programs {unknown}.')
+    missing = sorted(programs_by_id - counted)
+    if missing:
+        raise InputError(f'major_students.json: no row for {missing}.')
+    if not sum(m.students for m in major_students):
+        raise InputError('major_students.json: at least one student is required.')
 
 
 def load_input(folder: Path | str | None = None) -> InputData:
@@ -122,7 +135,16 @@ def _load(folder: Path) -> InputData:
     students: StudentsFile = parsed['students.json']
     teachers: TeachersFile = parsed['teachers.json']
     rooms: RoomsFile = parsed['rooms.json']
-    _check_links(courses.courses, programs.programs, students.students, teachers.teachers, rooms.rooms)
+    rules: RulesFile = parsed['rules.json']
+    majors: MajorStudentsFile = parsed['major_students.json']
+    _check_links(
+        courses.courses,
+        programs.programs,
+        students.students,
+        teachers.teachers,
+        rooms.rooms,
+        majors.major_students,
+    )
     return InputData(
         folder,
         tuple(courses.courses),
@@ -130,5 +152,7 @@ def _load(folder: Path) -> InputData:
         tuple(students.students),
         tuple(teachers.teachers),
         tuple(rooms.rooms),
+        rules.rules,
+        tuple(majors.major_students),
         digest.hexdigest(),
     )

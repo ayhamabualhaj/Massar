@@ -8,18 +8,18 @@ from pathlib import Path
 
 from test_planning import fixture
 
-from massar.adapters import inputs
-from massar.adapters.reports.enrollment import write_enrollment_reports
-from massar.adapters.reports.groups import write_group_reports
-from massar.config.settings import read_intakes
-from massar.core.demand.enrollment import _check_study_plan, with_intake_enrollments
-from massar.core.errors import InputError
-from massar.core.scheduling.solver import solve
+from college_optimizer.adapters import inputs
+from college_optimizer.adapters.reports.enrollment import write_enrollment_reports
+from college_optimizer.adapters.reports.groups import write_group_reports
+from college_optimizer.config.settings import read_intakes
+from college_optimizer.core.demand.enrollment import _check_study_plan, with_intake_enrollments
+from college_optimizer.core.errors import InputError
+from college_optimizer.core.scheduling.solver import solve
 
 ROOT=Path(__file__).resolve().parents[1]
-REFERENCE=json.loads((ROOT/'extra information/massar_v2_output/archive/before_capacity_increase/data/massar_section_templates.json').read_text())
+REFERENCE=json.loads((ROOT/'extra information/college_output/archive/before_capacity_increase/data/massar_section_templates.json').read_text())
 # Preserve the overloaded 3,032-student regression scenario independently of active intake edits.
-BASELINE=ROOT/'extra information/massar_v2_output/archive/before_2300_students'
+BASELINE=ROOT/'extra information/college_output/archive/before_2300_students'
 SNAPSHOT=json.loads((BASELINE/'data/massar_data_v2.json').read_text())
 CURRICULUM=inputs.curriculum()
 INTAKES=read_intakes(BASELINE/'extra information/student_numbers/student_expected_number_for_each_semester.csv')
@@ -189,7 +189,7 @@ class ITCourseScopeTests(unittest.TestCase):
 
 class InfeasibleTimetableExportTests(unittest.TestCase):
     def test_capacity_proposals_preserve_all_course_demand_without_faking_assignments(self):
-        from massar.adapters.reports.timetable import table_rows
+        from college_optimizer.adapters.reports.timetable import table_rows
         result=solve(SNAPSHOT,seconds=1,optimize=False)
         rows=table_rows(SNAPSHOT,result)
         self.assertFalse(result['has_solution'])

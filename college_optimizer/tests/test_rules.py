@@ -1,17 +1,16 @@
 """Minimum section fill and field training taken alone."""
-import copy
 import unittest
 from pathlib import Path
 
 from test_planning import fixture
 
-from massar.adapters import inputs
-from massar.core.demand.enrollment import DEFAULT_POLICY, _check_study_plan, _study_plan
-from massar.core.errors import InputError
-from massar.core.scheduling.checker import inspect_solution
-from massar.core.scheduling.solver import solve
-from massar.core.sections import minimum_enrollment, planned_data
-from massar.core.validation import prepare
+from college_optimizer.adapters import inputs
+from college_optimizer.core.demand.enrollment import DEFAULT_POLICY, _check_study_plan, _study_plan
+from college_optimizer.core.errors import InputError
+from college_optimizer.core.scheduling.checker import inspect_solution
+from college_optimizer.core.scheduling.solver import solve
+from college_optimizer.core.sections import minimum_enrollment, planned_data
+from college_optimizer.core.validation import prepare
 
 ROOT = Path(__file__).resolve().parents[1]
 CURRICULUM = inputs.curriculum()

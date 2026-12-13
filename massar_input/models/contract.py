@@ -63,14 +63,11 @@ class Course(Record):
     outside_department: Identifier | None = Field(
         None, description='The faculty that teaches it for the college (for example science), or null.'
     )
-    outside_needs_lab: bool = Field(False, description='The outside course needs a lab, not a classroom.')
 
     @model_validator(mode='after')
     def _one_owner(self):
         if self.scheduled_by_college and self.outside_department:
             raise ValueError('a course is either scheduled by the college or taught outside it, not both')
-        if self.outside_needs_lab and not self.outside_department:
-            raise ValueError('outside_needs_lab needs an outside_department')
         return self
 
 
@@ -161,7 +158,6 @@ class Room(Record):
     name: Text
     type: Identifier = Field(description='classroom or computer_lab.')
     capacity: int = Field(gt=0, le=100000)
-    building: Identifier | None = None
     capacity_status: Identifier | None = None
 
 
@@ -170,12 +166,75 @@ class RoomsFile(Record):
     rooms: list[Room]
 
 
+# rules.json: the college's own rules, edited by the college in the front end.
+
+Percent = Annotated[int, Field(ge=0, le=99)]
+TimeLimit = Annotated[int, Field(gt=0, le=1440)] | Annotated[float, Field(gt=0, le=1440, allow_inf_nan=False)]
+
+
+class Rules(Record):
+    time_limit_minutes: TimeLimit = Field(
+        15, description='How long the college solver may search, in minutes (up to 24 hours).'
+    )
+    current_year: int = Field(
+        ge=2000, le=2100, description='The year of the term being scheduled, such as 2026.'
+    )
+    current_semester: Literal[1, 2] = Field(description='The term being scheduled: 1 or 2.')
+    extra_only_after_every_base_load_is_full: bool = Field(
+        True, description='Base first: no teacher gets extra hours while another is still under base load.'
+    )
+    extra_hours_shared_evenly: bool = Field(
+        True, description="Every teacher's extra hours stay within one section (3 hours) of the largest."
+    )
+    demand_source: Literal['forecast', 'students'] = Field(
+        'forecast',
+        description='forecast: project demand from major_students; students: from the student records.',
+    )
+    minimum_section_fill_percent: Percent = Field(
+        20, description='A section is not opened below this share of its smallest suitable room.'
+    )
+    minimum_course_fill_percent: Percent = Field(
+        0, description='A course with fewer students than this share of its smallest room is not opened.'
+    )
+    students_may_miss_courses: bool = Field(
+        False, description='True lets the solver leave a student without a course that cannot fit.'
+    )
+    sections_may_have_no_teacher: bool = Field(
+        False, description='True lets a section be published without a teacher when none is free.'
+    )
+    registration_percent: int = Field(
+        100, ge=1, le=100, description='Forecast only: the share of projected students expected to register.'
+    )
+
+
+class RulesFile(Record):
+    schema_version: Literal[1]
+    rules: Rules
+
+
+# major_students.json: how many students each major has, edited by the college in the front end.
+
+
+class MajorStudents(Record):
+    program_id: Identifier
+    students: int = Field(ge=0, le=100000)
+
+
+class MajorStudentsFile(Record):
+    schema_version: Literal[1]
+    major_students: list[MajorStudents] = Field(
+        description='How many students each major has; used by the forecast. One row for every program.'
+    )
+
+
 FILES = {
     'courses.json': CoursesFile,
     'programs.json': ProgramsFile,
     'students.json': StudentsFile,
     'teachers.json': TeachersFile,
     'rooms.json': RoomsFile,
+    'rules.json': RulesFile,
+    'major_students.json': MajorStudentsFile,
 }
 """Every file of ``massar_input/data/`` and the model it must match."""
 
@@ -190,5 +249,7 @@ class InputData:
     students: tuple[Student, ...]
     teachers: tuple[Teacher, ...]
     rooms: tuple[Room, ...]
+    rules: Rules
+    major_students: tuple[MajorStudents, ...]
     fingerprint: str
-    """SHA-256 of the five files, so a run can record exactly which data it used."""
+    """SHA-256 of the seven files, so a run can record exactly which data it used."""

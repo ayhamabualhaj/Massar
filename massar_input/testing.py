@@ -19,18 +19,24 @@ ITEMS = {
     'students.json': 'students',
     'teachers.json': 'teachers',
     'rooms.json': 'rooms',
+    'rules.json': 'rules',  # an object, not a list: edit() gets and returns the rules
+    'major_students.json': 'major_students',
 }
 assert set(ITEMS) == set(FILES)
 
 ROOM = dict(room_id='R1', name='قاعة', type='classroom', capacity=40)
 TEACHER = dict(teacher_id='T1', name='معلم', active=True, rank='مدرس')
+RULES = dict(current_year=2026, current_semester=1)
 
 
-def write_input(folder, *, courses, programs=None, students=(), teachers=None, rooms=None) -> Path:
-    """Write the five files into ``folder`` and return it.
+def write_input(
+    folder, *, courses, programs=None, students=(), teachers=None, rooms=None, rules=None
+) -> Path:
+    """Write the seven files into ``folder`` and return it.
 
     Left out: one program ``CS`` holding every course as a college requirement, no students,
-    one active teacher with no courses, and one 40-seat classroom.
+    one active teacher with no courses, one 40-seat classroom, the default rules for term
+    2026/1, and 10 students in every program.
     """
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
@@ -49,6 +55,8 @@ def write_input(folder, *, courses, programs=None, students=(), teachers=None, r
         'students.json': list(students),
         'teachers.json': [TEACHER] if teachers is None else teachers,
         'rooms.json': [ROOM] if rooms is None else rooms,
+        'rules.json': dict(RULES, **(rules or {})),
+        'major_students.json': [dict(program_id=p['program_id'], students=10) for p in programs],
     }
     for name, items in content.items():
         document = {'schema_version': SCHEMA_VERSION, ITEMS[name]: items}
@@ -68,6 +76,7 @@ def copy_input(folder, edit=None) -> Path:
         document = json.loads((DEFAULT_FOLDER / name).read_text(encoding='utf-8'))
         document[key] = edit(name, document[key]) or document[key]
         (folder / name).write_text(json.dumps(document, ensure_ascii=False), encoding='utf-8')
+    _load.cache_clear()  # A rewritten folder is read again.
     return folder
 
 

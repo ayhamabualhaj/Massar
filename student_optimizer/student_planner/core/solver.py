@@ -42,21 +42,13 @@ class Selection:
             self.model.add(sum(choices) == enrolled)
         for events in self.days.values():
             events.sort(key=lambda event: event.meeting)
-            self._day_rules(events, table.travel)
+            self._day_rules(events)
 
-    def _day_rules(self, events, travel):
+    def _day_rules(self, events):
         for first, second in combinations(events, 2):
             a, b = first.section, second.section
-            left, right = first.meeting.end, second.meeting.start
-            literals = [self.choices[a.id].Not(), self.choices[b.id].Not()]
-            if left > right:
-                self.model.add_bool_or(literals)
-            elif a.building and b.building and a.building != b.building:
-                if right - left < travel.get((a.building, b.building), 0):
-                    # A stop at an intermediate building replaces this direct travel leg.
-                    stops = [self.choices[e.section.id] for e in events if e.section.building
-                             and left <= e.meeting.start and e.meeting.end <= right]
-                    self.model.add_bool_or(literals + stops)
+            if first.meeting.end > second.meeting.start:
+                self.model.add_bool_or([self.choices[a.id].Not(), self.choices[b.id].Not()])
 
     def selected(self, solver):
         return [s for s in self.sections if solver.value(self.choices[s.id])]

@@ -7,19 +7,22 @@ from pathlib import Path
 
 from test_planning import fixture
 
-from massar.adapters import inputs
-from massar.config.settings import RULE_DEFAULTS, read_rules
-from massar.core.demand.teachers import with_teachers
-from massar.core.errors import InputError
-from massar.core.scheduling.checker import inspect_solution
-from massar.core.scheduling.solver import solve
-from massar.core.sections import planned_data
-from massar.core.validation import prepare
+from college_optimizer.adapters import inputs
+from college_optimizer.core.demand.teachers import with_teachers
+from college_optimizer.core.errors import InputError
+from college_optimizer.core.scheduling.checker import inspect_solution
+from college_optimizer.core.scheduling.solver import solve
+from college_optimizer.core.sections import planned_data
+from college_optimizer.core.validation import prepare
 from massar_input.testing import using_input, write_input
 
 ROOT = Path(__file__).resolve().parents[1]
 MATH = dict(code='0612102', name='Math', credit_hours=3, scheduled_by_college=True, offered=True, room='both')
 CALCULUS = dict(code='0302106', name='Calculus', credit_hours=3, outside_department='science')
+
+
+DEFAULT_SWITCHES = dict(extra_only_after_every_base_load_is_full=True, extra_hours_shared_evenly=True)
+"""The two load switches at their defaults (see Rules in massar_input/models/contract.py)."""
 
 
 def _teacher(tid, rank='مدرس', courses=(), **fields):
@@ -30,7 +33,7 @@ def _staff(teachers):
     """The teachers read from an input with one faculty course (Math) and one taught outside IT (Calculus)."""
     with tempfile.TemporaryDirectory() as folder:
         with using_input(write_input(folder, courses=[MATH, CALCULUS], teachers=teachers)):
-            return inputs.teachers(RULE_DEFAULTS)
+            return inputs.teachers(DEFAULT_SWITCHES)
 
 
 class TeacherSettingsTests(unittest.TestCase):
@@ -46,7 +49,7 @@ class TeacherSettingsTests(unittest.TestCase):
             _staff([_teacher('A', 'دكتور', courses=['0302106'])])
 
     def test_project_input_lists_the_real_active_teachers(self):
-        staff = inputs.teachers(read_rules(ROOT / 'settings'))
+        staff = inputs.teachers(inputs.rules())
         names = {t['name_ar'] for t in staff['teachers']}
         self.assertEqual(len(staff['teachers']), 23)
         self.assertNotIn('هـ . ت', names)
@@ -88,15 +91,11 @@ def _staffed(data, teachers, qualifications=None):
 
 
 class TeacherAssignmentTests(unittest.TestCase):
-    def test_courses_without_qualifications_are_open_to_any_teacher_and_outside_courses_need_none(self):
+    def test_courses_without_qualifications_are_open_to_any_teacher(self):
         data = fixture((20,))
-        data['sections'].append(dict(copy.deepcopy(data['sections'][0]), id='E_1', course_code='E',
-                                     teaching_location='outside_it'))
         staffed = _staffed(data, ['A', 'B'], {'C': ['B']})
         sections = {s['id']: s for s in staffed['sections']}
         self.assertEqual(sections['C_1']['teacher_ids'], ['B'])
-        self.assertEqual(sections['E_1']['teacher_ids'], [])
-        self.assertFalse(sections['E_1']['teacher_required'])
         data['sections'][0]['course_code'] = 'X'
         self.assertEqual(_staffed(data, ['A', 'B'], {'C': ['B']})['teacher_assignment']['courses_any_teacher'], ['X'])
 
@@ -162,7 +161,7 @@ class TeacherAssignmentTests(unittest.TestCase):
         self.assertTrue(result['has_solution'], result['diagnostics'])
 
     def test_plan_from_looser_teacher_limits_is_only_a_starting_point(self):
-        from massar.core.scheduling.planning import solve_sections
+        from college_optimizer.core.scheduling.planning import solve_sections
         data = self._large()
         data['rooms'].append(dict(id='SMALL', name_ar='قاعة', type='classroom', capacity=60, blackouts=[]))
         data['patterns']['P']['starts'] = [510, 570, 630, 690]
@@ -182,7 +181,7 @@ class TeacherAssignmentTests(unittest.TestCase):
 
 
     def test_previous_sections_are_restaffed_when_no_new_plan_is_found(self):
-        from massar.core.scheduling.planning import _restaff_previous
+        from college_optimizer.core.scheduling.planning import _restaff_previous
         data = self._large()
         previous = solve(data, seconds=10)  # A plan made before teachers were set.
         self.assertTrue(previous['has_solution'], previous['diagnostics'])
@@ -275,7 +274,6 @@ class LoadRuleTests(unittest.TestCase):
         result = solve(data, seconds=10, plan_sections=False)
         ctx = prepare(planned_data(data, result))
         assignments = copy.deepcopy(result['assignments'])
-        a_slots = []
         for assignment in assignments:  # give A two sections and C none: C is below base
             if assignment['teacher_id'] == 'C':
                 assignment['teacher_id'] = 'B' if any(x['teacher_id'] == 'A' and x['start'] == assignment['start']

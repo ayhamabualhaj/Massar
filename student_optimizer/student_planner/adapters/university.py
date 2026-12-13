@@ -15,13 +15,12 @@ from student_planner.adapters.loader import (
     _catalog,
     classify,
     input_facts,
-    read_json,
     untimed_section,
 )
 from student_planner.models.timetable import UNTIMED_KINDS, Meeting, Section, Timetable
 
 STUDENT_DIR = Path(__file__).resolve().parents[2]
-COLLEGE_TIMETABLE = DEFAULT_COLLEGE / "massar_v2_output" / "timetable.csv"
+COLLEGE_TIMETABLE = DEFAULT_COLLEGE / "college_output" / "timetable.csv"
 OUTSIDE_SECTIONS = STUDENT_DIR / "university_timetable" / "outside_sections.csv"
 UNIVERSITY_TIMETABLE = STUDENT_DIR / "university_timetable" / "university_timetable.csv"
 
@@ -86,17 +85,11 @@ def _count(text):
     return int(text) if text.strip().isdigit() else 0
 
 
-def load_university_timetable(path=UNIVERSITY_TIMETABLE, college=DEFAULT_COLLEGE):
+def load_university_timetable(path=UNIVERSITY_TIMETABLE):
     """Read the combined CSV into the planner's timetable model."""
-    college = Path(college)
     names, credits, programs, scope = _catalog()
     facts = input_facts()
     kinds, external = facts["kinds"], facts["external"]
-    operations_path = college / "settings/operations.json"  # Optional: travel times and course buildings.
-    operations = read_json(operations_path) if operations_path.exists() else {}
-    travel = {(a, b): gap for a, routes in operations.get("travel_minutes", {}).items()
-              for b, gap in routes.items()}
-    rules = operations.get("course_rules", {})
 
     meetings, details, activities = defaultdict(list), {}, {}
     for row in _read(path):
@@ -127,8 +120,7 @@ def load_university_timetable(path=UNIVERSITY_TIMETABLE, college=DEFAULT_COLLEGE
         location = row["مكان التدريس"].strip()
         building = None
         if not online:
-            building = (rules.get(code, {}).get("building")
-                        or ("it_college" if location in ("", IT_LOCATION) else location))
+            building = "it_college" if location in ("", IT_LOCATION) else location
         teacher = row["المدرس"].strip() or None
         groups[code].append(Section(
             f"{code}-{number}", code, names[code], number, kinds.get(code, "lecture"),
@@ -138,7 +130,7 @@ def load_university_timetable(path=UNIVERSITY_TIMETABLE, college=DEFAULT_COLLEGE
         if code in groups:
             del activities[code]
     sections = {c: tuple(sorted(v, key=lambda s: s.number)) for c, v in groups.items()}
-    return Timetable(sections, credits, names, travel, activities, programs, scope,
+    return Timetable(sections, credits, names, activities, programs, scope,
                      classify(programs, scope, external))
 
 

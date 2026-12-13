@@ -6,10 +6,17 @@ from pathlib import Path
 
 from test_planning import fixture
 
-from massar.adapters.reports.timetable import table_rows
-from massar.core.scheduling.checker import check_saved_timetable
-from massar.core.scheduling.solver import solve
-from massar.core.weekdays import DAY_NAMES, DAY_NUMBERS, OLD_WEEKDAYS, WEEKDAYS, sunday_input, sunday_result
+from college_optimizer.adapters.reports.timetable import table_rows
+from college_optimizer.core.scheduling.checker import check_saved_timetable
+from college_optimizer.core.scheduling.solver import solve
+from college_optimizer.core.weekdays import (
+    DAY_NAMES,
+    DAY_NUMBERS,
+    OLD_WEEKDAYS,
+    WEEKDAYS,
+    sunday_input,
+    sunday_result,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -35,8 +42,6 @@ class WeekdayContractTests(unittest.TestCase):
         old["estimated_meeting_patterns"] = [{"pattern_ids": [pid]}]
         old["rooms"][0]["blackouts"] = [dict(day=7, start=510, end=570)]
         old["teachers"] = [dict(id="T", blackouts=[dict(day=6, start=600, end=660)])]
-        old["commitments"] = [dict(section_id="C_1", course_code="C", days=[7],
-                                   duration=60, start=570)]
         before = copy.deepcopy(old)
         data = sunday_input(old)
         new_pid = "ESTIMATED_SINGLE60_D1"
@@ -44,7 +49,6 @@ class WeekdayContractTests(unittest.TestCase):
         self.assertEqual(data["sections"][0]["pattern_id"], new_pid)
         self.assertEqual(data["section_pattern_options"]["C_1"], [new_pid])
         self.assertEqual(data["estimated_meeting_patterns"][0]["pattern_ids"], [new_pid])
-        self.assertEqual(data["commitments"][0]["days"], [1])
         self.assertEqual(data["rooms"][0]["blackouts"][0]["day"], 1)
         self.assertEqual(data["teachers"][0]["blackouts"][0]["day"], 7)
         self.assertEqual(sunday_input(data), data)

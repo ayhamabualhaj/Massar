@@ -7,11 +7,11 @@ from pathlib import Path
 
 from test_planning import fixture
 
-from massar.adapters.reports.groups import write_group_reports
-from massar.core.demand.student_groups import prerequisite_levels, with_plan_groups
-from massar.core.errors import InputError
-from massar.core.scheduling.solver import solve
-from massar.core.validation import prepare
+from college_optimizer.adapters.reports.groups import write_group_reports
+from college_optimizer.core.demand.student_groups import prerequisite_levels, with_plan_groups
+from college_optimizer.core.errors import InputError
+from college_optimizer.core.scheduling.solver import solve
+from college_optimizer.core.validation import prepare
 
 
 def course(code, requirements=(), program='P', category='تخصص إجباري', hours=3, basket='', minimum=None):

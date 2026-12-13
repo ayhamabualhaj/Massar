@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "major_students": [
+    {
+      "program_id": "SE",
+      "students": 190
+    },
+    {
+      "program_id": "CS",
+      "students": 188
+    },
+    {
+      "program_id": "AI",
+      "students": 171
+    },
+    {
+      "program_id": "CYBER",
+      "students": 150
+    },
+    {
+      "program_id": "CIS",
+      "students": 192
+    }
+  ]
+}

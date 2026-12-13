@@ -852,8 +852,7 @@
    "name": "مختبر تصميم الدارات المنطقية",
    "credit_hours": 1,
    "kind": "lab",
-   "outside_department": "engineering",
-   "outside_needs_lab": true
+   "outside_department": "engineering"
   },
   {
    "code": "0511336",

@@ -19,7 +19,7 @@ def load_catalog(college=DEFAULT_COLLEGE):
     facts = input_facts()
     forecast = read_json(college / "data/forecast.json")
     types = classify(programs, scope, facts["external"])
-    table = Timetable({}, credits, names, {}, programs=programs, scheduling_scope=scope,
+    table = Timetable({}, credits, names, programs=programs, scheduling_scope=scope,
                       course_types=types)
     enabled = {course.code for course in views.college_courses(load_input()) if course.offered}
     outside_plan = forecast["major_elective_credits"] + forecast["university_elective_credits"]

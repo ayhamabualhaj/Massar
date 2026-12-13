@@ -9,12 +9,12 @@ from pathlib import Path
 
 from test_planning import fixture
 
-from massar.adapters.reports.audit import data_quality
-from massar.adapters.reports.historical_audit import audit_historical_schedule
-from massar.adapters.reports.timetable import table_rows
-from massar.core.demand.requests import with_course_requests
-from massar.core.errors import InputError
-from massar.core.scheduling.solver import solve
+from college_optimizer.adapters.reports.audit import data_quality
+from college_optimizer.adapters.reports.historical_audit import audit_historical_schedule
+from college_optimizer.adapters.reports.timetable import table_rows
+from college_optimizer.core.demand.requests import with_course_requests
+from college_optimizer.core.errors import InputError
+from college_optimizer.core.scheduling.solver import solve
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -64,7 +64,7 @@ class RegistrationRepairTests(unittest.TestCase):
         self.assertEqual(sum(row['عدد الطلبة'] for row in rows),1000)
         self.assertTrue(all(row['من']=='—' and 'لا يمثل هذا جدولًا صالحًا' in row['ملاحظات'] for row in rows))
 
-    def test_cli_uses_full_current_catalog_external_rooms_and_activities(self):
+    def test_cli_uses_full_current_catalog_and_activities(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory=Path(tmp)
             request=directory/'requests.json'
@@ -77,9 +77,9 @@ class RegistrationRepairTests(unittest.TestCase):
             self.assertTrue(output['has_solution'],output['diagnostics'])
             self.assertEqual(output['run_metadata']['demand_source'],'supplied_course_requests')
             snapshot=json.loads((directory/'extra information/out/input_snapshot.json').read_text())
-            # The network labs are taught in IT computer labs, not outside rooms.
+            # The network labs are taught in IT computer labs.
             lab = next(s for s in snapshot['sections'] if s['course_code']=='0511336')
-            self.assertEqual((lab['room_requirement'], lab['teaching_location']), ('computers', 'it_college'))
+            self.assertEqual(lab['room_requirement'], 'computers')
             self.assertEqual(output['timetable_export']['room_free_activity_rows'],1)
             self.assertEqual(snapshot['room_free_course_codes'],['0612490'])
             self.assertEqual(len(snapshot['estimated_meeting_patterns']),1)

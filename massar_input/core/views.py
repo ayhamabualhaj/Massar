@@ -59,10 +59,10 @@ def course_kinds(data: InputData) -> dict[str, str]:
     }
 
 
-def outside_courses(data: InputData) -> dict[str, list]:
-    """Course code -> [department, needs a lab] for the courses other faculties teach, by code."""
+def outside_courses(data: InputData) -> dict[str, str]:
+    """Course code -> department, for the courses other faculties teach (used by the student planner)."""
     return {
-        course.code: [course.outside_department, course.outside_needs_lab]
+        course.code: course.outside_department
         for course in sorted(data.courses, key=lambda course: course.code)
         if course.outside_department
     }
@@ -88,3 +88,13 @@ def student_records(data: InputData) -> list[tuple[str, dict]]:
         )
         for student in data.students
     ]
+
+
+def rules(data: InputData) -> dict:
+    """The college's rules as a plain dictionary (time limit, term, load switches, demand source...)."""
+    return data.rules.model_dump()
+
+
+def major_totals(data: InputData) -> dict[str, int]:
+    """Students per major (program_id -> students), used by the forecast."""
+    return {row.program_id: row.students for row in data.major_students}

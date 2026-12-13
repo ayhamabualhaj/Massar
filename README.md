@@ -18,10 +18,10 @@ cd student_optimizer && ../.venv/bin/python main.py   # only plan a student's we
 ```
 
 The root `main.py` runs the college optimizer and, when it succeeds, the student planner for
-the student chosen in `student_optimizer/settings.json`. With `demand_source,students` in
-`college_optimizer/settings/rules.csv`, it first chooses every student's courses from the
+the student chosen in `student_optimizer/settings.json`. With `demand_source` set to `students` in
+`massar_input/data/rules.json`, it first chooses every student's courses from the
 student records, builds the timetable from them, and checks every student against it. The college solver can take up to
-the time limit in `college_optimizer/settings/rules.csv`. To try another student without
+`time_limit_minutes` in `massar_input/data/rules.json`. To try another student without
 re-solving the college timetable, run the student planner alone.
 
 In PyCharm, use the **Massar (college + student)** run configuration for both, or
@@ -29,7 +29,7 @@ In PyCharm, use the **Massar (college + student)** run configuration for both, o
 
 ## How the code is organized
 
-All three packages (`massar_input`, `massar` in `college_optimizer/`, `student_planner` in
+All three packages (`massar_input`, `college_optimizer`, `student_planner` in
 `student_optimizer/`) use the same folders:
 
 | Folder | What goes in it |
@@ -37,7 +37,7 @@ All three packages (`massar_input`, `massar` in `college_optimizer/`, `student_p
 | `core/` | the logic: demand, sections, the solver, the checks. It takes data and returns data. |
 | `models/` | the shapes of the data: courses, rooms, sections, timetables, the input contract. |
 | `adapters/` | everything that reads or writes outside data: `massar_input/data/` (the FastAPI later), past runs, the result files and reports. |
-| `config/` | the department's own settings: `rules.csv`, the forecast numbers, `data/*.json`. |
+| `config/` | the department's fixed files: the forecast method and meeting patterns (`college_optimizer/data/*.json`), the intake file. |
 | `cli/` | the commands: what `main.py` and `python -m ...` run. |
 
 The rule: `core/` and `models/` never read or write a file. They get their data from
@@ -48,5 +48,8 @@ the FastAPI instead of files, only `adapters/` changes.
 the files through the other adapters and passes the data to `core/`.
 
 The project is described by one `pyproject.toml` at the top: its dependencies, and its three
-packages (`massar_input`, `massar` in `college_optimizer/`, `student_planner` in
+packages (`massar_input`, `college_optimizer`, `student_planner` in
 `student_optimizer/`). Install it once with `.venv/bin/python -m pip install -e .`.
+[`requirements.lock`](requirements.lock) pins the exact versions tested on Linux with CPython
+3.14.8; install them first with `.venv/bin/python -m pip install -r requirements.lock` to get
+the same environment.

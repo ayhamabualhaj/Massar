@@ -5,7 +5,7 @@ the timetable (`student_planner.check`). A failed run has no timetable, so no ac
 
 | # | Date | Approach | Settings | Worked? | Sections | Accuracy (full schedule) | Folder |
 |---|---|---|---|---|---|---|---|
-| 1 | Dec 6 | **Forecast mode**: demand projected from major totals, not student records | old defaults | ✅ Yes | — | 839 / 891 (94.2%), 13 courses short of seats | `massar_v2_output/` |
+| 1 | Dec 6 | **Forecast mode**: demand projected from major totals, not student records | old defaults | ✅ Yes | — | 839 / 891 (94.2%), 13 courses short of seats | `college_output/` |
 | 2 | Dec 6 | **Exact course lists**: each student's own list kept clash-free (334 different lists) | route limit 4, T12 9 extra hours, 60 min | ✅ Yes (after 51 min) | 114 | **886 / 891 (99.4%)**, no course short of seats | `students_mode_trial/` |
 | 3 | Dec 7 | Exact course lists after the random 9/12/15-hour draw (417 different lists) | fill 50, route 4, 30 min | ❌ No timetable found | — | — | — |
 | 4 | Dec 7 | Same as 3 | fill 20, route 6, 30 min | ❌ No timetable found | — | — | — |
@@ -43,7 +43,7 @@ draw, so they are not strictly comparable with rows 9 to 11.
 
 ## Earlier timetable (run #12): how full the sections are
 
-`college_optimizer/massar_v2_output/timetable.csv` = `students_mode_fill75/timetable.csv`.
+`college_optimizer/college_output/timetable.csv` = `students_mode_fill75/timetable.csv`.
 Settings: `minimum_section_fill_percent,75`, `minimum_course_fill_percent,30`, room fit on.
 Fill over the college's rooms (98 sections): **88.5%** (3,208 students in 3,625 seats);
 courses with several sections 95.1%, courses with one section 69.6%. The one-section courses

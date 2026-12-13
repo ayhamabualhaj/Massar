@@ -1,9 +1,14 @@
 # Input data contract
 
 [`data/`](data) holds the data Massar takes from the university database. Both optimizers (the
-college timetabler and the student planner) read these five files and nothing else for this
+college timetabler and the student planner) read these seven files and nothing else for this
 data. The Python files next to it define the format and check it. The database team's job is to write these files in this exact format. Massar's job is
 everything after that.
+
+The database holds two kinds of data, and both arrive in these files: the university's records
+(courses, plans, students, teachers, rooms) and **the college's own choices**, which college staff
+edit in the front end (which courses to open, teacher loads, room capacities, the rules in
+`rules.json` and the student counts in `major_students.json`). See [What the college edits](#what-the-college-edits-in-the-front-end).
 
 **Today the files hold the current hand-made data,** exported from the old settings files.
 **`students.json` holds 891 mock students, not real ones** (see
@@ -18,6 +23,8 @@ unchanged.
 | [`students.json`](data/students.json) | each student's major and every course attempt so far | 891 mock students |
 | [`teachers.json`](data/teachers.json) | the teachers, their load and the courses each can teach | 23 teachers |
 | [`rooms.json`](data/rooms.json) | the college's rooms and labs with their capacity | 16 rooms |
+| [`rules.json`](data/rules.json) | the college's rules: term, time limit, load switches, demand source, fill limits | term 2026/1 |
+| [`major_students.json`](data/major_students.json) | how many students each major has (for the forecast) | 891 students |
 
 The exact rules for every field are in [`schemas/`](schemas), one JSON Schema per file
 (JSON Schema draft 2020-12). They are generated from the models in
@@ -26,11 +33,11 @@ schemas work with FastAPI and Pydantic directly.
 
 ## Delivering data
 
-1. Write all five files. Each one is a UTF-8 JSON object:
-   `{"schema_version": 1, "<items>": [ ... ]}`.
+1. Write all seven files. Each one is a UTF-8 JSON object:
+   `{"schema_version": 1, "<items>": [ ... ]}` (in `rules.json`, `rules` is an object, not a list).
 2. Check them: `.venv/bin/python -m massar_input check` (or `check /path/to/folder`). It prints
    `valid` and exits with 0, or names the file, the record and the problem and exits with 1.
-3. Replace the five files together. A half-replaced folder (new students, old courses) can be
+3. Replace the seven files together. A half-replaced folder (new students, old courses) can be
    valid but wrong. Write to a new folder, check it, then swap it in. `MASSAR_INPUT=/path`
    points the optimizers at another folder without moving anything.
 
@@ -72,7 +79,6 @@ the exact data it was built from.
 | `offered` | no, default `false` | offered this term (read only when `scheduled_by_college`) |
 | `room` | no | where it meets: `classroom`, `lab`, `both`, `online` (a set time, no room) or `no_room` (projects and field training). Missing keeps the room type of the course's past sections |
 | `outside_department` | no | the faculty that teaches it for the college: `languages`, `science`, `engineering` |
-| `outside_needs_lab` | no, default `false` | that outside course needs a lab |
 
 Every course in a study plan must be listed, and every listed course must be in at least one
 plan. A course is scheduled by the college or taught outside it, not both. University
@@ -155,24 +161,79 @@ list it.
 | `room_id`, `name` | yes | stable ID and display name |
 | `type` | yes | `classroom` or `computer_lab` |
 | `capacity` | yes | seats, 1 to 100000 |
-| `building` | no | the building, when travel time between buildings matters |
 | `capacity_status` | no | for example `verified` once the seats were counted |
 
-Only the IT college's own rooms. The rooms of other faculties are estimates the department keeps
-in `college_optimizer/data/external.json`.
+Only the IT college's own rooms.
+
+## rules.json
+
+The college's own rules. College staff set them in the front end; the database stores them and
+sends them here.
+
+```json
+{"schema_version": 1,
+ "rules": {"time_limit_minutes": 120, "current_year": 2026, "current_semester": 1,
+           "demand_source": "students", "minimum_section_fill_percent": 50, "...": "..."}}
+```
+
+Only `current_year` and `current_semester` are required; any rule left out takes the
+default shown. Switches are JSON `true` or `false`.
+
+| Rule | Allowed | Default | Meaning |
+|---|---|---|---|
+| `time_limit_minutes` | more than 0, up to 1440 | 15 | the longest the college solver may prepare and search. `0.5` is 30 seconds. A run can finish early. `--seconds` overrides it for one run |
+| `current_year` | 2000 to 2100 | required | the year of the term being scheduled |
+| `current_semester` | `1` or `2` | required | the term being scheduled |
+| `extra_only_after_every_base_load_is_full` | switch | `true` | **base first**: nobody teaches extra hours while another teacher is below base. With `false`, the timetable score still prefers filling base loads first and spreading extra hours |
+| `extra_hours_shared_evenly` | switch | `true` | every teacher's extra stays within 3 hours (one section) of the largest |
+| `demand_source` | `forecast` or `students` | `forecast` | where course demand comes from. `forecast` projects it from `major_students.json` through the study plans. `students` chooses each student's next-term courses from `students.json` (failed courses first, then required courses in plan order, then electives spread evenly), and every student is checked against the new timetable afterwards |
+| `minimum_section_fill_percent` | 0 to 99 | 20 | a section opens only if its students fill this share of its room (or the course's section cap); otherwise they join the course's other sections. A course whose whole demand is smaller keeps one section, and a course too big for its biggest room may always split evenly |
+| `minimum_course_fill_percent` | 0 to 99 | 0 | a course is not opened at all when its students fill less than this share of the smallest room it may use. Online courses, projects and field training always stay open |
+| `students_may_miss_courses` | switch | `false` | `true` lets a student group leave out a course that cannot fit its week (taken later or outside the college) instead of opening extra sections. The search still misses as few as it can, and lists them under `missed_courses` |
+| `sections_may_have_no_teacher` | switch | `false` | `true` publishes a section no qualified teacher has room for without a teacher (`غير مسند`) instead of stopping. It happens only when no full staffing exists |
+| `registration_percent` | 1 to 100 | 100 | no longer used: demand in `students` mode is each student's own course list |
+
+## major_students.json
+
+How many students each major has. College staff set the numbers in the front end. One row for
+every program in `programs.json`, with at least one student in total. Used only when
+`demand_source` in `rules.json` is `forecast`: each total is split across the admission years by
+the intake file, then projected through the study plans.
+
+```json
+{"schema_version": 1,
+ "major_students": [{"program_id": "SE", "students": 190}, {"program_id": "CS", "students": 188}]}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `program_id` | yes | a program in `programs.json`, once |
+| `students` | yes | how many students the major has, 0 to 100000 |
+
+## What the college edits in the front end
+
+The front end must let college staff change these values. Everything else comes from the
+university's records.
+
+| File | What the college edits |
+|---|---|
+| `courses.json` | `offered` (open the course this term or not), `room` (classroom, lab, online...) |
+| `teachers.json` | `active`, `base_weekly_hours`, `max_extra_hours`, `wants_extra_hours`, `courses` (who may teach what) |
+| `rooms.json` | `capacity`, `capacity_status` |
+| `rules.json` | every rule |
+| `major_students.json` | every count |
+
+A new course, teacher or room that appears in the records should get the defaults shown in its
+table until the college edits it (for example, a teacher's load follows their rank).
 
 ## Not in this folder
 
-These are the department's own decisions or Massar's working files. They stay with Massar and the
-database does not send them:
+These are Massar's working files. They stay with Massar and the database does not send them:
 
-- `college_optimizer/settings/rules.csv`: the term being scheduled, time limit and planning rules.
-- `college_optimizer/settings/major_students.csv` and the intake file: the forecast used when
-  there are no student records (`demand_source,forecast`).
-- `college_optimizer/settings/operations.json` (optional): pinned sections, travel times,
-  teacher preferences.
-- `college_optimizer/data/`: meeting patterns, the forecast method, estimated outside rooms, and
-  the historical section templates.
+- The intake file (`college_optimizer/extra information/student_numbers/...`): how the forecast
+  spreads `major_students.json` over the admission years.
+- `college_optimizer/data/`: meeting patterns, the forecast method and the historical section
+  templates.
 - `student_optimizer/students/`: the planner's example students and `settings.json`.
 
 ## Open questions for the database team
@@ -180,7 +241,3 @@ database does not send them:
 - **Historical sections.** `college_optimizer/data/massar_section_templates.json` holds the past
   term's sections (meeting patterns, room types) that the planner starts from. If the database
   has past timetables, they could come from there too.
-- **Real outside rooms.** If the database knows the rooms of the science, languages and
-  engineering faculties, they could replace the estimates.
-- **The term.** The term being scheduled is set by hand in `rules.csv`. The database could
-  send it with the data so the two can't disagree.

@@ -60,7 +60,7 @@ def main(argv=None):
         combined = write_university_timetable(
             args.output.with_name("checked_university_timetable.csv"),
             college_timetable=args.timetable)
-        table = load_university_timetable(combined, args.college)
+        table = load_university_timetable(combined)
     except (OSError, ValueError, KeyError) as error:
         print(f"Timetable check: {error}", file=sys.stderr)
         return 2

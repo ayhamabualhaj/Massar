@@ -3,7 +3,7 @@ import sys
 
 
 def main(argv=None):
-    from massar.cli.main import main as run
+    from college_optimizer.cli.main import main as run
     return run(argv)
 
 

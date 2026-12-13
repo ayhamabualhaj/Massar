@@ -64,13 +64,11 @@ class UntimedActivities(unittest.TestCase):
                         offered=True) for c, k in kinds.items()]
         with tempfile.TemporaryDirectory() as temporary:
             college = Path(temporary)
-            (college / "settings").mkdir(parents=True)
-            write(college / "settings/operations.json", {"travel_minutes": {}})
             write(college / "result.json", dict(
                 validation={"valid": True}, planned_sections=[], assignments=[],
                 section_plan={"unplanned_section_ids": [f"{gp}_room_free_1", f"{ft}_room_free"]}))
             with using_input(write_input(college / "input", courses=courses)):
-                table = load_timetable(college / "result.json", college)
+                table = load_timetable(college / "result.json")
         self.assertEqual(sorted(table.activities), [gp, ft])
         self.assertEqual(table.activities[gp].meetings, ())
         offered = plan(table, request([gp]))
@@ -124,7 +122,7 @@ class DefaultRun(unittest.TestCase):
             state, college = Path(temporary) / "state", Path(temporary) / "college"
             college.mkdir()
             key = hashlib.sha256(os.fsencode(college.resolve())).hexdigest()[:16]
-            published = state / "massar" / key / "massar_v2_output"
+            published = state / "massar" / key / "college_output"
             env = {k: v for k, v in os.environ.items()
                    if k not in {"MASSAR_STUDENT_RUN", "MASSAR_STATE_DIR"}}
             with patch.dict(os.environ, dict(env, XDG_STATE_HOME=str(state)), clear=True):
@@ -133,10 +131,6 @@ class DefaultRun(unittest.TestCase):
                 published.mkdir(parents=True)
                 (published / "PUBLISHED_RUN.txt").write_text("one\n")
                 self.assertEqual(default_run(college), published.resolve())
-                official = published.parent / "massar_official_output"
-                official.mkdir()
-                (official / "PUBLISHED_RUN.txt").write_text("two\n")
-                self.assertEqual(default_run(college), official.resolve())
 
 
 class RealGraduationProject(unittest.TestCase):

@@ -2,7 +2,7 @@
 
     .venv/bin/python main.py
 
-``demand_source`` in college_optimizer/settings/rules.csv chooses where the course demand
+``demand_source`` in massar_input/data/rules.json chooses where the course demand
 comes from:
 
 - ``forecast`` (the default): the college optimizer projects demand from the number of
@@ -14,10 +14,11 @@ comes from:
 A step runs only when the one before it succeeded, so the student's schedule always comes
 from the timetable that was just published. Each step can also be run alone.
 """
-import csv
 import subprocess
 import sys
 from pathlib import Path
+
+from massar_input import load_input
 
 ROOT = Path(__file__).resolve().parent
 COLLEGE = ROOT / "college_optimizer"
@@ -38,20 +39,14 @@ REPORTS = {"Timetable check for every student"}
 
 
 def demand_source():
-    """The demand_source row of college_optimizer/settings/rules.csv (forecast if absent)."""
-    path = COLLEGE / "settings" / "rules.csv"
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        values = {row["setting"].strip(): row["value"].strip() for row in csv.DictReader(stream)}
-    source = values.get("demand_source", "forecast")
-    if source not in ("forecast", "students"):
-        raise ValueError(f"{path}: demand_source must be forecast or students, not {source!r}.")
-    return source
+    """The demand_source rule in massar_input/data/rules.json (checked with the rest of the input)."""
+    return load_input().rules.demand_source
 
 
 def main():
     try:
         source = demand_source()
-    except (OSError, ValueError, KeyError) as error:
+    except ValueError as error:  # InputError: the input does not follow the contract.
         print(error, file=sys.stderr)
         return 2
     print(f"Demand source: {source}", flush=True)

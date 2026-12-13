@@ -84,9 +84,6 @@
   ],
   "estimate_missing_profile_meetings": true,
   "require_positive_course_demand": true,
-  "external_courses": {
-    "enabled": true
-  },
   "solver_route_limit": 4,
   "solver_workers": 8,
   "first_term_credits": 12,

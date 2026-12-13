@@ -37,7 +37,6 @@ class Timetable:
     sections: dict[str, tuple[Section, ...]]
     credits: dict[str, int]
     names: dict[str, str]
-    travel: dict[tuple[str, str], int]
     # Offered activities without class times (graduation project, field training).
     activities: dict[str, Section] = field(default_factory=dict)
     programs: dict[str, dict] = field(default_factory=dict)

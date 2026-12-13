@@ -178,12 +178,12 @@ def main(argv=None):
                                 difficulty=args.difficulty)
         if args.run is None:
             # Default: the university timetable (college + outside-college courses).
-            source = args.college / "massar_v2_output" / "timetable.csv"
+            source = args.college / "college_output" / "timetable.csv"
             university = write_university_timetable(college_timetable=source)
             print(f"الجدول الجامعي: {university}", file=sys.stderr)
-            table = load_university_timetable(university, args.college)
+            table = load_university_timetable(university)
         else:
-            table = load_timetable(args.run, args.college)
+            table = load_timetable(args.run)
         result = plan(table, request)
     except (OSError, KeyError, TypeError, AttributeError, json.JSONDecodeError, UnicodeError):
         result = dict(status="invalid", options=[], message="تعذّرت قراءة بيانات الطلب أو الكلية.")

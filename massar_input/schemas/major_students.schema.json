@@ -1,0 +1,50 @@
+{
+  "$defs": {
+    "MajorStudents": {
+      "additionalProperties": false,
+      "properties": {
+        "program_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Program Id",
+          "type": "string"
+        },
+        "students": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Students",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "program_id",
+        "students"
+      ],
+      "title": "MajorStudents",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "major_students": {
+      "description": "How many students each major has; used by the forecast. One row for every program.",
+      "items": {
+        "$ref": "#/$defs/MajorStudents"
+      },
+      "title": "Major Students",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "major_students"
+  ],
+  "title": "MajorStudentsFile",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "major_students.schema.json"
+}

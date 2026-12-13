@@ -5,11 +5,11 @@ import json
 import unittest
 from pathlib import Path
 
-from massar.adapters.reports.timetable import table_rows
-from massar.core.scheduling.checker import inspect_solution
-from massar.core.scheduling.solver import solve
-from massar.core.sections import planned_data
-from massar.core.validation import prepare
+from college_optimizer.adapters.reports.timetable import table_rows
+from college_optimizer.core.scheduling.checker import inspect_solution
+from college_optimizer.core.scheduling.solver import solve
+from college_optimizer.core.sections import planned_data
+from college_optimizer.core.validation import prepare
 
 
 def fixture(counts=(15, 15), capacity=40):

@@ -165,10 +165,6 @@ def _pair_reason(table, a, b):
     for x, y in product(a.meetings, b.meetings):
         if x.day == y.day and max(x.start, y.start) < min(x.end, y.end):
             return "overlap"
-    physical = sorted((m, s.id, s.building) for s in (a, b) if s.building for m in s.meetings)
-    for (x, _, src), (y, _, dst) in zip(physical, physical[1:]):
-        if x.day == y.day and src != dst and y.start - x.end < table.travel.get((src, dst), 0):
-            return "travel"
     return "other"
 
 
@@ -190,11 +186,9 @@ def conflict(table, codes):
                    product(table.sections[codes[0]], table.sections[codes[1]])}
         if reasons == {"overlap"}:
             detail = f"كل شعبة من {names[0]} تتداخل زمنياً مع كل شعبة من {names[1]}."
-        elif reasons == {"travel"}:
-            detail = f"لا يكفي وقت التنقل بين شعبتي {names[0]} و{names[1]} في أي اختيار."
         else:
-            detail = f"لا يمكن جمع {names[0]} و{names[1]} مع احترام المواعيد ووقت التنقل."
+            detail = f"لا يمكن جمع {names[0]} و{names[1]} مع احترام المواعيد."
     else:
-        detail = "لا توجد مجموعة شعب تجمع المواد التالية دون تداخل أو نقص في وقت التنقل: "
+        detail = "لا توجد مجموعة شعب تجمع المواد التالية دون تداخل: "
         detail += "، ".join(names) + "."
     return dict(courses=codes, explanation=detail)

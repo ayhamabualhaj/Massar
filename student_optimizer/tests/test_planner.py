@@ -15,12 +15,12 @@ def section(code, number, day, start, end, building="IT"):
                    building, building, building, None, None, 50)
 
 
-def timetable(*sections, travel=None):
+def timetable(*sections):
     groups = {}
     for s in sections:
         groups.setdefault(s.code, []).append(s)
     return Timetable({k: tuple(v) for k, v in groups.items()},
-                     dict.fromkeys(groups, 3), {s.code: s.name for s in sections}, travel or {})
+                     dict.fromkeys(groups, 3), {s.code: s.name for s in sections})
 
 
 def request(courses, first="fewest_campus_days", second="short_gaps", **extra):
@@ -79,31 +79,7 @@ class HardRules(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "X"):
             plan(table, request("AX"))
 
-    def test_directional_travel_and_exact_boundary(self):
-        a = section("A", 1, 1, 500, 560, "West")
-        b = section("B", 1, 1, 570, 630, "East")
-        req = request("AB")
-        table = timetable(a, b, travel={("West", "East"): 11})
-        result = plan(table, req)
-        self.assertIn("التنقل", result["conflict"]["explanation"])
-        with self.assertRaisesRegex(ValueError, "تنقل"):
-            verify(table, req, [a, b])
-        for travel in [{("East", "West"): 60}, {("West", "East"): 10}]:
-            self.assertEqual(plan(timetable(a, b, travel=travel), req)["status"], "ok")
-
-    def test_travel_only_between_consecutive_physical_stops(self):
-        a = section("A", 1, 1, 500, 550, "West")
-        b = section("B", 1, 1, 555, 580, "Middle")
-        c = section("C", 1, 1, 590, 620, "East")
-        travel = {("West", "East"): 60, ("West", "Middle"): 5, ("Middle", "East"): 10}
-        self.assertEqual(plan(timetable(a, b, c, travel=travel), request("ABC"))["status"], "ok")
-        online = replace(b, delivery="online", building=None, room_name=None, room_id=None)
-        table = timetable(a, online, c, travel=travel)
-        with self.assertRaisesRegex(ValueError, "تنقل"):
-            verify(table, request("ABC"), [a, online, c])
-        self.assertFalse(plan(table, request("ABC"))["options"])
-
-    def test_online_has_no_campus_day_or_travel_leg(self):
+    def test_online_has_no_campus_day(self):
         table = timetable(section("A", 1, 2, 600, 640, None))
         item = plan(table, request("A"))["options"][0]
         self.assertEqual(item["campus_days"], [])

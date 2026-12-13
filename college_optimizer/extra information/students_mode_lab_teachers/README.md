@@ -27,7 +27,7 @@ Courses that stop the most students: 0612321 (19), 0613316 (19), 0612333 (13), 0
 
 ## Files
 
-- `timetable.csv`: the timetable (the same as `college_optimizer/massar_v2_output/timetable.csv` on 2026-12-12);
+- `timetable.csv`: the timetable (the same as `college_optimizer/college_output/timetable.csv` on 2026-12-12);
   `by_major/`, `by_teacher/`: the same split per major and per teacher; `courses_not_offered.csv`.
 - `result.json`: the full run result (sections, teachers, validation, fill); `run.log`: the console output.
 - `input_snapshot.json`, `checksums.json`: the exact solver input of this run.

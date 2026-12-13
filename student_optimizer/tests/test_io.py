@@ -21,7 +21,7 @@ from student_planner.core.checker import verify
 
 PROJECT = Path(__file__).resolve().parents[1]
 LAB = dict(code="0000001", name="مختبر", credit_hours=1, kind="lab", scheduled_by_college=True, offered=True)
-ROOM = dict(room_id="r1", name="مختبر الحاسوب", type="computer_lab", capacity=30, building="West")
+ROOM = dict(room_id="r1", name="مختبر الحاسوب", type="computer_lab", capacity=30)
 TEACHER = dict(teacher_id="t1", name="مدرس تجريبي", active=True, rank="مدرس")
 
 
@@ -35,7 +35,7 @@ def published_run():
     try:
         return default_run()
     except ValueError:
-        return DEFAULT_COLLEGE / "extra information/massar_v2_output/result.json"
+        return DEFAULT_COLLEGE / "extra information/college_output/result.json"
 
 
 class InputAndOutput(unittest.TestCase):
@@ -49,7 +49,6 @@ class InputAndOutput(unittest.TestCase):
         self.input = self.work / "input"
         self.write_input([LAB])
         self.enterContext(using_input(self.input))
-        write(self.settings / "operations.json", {"travel_minutes": {"West": {"East": 9}}})
         self.public = self.work / "published"
         self.run = self.public / "runs" / "one"
         self.run.mkdir(parents=True)
@@ -70,27 +69,23 @@ class InputAndOutput(unittest.TestCase):
 
     def test_publication_resolution_and_join(self):
         for path in [self.public, self.run, self.run / "result.json"]:
-            table = load_timetable(path, self.college)
+            table = load_timetable(path)
             s, = table.sections["0000001"]
-            self.assertEqual((s.building, s.planned_size, s.kind), ("West", 12, "lab"))
+            self.assertEqual((s.building, s.planned_size, s.kind), ("it_college", 12, "lab"))
             self.assertEqual((s.teacher_name, s.room_name), ("مدرس تجريبي", "مختبر الحاسوب"))
-            self.assertEqual(table.travel["West", "East"], 9)
         (self.public / "PUBLISHED_RUN.txt").write_text("../one")
         with self.assertRaises(ValueError):
-            load_timetable(self.public, self.college)
+            load_timetable(self.public)
 
     def test_external_building_and_online_contract(self):
         self.event["room_id"] = "ExternalRoom"
         self.section["teaching_location"] = "outside_it"
-        for expected in ["outside_it", "Science", None]:
-            if expected == "Science":
-                write(self.settings / "operations.json", {
-                    "travel_minutes": {}, "course_rules": {"0000001": {"building": expected}}})
+        for expected in ["outside_it", None]:
             if expected is None:
                 self.section["delivery"] = "online"
                 self.event["room_id"] = None
             write(self.run / "result.json", self.result)
-            s, = load_timetable(self.run, self.college).sections["0000001"]
+            s, = load_timetable(self.run).sections["0000001"]
             self.assertEqual(s.building, expected)
             self.assertEqual(len(s.meetings), 1)
 
@@ -106,7 +101,7 @@ class InputAndOutput(unittest.TestCase):
                                       for i, day in enumerate(source_days)]
             source = self.result if numbering is None else dict(self.result, day_numbering=numbering)
             write(self.run / "result.json", source)
-            result = plan(load_timetable(self.run, self.college), request)
+            result = plan(load_timetable(self.run), request)
             schedule, = result["options"]
             week = schedule["week"]
             self.assertEqual(schedule["campus_days"], list(range(1, 8)))
@@ -127,14 +122,14 @@ class InputAndOutput(unittest.TestCase):
         for valid in [False, "true", 1]:
             write(self.run / "result.json", dict(self.result, validation={"valid": valid}))
             with self.assertRaises(ValueError):
-                load_timetable(self.run, self.college)
+                load_timetable(self.run)
         write(self.run / "result.json", dict(self.result, assignments=[]))
         with self.assertRaises(ValueError):
-            load_timetable(self.run, self.college)
+            load_timetable(self.run)
         self.event["meetings"][0]["end"] = 490
         write(self.run / "result.json", self.result)
         with self.assertRaises(ValueError):
-            load_timetable(self.run, self.college)
+            load_timetable(self.run)
 
     def test_invalid_requests(self):
         for changes in [dict(courses=[1]), dict(courses=["0000001", "0000001"]),

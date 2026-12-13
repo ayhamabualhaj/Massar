@@ -77,12 +77,6 @@
           "default": null,
           "description": "The faculty that teaches it for the college (for example science), or null.",
           "title": "Outside Department"
-        },
-        "outside_needs_lab": {
-          "default": false,
-          "description": "The outside course needs a lab, not a classroom.",
-          "title": "Outside Needs Lab",
-          "type": "boolean"
         }
       },
       "required": [

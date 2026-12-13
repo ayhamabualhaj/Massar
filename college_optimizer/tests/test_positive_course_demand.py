@@ -6,9 +6,9 @@ from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
 
-from massar.adapters import inputs
-from massar.adapters.scenario import prepare_scenario
-from massar.core.demand.enrollment import _check_study_plan
+from college_optimizer.adapters import inputs
+from college_optimizer.adapters.scenario import prepare_scenario
+from college_optimizer.core.demand.enrollment import _check_study_plan
 
 ROOT=Path(__file__).resolve().parents[1]
 DATA=json.loads((ROOT/'data/massar_data_v2.json').read_text())
@@ -31,7 +31,8 @@ class PositiveCourseDemandTests(unittest.TestCase):
         self.assertEqual(catalog, enabled_courses)
         self.assertEqual(set(actual), enabled_courses)
         self.assertTrue(all(n>0 for n in actual.values()))
-        self.assertEqual(actual,expected)
+        # Study plans also hold courses other faculties teach; only college courses get sections.
+        self.assertEqual(actual,Counter({c:n for c,n in expected.items() if c in enabled_courses}))
 
     def test_population_degree_and_elective_totals_are_preserved(self):
         projection=DATA['enrollment_projection']
@@ -75,7 +76,7 @@ class PositiveCourseDemandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             snapshot = Path(directory) / 'input.json'
             snapshot.write_text(json.dumps(current), encoding='utf-8')
-            with patch('massar.core.demand.enrollment._study_plan',
+            with patch('college_optimizer.core.demand.enrollment._study_plan',
                        side_effect=AssertionError('Unexpected path regeneration')):
                 rebuilt = prepare_scenario(ROOT, input_path=snapshot).data
         self.assertEqual(rebuilt['enrollment_projection'], current['enrollment_projection'])
@@ -89,7 +90,7 @@ class PositiveCourseDemandTests(unittest.TestCase):
         for record in CURRICULUM['records']:
             if record['category'] in ('كلية إجباري','تخصص إجباري','تخصص اختياري'):
                 expected[record['course_code']].add(record['program_name'])
-        from massar.adapters.reports.timetable import table_rows
+        from college_optimizer.adapters.reports.timetable import table_rows
         rows=table_rows(DATA, dict(has_solution=False, mode='minimum_sections', assignments=[]))
         all_majors={record['program_name'] for record in CURRICULUM['records']}
         for row in rows:
@@ -105,8 +106,8 @@ class PositiveCourseDemandTests(unittest.TestCase):
         self.assertEqual(by_code['0612112']['الفئة'],'all')
 
     def test_csv_contains_all_courses_and_no_university_courses(self):
-        from massar.adapters.reports.output import _write_csv
-        from massar.adapters.reports.timetable import table_rows
+        from college_optimizer.adapters.reports.output import _write_csv
+        from college_optimizer.adapters.reports.timetable import table_rows
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'timetable.csv'
             _write_csv(table_rows(DATA, dict(has_solution=False, mode='minimum_sections', assignments=[])), path)

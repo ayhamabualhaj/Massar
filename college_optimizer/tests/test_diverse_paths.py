@@ -1,4 +1,3 @@
-import copy
 import csv
 import json
 import tempfile
@@ -7,29 +6,29 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from unittest.mock import patch
 
-from massar.adapters import inputs
-from massar.adapters.reports.enrollment import write_enrollment_reports
-from massar.config.project_data import read_data
-from massar.config.settings import read_intakes
-from massar.core.demand.enrollment import _check_study_plan, with_intake_enrollments
-from massar.core.demand.estimated_meetings import with_estimated_meetings
-from massar.core.scheduling.solver import solve
+from college_optimizer.adapters import inputs
+from college_optimizer.adapters.reports.enrollment import write_enrollment_reports
+from college_optimizer.config.project_data import read_data
+from college_optimizer.config.settings import read_intakes
+from college_optimizer.core.demand.enrollment import _check_study_plan, with_intake_enrollments
+from college_optimizer.core.demand.estimated_meetings import with_estimated_meetings
+from college_optimizer.core.scheduling.solver import solve
 
 ROOT=Path(__file__).resolve().parents[1]
-SNAPSHOT=json.loads((ROOT/'extra information/massar_v2_output/archive/before_positive_course_demand/data/massar_data_v2.json').read_text())
+SNAPSHOT=json.loads((ROOT/'extra information/college_output/archive/before_positive_course_demand/data/massar_data_v2.json').read_text())
 CURRICULUM=inputs.curriculum()
 POLICY=SNAPSHOT['enrollment_generation']
 # The archived snapshot still names the templates file by its old name (masar_...).
 REFERENCE=ROOT/'data/massar_section_templates.json'
 _reference=with_estimated_meetings(json.loads((REFERENCE).read_text()),CURRICULUM,POLICY['estimated_meeting_courses'],inputs.course_kinds(),read_data('meeting_patterns.json'))
-SNAPSHOT=with_intake_enrollments(_reference,CURRICULUM,read_intakes((ROOT/'extra information/massar_v2_output/archive/before_student_capacity_fit')/POLICY['intake_source']),policy=POLICY,cached_projection=SNAPSHOT['enrollment_projection'])
+SNAPSHOT=with_intake_enrollments(_reference,CURRICULUM,read_intakes((ROOT/'extra information/college_output/archive/before_student_capacity_fit')/POLICY['intake_source']),policy=POLICY,cached_projection=SNAPSHOT['enrollment_projection'])
 
 
 class DiverseStudyPathTests(unittest.TestCase):
     def rebuild(self):
         reference=json.loads((REFERENCE).read_text())
         reference=with_estimated_meetings(reference,CURRICULUM,POLICY['estimated_meeting_courses'],inputs.course_kinds(),read_data('meeting_patterns.json'))
-        return with_intake_enrollments(reference,CURRICULUM,read_intakes((ROOT/'extra information/massar_v2_output/archive/before_student_capacity_fit')/POLICY['intake_source']),
+        return with_intake_enrollments(reference,CURRICULUM,read_intakes((ROOT/'extra information/college_output/archive/before_student_capacity_fit')/POLICY['intake_source']),
             policy=POLICY,cached_projection=SNAPSHOT['enrollment_projection'])
 
     def test_each_major_year_has_different_current_course_bundles_and_exact_population(self):
@@ -85,7 +84,7 @@ class DiverseStudyPathTests(unittest.TestCase):
         self.assertNotIn('0614100',actual)
 
     def test_cached_rebuild_does_not_randomly_reassign_students_or_change_plan(self):
-        with patch('massar.core.demand.enrollment._study_plan',side_effect=AssertionError('Unexpected plan regeneration')):
+        with patch('college_optimizer.core.demand.enrollment._study_plan',side_effect=AssertionError('Unexpected plan regeneration')):
             first=self.rebuild();second=self.rebuild()
         self.assertEqual(first,second)
         self.assertEqual(first,SNAPSHOT)

@@ -26,8 +26,7 @@
       "capacity_status": "verified",
       "blackouts": [],
       "previous_capacity": 80,
-      "capacity_note": "Classroom seat capacity supplied by user on 2026-11-17.",
-      "location": "it_college"
+      "capacity_note": "Classroom seat capacity supplied by user on 2026-11-17."
     },
     {
       "id": "T102",
@@ -37,8 +36,7 @@
       "capacity_status": "verified",
       "blackouts": [],
       "previous_capacity": 80,
-      "capacity_note": "Classroom seat capacity supplied by user on 2026-11-17.",
-      "location": "it_college"
+      "capacity_note": "Classroom seat capacity supplied by user on 2026-11-17."
     },
     {
       "id": "T103",
@@ -48,8 +46,7 @@
       "capacity_status": "verified",
       "blackouts": [],
       "previous_capacity": 100,
-      "capacity_note": "Classroom seat capacity supplied by user on 2026-11-17.",
-      "location": "it_college"
+      "capacity_note": "Classroom seat capacity supplied by user on 2026-11-17."
     },
     {
       "id": "T104",
@@ -59,8 +56,7 @@
       "capacity_status": "verified",
       "blackouts": [],
       "previous_capacity": 80,
-      "capacity_note": "Classroom seat capacity supplied by user on 2026-11-17.",
-      "location": "it_college"
+      "capacity_note": "Classroom seat capacity supplied by user on 2026-11-17."
     },
     {
       "id": "T105",
@@ -70,8 +66,7 @@
       "capacity_status": "verified",
       "blackouts": [],
       "previous_capacity": 80,
-      "capacity_note": "Classroom seat capacity supplied by user on 2026-11-17.",
-      "location": "it_college"
+      "capacity_note": "Classroom seat capacity supplied by user on 2026-11-17."
     },
     {
       "id": "T204",
@@ -80,8 +75,7 @@
       "blackouts": [],
       "capacity": 75,
       "capacity_status": "verified",
-      "capacity_note": "Classroom seat capacity supplied by user on 2026-11-17.",
-      "location": "it_college"
+      "capacity_note": "Classroom seat capacity supplied by user on 2026-11-17."
     },
     {
       "id": "LAB_DUAL",
@@ -91,8 +85,7 @@
       "capacity_status": "user_requested_scenario",
       "blackouts": [],
       "previous_capacity": 40,
-      "capacity_note": "User-requested 30-seat scenario for LAB_DUAL on 2026-11-17; not a university-verified device count.",
-      "location": "it_college"
+      "capacity_note": "User-requested 30-seat scenario for LAB_DUAL on 2026-11-17; not a university-verified device count."
     },
     {
       "id": "LAB1",
@@ -102,8 +95,7 @@
       "capacity_status": "verified",
       "blackouts": [],
       "previous_capacity": 25,
-      "capacity_note": "University record supplied by user on 2026-11-17: number of computers; one scheduled student per usable device.",
-      "location": "it_college"
+      "capacity_note": "University record supplied by user on 2026-11-17: number of computers; one scheduled student per usable device."
     },
     {
       "id": "LAB2",
@@ -113,8 +105,7 @@
       "capacity_status": "verified",
       "blackouts": [],
       "previous_capacity": 25,
-      "capacity_note": "University record supplied by user on 2026-11-17: number of computers; one scheduled student per usable device.",
-      "location": "it_college"
+      "capacity_note": "University record supplied by user on 2026-11-17: number of computers; one scheduled student per usable device."
     },
     {
       "id": "LAB3",
@@ -124,8 +115,7 @@
       "capacity_status": "verified",
       "blackouts": [],
       "previous_capacity": 25,
-      "capacity_note": "University record supplied by user on 2026-11-17: number of computers; one scheduled student per usable device.",
-      "location": "it_college"
+      "capacity_note": "University record supplied by user on 2026-11-17: number of computers; one scheduled student per usable device."
     },
     {
       "id": "LAB4",
@@ -135,8 +125,7 @@
       "capacity_status": "verified",
       "blackouts": [],
       "previous_capacity": 25,
-      "capacity_note": "University record supplied by user on 2026-11-17: number of computers; one scheduled student per usable device.",
-      "location": "it_college"
+      "capacity_note": "University record supplied by user on 2026-11-17: number of computers; one scheduled student per usable device."
     },
     {
       "id": "LAB5",
@@ -146,8 +135,7 @@
       "capacity_status": "verified",
       "blackouts": [],
       "previous_capacity": 25,
-      "capacity_note": "University record supplied by user on 2026-11-17: number of computers; one scheduled student per usable device.",
-      "location": "it_college"
+      "capacity_note": "University record supplied by user on 2026-11-17: number of computers; one scheduled student per usable device."
     },
     {
       "id": "LAB6",
@@ -157,8 +145,7 @@
       "capacity_status": "verified",
       "blackouts": [],
       "previous_capacity": 30,
-      "capacity_note": "University record supplied by user on 2026-11-17: number of computers; one scheduled student per usable device.",
-      "location": "it_college"
+      "capacity_note": "University record supplied by user on 2026-11-17: number of computers; one scheduled student per usable device."
     },
     {
       "id": "LAB7",
@@ -168,8 +155,7 @@
       "capacity_status": "verified",
       "blackouts": [],
       "previous_capacity": 25,
-      "capacity_note": "University record supplied by user on 2026-11-17: number of computers; one scheduled student per usable device.",
-      "location": "it_college"
+      "capacity_note": "University record supplied by user on 2026-11-17: number of computers; one scheduled student per usable device."
     },
     {
       "id": "LAB_IOT",
@@ -178,8 +164,7 @@
       "capacity": 13,
       "capacity_status": "verified",
       "blackouts": [],
-      "capacity_note": "University device count supplied by user on 2026-11-17; one scheduled student per usable device.",
-      "location": "it_college"
+      "capacity_note": "University device count supplied by user on 2026-11-17; one scheduled student per usable device."
     },
     {
       "id": "LAB_GIZ",
@@ -188,48 +173,7 @@
       "capacity": 20,
       "capacity_status": "verified",
       "blackouts": [],
-      "capacity_note": "University device count supplied by user on 2026-11-17; one scheduled student per usable device.",
-      "location": "it_college"
-    },
-    {
-      "id": "EXT_LANG_1",
-      "name_ar": "خارج الكلية — قاعة لغات تقديرية",
-      "type": "external_languages_classroom",
-      "capacity": 100,
-      "blackouts": [],
-      "location": "outside_it",
-      "capacity_status": "estimated_external_inventory",
-      "inventory_status": "scenario_placeholder_not_verified"
-    },
-    {
-      "id": "EXT_SCIENCE_1",
-      "name_ar": "خارج الكلية — قاعة علوم تقديرية",
-      "type": "external_science_classroom",
-      "capacity": 100,
-      "blackouts": [],
-      "location": "outside_it",
-      "capacity_status": "estimated_external_inventory",
-      "inventory_status": "scenario_placeholder_not_verified"
-    },
-    {
-      "id": "EXT_ENG_1",
-      "name_ar": "خارج الكلية — قاعة هندسة تقديرية",
-      "type": "external_engineering_classroom",
-      "capacity": 100,
-      "blackouts": [],
-      "location": "outside_it",
-      "capacity_status": "estimated_external_inventory",
-      "inventory_status": "scenario_placeholder_not_verified"
-    },
-    {
-      "id": "EXT_ENG_LAB_1",
-      "name_ar": "خارج الكلية — مختبر هندسة تقديري",
-      "type": "external_engineering_lab",
-      "capacity": 40,
-      "blackouts": [],
-      "location": "outside_it",
-      "capacity_status": "estimated_external_inventory",
-      "inventory_status": "scenario_placeholder_not_verified"
+      "capacity_note": "University device count supplied by user on 2026-11-17; one scheduled student per usable device."
     }
   ],
   "patterns": {
@@ -411,207 +355,9 @@
     "computers": [
       "computer_lab"
     ],
-    "online": [],
-    "external_languages_classroom": [
-      "external_languages_classroom"
-    ],
-    "external_science_classroom": [
-      "external_science_classroom"
-    ],
-    "external_engineering_classroom": [
-      "external_engineering_classroom"
-    ],
-    "external_engineering_lab": [
-      "external_engineering_lab"
-    ]
+    "online": []
   },
   "sections": [
-    {
-      "id": "0302106_demand_1",
-      "course_code": "0302106",
-      "name_ar": "تفاضل وتكامل لطلبة الحاسوب",
-      "section_number": 1,
-      "status": "scheduled",
-      "pattern_id": "UTT60",
-      "delivery": "in_person",
-      "room_requirement": "external_science_classroom",
-      "students": 73,
-      "source_start": 510,
-      "unmodeled_student_count": 0,
-      "meeting_pattern_status": "estimated_user_approved",
-      "assumptions": [
-        "User-approved estimated contact pattern: 3-credit lecture 3x60 or 2x90; 2-credit lecture 2x60; 1-credit lab one 60-minute meeting. Not an official meeting assignment.",
-        "Template enrollment is a placeholder; intake-derived demand replaces it, never adds to it.",
-        "Taught outside IT; uses a separate estimated external-room pool and remains in student conflict checks.",
-        "Enrollment projected from four intake cohorts, inferred semester plan, and reference pool proportions."
-      ],
-      "sources": [
-        {
-          "file": "course_requirements/five_majors_degree_plans.json",
-          "course_code": "0302106",
-          "source_image": "sources/plan-08.jpeg"
-        }
-      ],
-      "teaching_location": "outside_it",
-      "external_department": "science",
-      "source_room": null,
-      "enrollment_status": "estimated_from_intakes"
-    },
-    {
-      "id": "0302131_demand_2",
-      "course_code": "0302131",
-      "name_ar": "مبادئ في الإحصاء والاحتمالات",
-      "section_number": 1,
-      "status": "scheduled",
-      "pattern_id": "UTT60",
-      "delivery": "in_person",
-      "room_requirement": "external_science_classroom",
-      "students": 132,
-      "source_start": 510,
-      "unmodeled_student_count": 0,
-      "meeting_pattern_status": "estimated_user_approved",
-      "assumptions": [
-        "User-approved estimated contact pattern: 3-credit lecture 3x60 or 2x90; 2-credit lecture 2x60; 1-credit lab one 60-minute meeting. Not an official meeting assignment.",
-        "Template enrollment is a placeholder; intake-derived demand replaces it, never adds to it.",
-        "Taught outside IT; uses a separate estimated external-room pool and remains in student conflict checks.",
-        "Enrollment projected from four intake cohorts, inferred semester plan, and reference pool proportions."
-      ],
-      "sources": [
-        {
-          "file": "course_requirements/five_majors_degree_plans.json",
-          "course_code": "0302131",
-          "source_image": "sources/plan-08.jpeg"
-        }
-      ],
-      "teaching_location": "outside_it",
-      "external_department": "science",
-      "source_room": null,
-      "enrollment_status": "estimated_from_intakes"
-    },
-    {
-      "id": "0302241_demand_3",
-      "course_code": "0302241",
-      "name_ar": "جبر خطي (1)",
-      "section_number": 1,
-      "status": "scheduled",
-      "pattern_id": "UTT60",
-      "delivery": "in_person",
-      "room_requirement": "external_science_classroom",
-      "students": 100,
-      "source_start": 510,
-      "unmodeled_student_count": 0,
-      "meeting_pattern_status": "estimated_user_approved",
-      "assumptions": [
-        "User-approved estimated contact pattern: 3-credit lecture 3x60 or 2x90; 2-credit lecture 2x60; 1-credit lab one 60-minute meeting. Not an official meeting assignment.",
-        "Template enrollment is a placeholder; intake-derived demand replaces it, never adds to it.",
-        "Taught outside IT; uses a separate estimated external-room pool and remains in student conflict checks.",
-        "Enrollment projected from four intake cohorts, inferred semester plan, and reference pool proportions."
-      ],
-      "sources": [
-        {
-          "file": "course_requirements/five_majors_degree_plans.json",
-          "course_code": "0302241",
-          "source_image": "sources/plan-08.jpeg"
-        }
-      ],
-      "teaching_location": "outside_it",
-      "external_department": "science",
-      "source_room": null,
-      "enrollment_status": "estimated_from_intakes"
-    },
-    {
-      "id": "0303106_demand_4",
-      "course_code": "0303106",
-      "name_ar": "الفيزياء العامة لطلبة الحاسوب",
-      "section_number": 1,
-      "status": "scheduled",
-      "pattern_id": "UTT60",
-      "delivery": "in_person",
-      "room_requirement": "external_science_classroom",
-      "students": 59,
-      "source_start": 510,
-      "unmodeled_student_count": 0,
-      "meeting_pattern_status": "estimated_user_approved",
-      "assumptions": [
-        "User-approved estimated contact pattern: 3-credit lecture 3x60 or 2x90; 2-credit lecture 2x60; 1-credit lab one 60-minute meeting. Not an official meeting assignment.",
-        "Template enrollment is a placeholder; intake-derived demand replaces it, never adds to it.",
-        "Taught outside IT; uses a separate estimated external-room pool and remains in student conflict checks.",
-        "Enrollment projected from four intake cohorts, inferred semester plan, and reference pool proportions."
-      ],
-      "sources": [
-        {
-          "file": "course_requirements/five_majors_degree_plans.json",
-          "course_code": "0303106",
-          "source_image": "sources/plan-08.jpeg"
-        }
-      ],
-      "teaching_location": "outside_it",
-      "external_department": "science",
-      "source_room": null,
-      "enrollment_status": "estimated_from_intakes"
-    },
-    {
-      "id": "0511231_demand_5",
-      "course_code": "0511231",
-      "name_ar": "تصميم الدارات المنطقية",
-      "section_number": 1,
-      "status": "scheduled",
-      "pattern_id": "UTT60",
-      "delivery": "in_person",
-      "room_requirement": "external_engineering_classroom",
-      "students": 58,
-      "source_start": 510,
-      "unmodeled_student_count": 0,
-      "meeting_pattern_status": "estimated_user_approved",
-      "assumptions": [
-        "User-approved estimated contact pattern: 3-credit lecture 3x60 or 2x90; 2-credit lecture 2x60; 1-credit lab one 60-minute meeting. Not an official meeting assignment.",
-        "Template enrollment is a placeholder; intake-derived demand replaces it, never adds to it.",
-        "Taught outside IT; uses a separate estimated external-room pool and remains in student conflict checks.",
-        "Enrollment projected from four intake cohorts, inferred semester plan, and reference pool proportions."
-      ],
-      "sources": [
-        {
-          "file": "course_requirements/five_majors_degree_plans.json",
-          "course_code": "0511231",
-          "source_image": "sources/plan-08.jpeg"
-        }
-      ],
-      "teaching_location": "outside_it",
-      "external_department": "engineering",
-      "source_room": null,
-      "enrollment_status": "estimated_from_intakes"
-    },
-    {
-      "id": "0511234_demand_6",
-      "course_code": "0511234",
-      "name_ar": "مختبر تصميم الدارات المنطقية",
-      "section_number": 1,
-      "status": "scheduled",
-      "pattern_id": "ESTIMATED_SINGLE60_D1",
-      "delivery": "in_person",
-      "room_requirement": "external_engineering_lab",
-      "students": 14,
-      "source_start": 510,
-      "unmodeled_student_count": 0,
-      "meeting_pattern_status": "estimated_user_approved",
-      "assumptions": [
-        "User-approved estimated contact pattern: 3-credit lecture 3x60 or 2x90; 2-credit lecture 2x60; 1-credit lab one 60-minute meeting. Not an official meeting assignment.",
-        "Template enrollment is a placeholder; intake-derived demand replaces it, never adds to it.",
-        "Taught outside IT; uses a separate estimated external-room pool and remains in student conflict checks.",
-        "Enrollment projected from four intake cohorts, inferred semester plan, and reference pool proportions."
-      ],
-      "sources": [
-        {
-          "file": "course_requirements/five_majors_degree_plans.json",
-          "course_code": "0511234",
-          "source_image": "sources/plan-04.jpeg"
-        }
-      ],
-      "teaching_location": "outside_it",
-      "external_department": "engineering",
-      "source_room": null,
-      "enrollment_status": "estimated_from_intakes"
-    },
     {
       "id": "0511336_demand_7",
       "course_code": "0511336",
@@ -638,7 +384,6 @@
           "source_image": "sources/plan-04.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -667,7 +412,6 @@
           "source_image": "sources/plan-04.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -706,7 +450,6 @@
       "source_start": 570,
       "source_room": "T101",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -747,7 +490,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -789,7 +531,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -831,7 +572,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -872,7 +612,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -914,7 +653,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -956,7 +694,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -997,7 +734,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1039,7 +775,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1067,7 +802,6 @@
           "source_image": "sources/plan-08.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1095,7 +829,6 @@
           "source_image": "sources/plan-08.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1123,7 +856,6 @@
           "source_image": "sources/plan-08.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1151,7 +883,6 @@
           "source_image": "sources/plan-02.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1192,7 +923,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1231,7 +961,6 @@
       "source_start": 750,
       "source_room": "T105",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1259,7 +988,6 @@
           "source_image": "sources/plan-02.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1298,7 +1026,6 @@
       "source_start": 870,
       "source_room": "T101",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1339,7 +1066,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1378,7 +1104,6 @@
       "source_start": 510,
       "source_room": "T105",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1406,7 +1131,6 @@
           "source_image": "sources/plan-08.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1445,7 +1169,6 @@
       "source_start": 600,
       "source_room": "T102",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1473,7 +1196,6 @@
           "source_image": "sources/plan-08.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1512,7 +1234,6 @@
       "source_start": 510,
       "source_room": "T104",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1540,7 +1261,6 @@
           "source_image": "sources/plan-02.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1568,7 +1288,6 @@
           "source_image": "sources/plan-02.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1607,7 +1326,6 @@
       "source_start": 750,
       "source_room": null,
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1646,7 +1364,6 @@
       "source_start": 630,
       "source_room": "T101",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1685,7 +1402,6 @@
       "source_start": 570,
       "source_room": null,
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1724,7 +1440,6 @@
       "source_start": 690,
       "source_room": "T105",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1765,7 +1480,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1804,7 +1518,6 @@
       "source_start": 510,
       "source_room": null,
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1839,7 +1552,6 @@
       "source_start": 690,
       "source_room": "T105",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1876,7 +1588,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1913,7 +1624,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1948,7 +1658,6 @@
       "source_start": 750,
       "source_room": null,
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -1983,7 +1692,6 @@
       "source_start": 810,
       "source_room": "T103",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2020,7 +1728,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2055,7 +1762,6 @@
       "source_start": 570,
       "source_room": "T103",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2092,7 +1798,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2129,7 +1834,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2164,7 +1868,6 @@
       "source_start": 630,
       "source_room": "T102",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2199,7 +1902,6 @@
       "source_start": 750,
       "source_room": "T104",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2234,7 +1936,6 @@
       "source_start": 600,
       "source_room": "T103",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2269,7 +1970,6 @@
       "source_start": 780,
       "source_room": "T102",
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2304,7 +2004,6 @@
       "source_start": 750,
       "source_room": null,
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2342,7 +2041,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2380,7 +2078,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2408,7 +2105,6 @@
           "source_image": "sources/plan-01.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2436,7 +2132,6 @@
           "source_image": "sources/plan-01.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2464,7 +2159,6 @@
           "source_image": "sources/plan-01.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2492,7 +2186,6 @@
           "source_image": "sources/plan-01.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2529,7 +2222,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2566,7 +2258,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2603,7 +2294,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2640,7 +2330,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2677,7 +2366,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2714,7 +2402,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2742,7 +2429,6 @@
           "source_image": "sources/plan-01.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2770,7 +2456,6 @@
           "source_image": "sources/plan-01.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2798,7 +2483,6 @@
           "source_image": "sources/plan-01.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2833,7 +2517,6 @@
       "source_start": 750,
       "source_room": null,
       "unmodeled_student_count": 0,
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2870,7 +2553,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2907,7 +2589,6 @@
       "unmodeled_student_count": 0,
       "room_requirement_status": "user_confirmed",
       "room_requirement_evidence": "User confirmed computer requirements for the historically lab-assigned and computer-required courses on 2026-11-16.",
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2935,7 +2616,6 @@
           "source_image": "sources/plan-04.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2963,7 +2643,6 @@
           "source_image": "sources/plan-04.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -2991,7 +2670,6 @@
           "source_image": "sources/plan-04.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -3019,7 +2697,6 @@
           "source_image": "sources/plan-04.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -3047,7 +2724,6 @@
           "source_image": "sources/plan-04.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -3075,7 +2751,6 @@
           "source_image": "sources/plan-04.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -3103,7 +2778,6 @@
           "source_image": "sources/plan-04.jpeg"
         }
       ],
-      "teaching_location": "it_college",
       "enrollment_status": "estimated_from_intakes"
     },
     {
@@ -3115,7 +2789,6 @@
       "students": 8,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred."
       ],
@@ -3130,7 +2803,6 @@
       "students": 5,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3146,7 +2818,6 @@
       "students": 5,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3162,7 +2833,6 @@
       "students": 5,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3178,7 +2848,6 @@
       "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3194,7 +2863,6 @@
       "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3210,7 +2878,6 @@
       "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3226,7 +2893,6 @@
       "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3242,7 +2908,6 @@
       "students": 9,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred."
       ],
@@ -3257,7 +2922,6 @@
       "students": 5,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project group of about five students; group sizes differ by at most one."
@@ -3273,7 +2937,6 @@
       "students": 5,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project group of about five students; group sizes differ by at most one."
@@ -3289,7 +2952,6 @@
       "students": 5,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project group of about five students; group sizes differ by at most one."
@@ -3305,7 +2967,6 @@
       "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project group of about five students; group sizes differ by at most one."
@@ -3321,7 +2982,6 @@
       "students": 9,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred."
       ],
@@ -3336,7 +2996,6 @@
       "students": 5,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project group of about five students; group sizes differ by at most one."
@@ -3352,7 +3011,6 @@
       "students": 5,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project group of about five students; group sizes differ by at most one."
@@ -3368,7 +3026,6 @@
       "students": 5,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project group of about five students; group sizes differ by at most one."
@@ -3384,7 +3041,6 @@
       "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project group of about five students; group sizes differ by at most one."
@@ -3400,7 +3056,6 @@
       "students": 7,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred."
       ],
@@ -3415,7 +3070,6 @@
       "students": 5,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3431,7 +3085,6 @@
       "students": 5,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3447,7 +3100,6 @@
       "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3463,7 +3115,6 @@
       "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3479,7 +3130,6 @@
       "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3495,7 +3145,6 @@
       "students": 7,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred."
       ],
@@ -3510,7 +3159,6 @@
       "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3526,7 +3174,6 @@
       "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3542,7 +3189,6 @@
       "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -3558,7 +3204,6 @@
       "students": 4,
       "room_free_activity": true,
       "room_requirement": "none",
-      "teaching_location": "it_college",
       "assumptions": [
         "User-requested room-free project/field training: enrollment and degree credits are retained; no fixed weekly room/time reservations are inferred.",
         "Graduation project team of at most five students; team sizes differ by at most one."
@@ -4318,7 +3963,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0303106_demand_4",
         "0612214_demand_14",
         "0612215_demand_15",
         "0612332_demand_27",
@@ -4579,7 +4223,6 @@
       "students": 7,
       "splittable": true,
       "section_ids": [
-        "0302106_demand_1",
         "0612222_demand_16",
         "0612342_demand_29",
         "0615205_demand_56",
@@ -4731,7 +4374,6 @@
       "students": 7,
       "splittable": true,
       "section_ids": [
-        "0302241_demand_3",
         "0613453_demand_41",
         "0615207_demand_58",
         "0615491_demand_69"
@@ -5171,7 +4813,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
         "0612331_demand_25",
         "0615201_demand_54",
         "0615432_demand_65"
@@ -5281,8 +4922,6 @@
       "students": 7,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
-        "0302241_demand_3",
         "0612214_demand_14",
         "0612215_demand_15",
         "0612331_demand_25",
@@ -5439,7 +5078,6 @@
       "students": 7,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
         "0612312_demand_18",
         "0612331_demand_26",
         "0614204_demand_44",
@@ -5567,7 +5205,6 @@
       "students": 7,
       "splittable": true,
       "section_ids": [
-        "0302106_demand_1",
         "0612102_demand_9",
         "0612117_demand_11",
         "0612118_demand_12",
@@ -5699,7 +5336,6 @@
       "students": 7,
       "splittable": true,
       "section_ids": [
-        "0302241_demand_3",
         "0613453_demand_41",
         "0615207_demand_58",
         "0615491_demand_69"
@@ -6400,7 +6036,6 @@
       "students": 10,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
         "0612317_demand_20",
         "0612333_demand_28",
         "0613435_demand_40",
@@ -7129,7 +6764,6 @@
       "students": 10,
       "splittable": true,
       "section_ids": [
-        "0302106_demand_1",
         "0612316_demand_19",
         "0613434_demand_39",
         "0614211_demand_46"
@@ -7357,7 +6991,6 @@
       "students": 9,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
         "0612342_demand_29",
         "0613313_demand_37",
         "0615431_demand_64"
@@ -7488,7 +7121,6 @@
       "students": 10,
       "splittable": true,
       "section_ids": [
-        "0302241_demand_3",
         "0612214_demand_14",
         "0612215_demand_15",
         "0612331_demand_25",
@@ -7629,7 +7261,6 @@
       "students": 10,
       "splittable": true,
       "section_ids": [
-        "0302241_demand_3",
         "0612118_demand_12",
         "0613102_demand_36",
         "0614211_demand_46"
@@ -7745,7 +7376,6 @@
       "students": 10,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
         "0612118_demand_12",
         "0613102_demand_36",
         "0615432_demand_65"
@@ -8554,7 +8184,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
         "0612342_demand_29",
         "0612413_demand_32",
         "0615334_demand_60"
@@ -9148,7 +8777,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0303106_demand_4",
         "0612222_demand_16",
         "0612318_demand_21",
         "0612332_demand_27",
@@ -9495,7 +9123,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0303106_demand_4",
         "0612316_demand_19",
         "0612317_demand_20",
         "0612318_demand_21",
@@ -9850,7 +9477,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0511231_demand_5",
         "0612223_demand_17",
         "0612321_demand_23",
         "0612347_demand_30",
@@ -10015,7 +9641,6 @@
       "students": 7,
       "splittable": true,
       "section_ids": [
-        "0511231_demand_5",
         "0612223_demand_17",
         "0612321_demand_22",
         "0612347_demand_30",
@@ -10179,7 +9804,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0302241_demand_3",
         "0612102_demand_9",
         "0612118_demand_12",
         "0613316_demand_38"
@@ -10282,7 +9906,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0302241_demand_3",
         "0612118_demand_12",
         "0613313_demand_37",
         "0614211_demand_46"
@@ -10392,8 +10015,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
-        "0302241_demand_3",
         "0612118_demand_12",
         "0612201_demand_13",
         "0613313_demand_37"
@@ -10648,7 +10269,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
         "0612201_demand_13",
         "0612214_demand_14",
         "0612215_demand_15",
@@ -10812,7 +10432,6 @@
       "students": 7,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
         "0612201_demand_13",
         "0612214_demand_14",
         "0612215_demand_15",
@@ -10976,7 +10595,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0302106_demand_1",
         "0612112_demand_10"
       ],
       "status": "estimated_from_four_year_intakes",
@@ -11161,7 +10779,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0302106_demand_1",
         "0612112_demand_10"
       ],
       "status": "estimated_from_four_year_intakes",
@@ -11210,7 +10827,6 @@
       "students": 7,
       "splittable": true,
       "section_ids": [
-        "0302106_demand_1",
         "0612112_demand_10"
       ],
       "status": "estimated_from_four_year_intakes",
@@ -11855,7 +11471,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0302106_demand_1",
         "0612321_demand_23",
         "0612332_demand_27",
         "0616212_demand_71"
@@ -12088,8 +11703,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0302106_demand_1",
-        "0303106_demand_4",
         "0612332_demand_27",
         "0614211_demand_46",
         "0614351_demand_49",
@@ -12236,8 +11849,6 @@
       "students": 7,
       "splittable": true,
       "section_ids": [
-        "0302241_demand_3",
-        "0303106_demand_4",
         "0616352_demand_72",
         "0616353_demand_73",
         "0616451_demand_74"
@@ -12499,7 +12110,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0511231_demand_5",
         "0612102_demand_9",
         "0612214_demand_14",
         "0612215_demand_15",
@@ -12633,9 +12243,6 @@
       "students": 8,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
-        "0302241_demand_3",
-        "0511231_demand_5",
         "0612214_demand_14",
         "0612215_demand_15",
         "0616151_demand_70"
@@ -12792,8 +12399,6 @@
       "students": 7,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
-        "0511231_demand_5",
         "0612214_demand_14",
         "0612215_demand_15",
         "0616151_demand_70"
@@ -12933,8 +12538,6 @@
       "students": 7,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
-        "0511234_demand_6",
         "0612222_demand_16",
         "0612223_demand_17",
         "0612347_demand_30",
@@ -13087,7 +12690,6 @@
       "students": 7,
       "splittable": true,
       "section_ids": [
-        "0511234_demand_6",
         "0612222_demand_16",
         "0612223_demand_17",
         "0612347_demand_30",
@@ -13787,7 +13389,6 @@
       "students": 10,
       "splittable": true,
       "section_ids": [
-        "0511231_demand_5",
         "0612222_demand_16",
         "0612223_demand_17",
         "0612316_demand_19",
@@ -14546,8 +14147,6 @@
       "students": 10,
       "splittable": true,
       "section_ids": [
-        "0302106_demand_1",
-        "0303106_demand_4",
         "0612312_demand_18",
         "0614211_demand_46",
         "0614422_demand_50"
@@ -14827,7 +14426,6 @@
       "students": 6,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
         "0612223_demand_17",
         "0612316_demand_19",
         "0612317_demand_20",
@@ -14999,7 +14597,6 @@
       "students": 3,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
         "0612223_demand_17",
         "0612316_demand_19",
         "0612317_demand_20",
@@ -15171,9 +14768,6 @@
       "students": 10,
       "splittable": true,
       "section_ids": [
-        "0302241_demand_3",
-        "0303106_demand_4",
-        "0511231_demand_5",
         "0612214_demand_14",
         "0612215_demand_15",
         "0614211_demand_46"
@@ -15323,8 +14917,6 @@
       "students": 10,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
-        "0302241_demand_3",
         "0613101_demand_35",
         "0614211_demand_46"
       ],
@@ -15426,7 +15018,6 @@
       "students": 5,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
         "0612214_demand_14",
         "0612215_demand_15",
         "0612331_demand_25",
@@ -15585,7 +15176,6 @@
       "students": 4,
       "splittable": true,
       "section_ids": [
-        "0302131_demand_2",
         "0612214_demand_14",
         "0612215_demand_15",
         "0612331_demand_26",
@@ -16303,75 +15893,6 @@
   },
   "estimated_meeting_patterns": [
     {
-      "course_code": "0302106",
-      "course_name": "تفاضل وتكامل لطلبة الحاسوب",
-      "credits": 3,
-      "room_requirement": "lecture",
-      "pattern_ids": [
-        "UTT60",
-        "MW90"
-      ],
-      "status": "estimated_user_approved"
-    },
-    {
-      "course_code": "0302131",
-      "course_name": "مبادئ في الإحصاء والاحتمالات",
-      "credits": 3,
-      "room_requirement": "lecture",
-      "pattern_ids": [
-        "UTT60",
-        "MW90"
-      ],
-      "status": "estimated_user_approved"
-    },
-    {
-      "course_code": "0302241",
-      "course_name": "جبر خطي (1)",
-      "credits": 3,
-      "room_requirement": "lecture",
-      "pattern_ids": [
-        "UTT60",
-        "MW90"
-      ],
-      "status": "estimated_user_approved"
-    },
-    {
-      "course_code": "0303106",
-      "course_name": "الفيزياء العامة لطلبة الحاسوب",
-      "credits": 3,
-      "room_requirement": "lecture",
-      "pattern_ids": [
-        "UTT60",
-        "MW90"
-      ],
-      "status": "estimated_user_approved"
-    },
-    {
-      "course_code": "0511231",
-      "course_name": "تصميم الدارات المنطقية",
-      "credits": 3,
-      "room_requirement": "lecture",
-      "pattern_ids": [
-        "UTT60",
-        "MW90"
-      ],
-      "status": "estimated_user_approved"
-    },
-    {
-      "course_code": "0511234",
-      "course_name": "مختبر تصميم الدارات المنطقية",
-      "credits": 1,
-      "room_requirement": "computers",
-      "pattern_ids": [
-        "ESTIMATED_SINGLE60_D1",
-        "ESTIMATED_SINGLE60_D2",
-        "ESTIMATED_SINGLE60_D3",
-        "ESTIMATED_SINGLE60_D4",
-        "ESTIMATED_SINGLE60_D5"
-      ],
-      "status": "estimated_user_approved"
-    },
-    {
       "course_code": "0511336",
       "course_name": "مختبر شبكات الحاسوب",
       "credits": 1,
@@ -16684,86 +16205,6 @@
     "0616390",
     "0616490"
   ],
-  "external_course_allocation": {
-    "courses": {
-      "0202100": {
-        "department": "languages",
-        "room_requirement": "external_languages_classroom"
-      },
-      "0302106": {
-        "department": "science",
-        "room_requirement": "external_science_classroom"
-      },
-      "0302131": {
-        "department": "science",
-        "room_requirement": "external_science_classroom"
-      },
-      "0302241": {
-        "department": "science",
-        "room_requirement": "external_science_classroom"
-      },
-      "0303106": {
-        "department": "science",
-        "room_requirement": "external_science_classroom"
-      },
-      "0511231": {
-        "department": "engineering",
-        "room_requirement": "external_engineering_classroom"
-      },
-      "0511233": {
-        "department": "engineering",
-        "room_requirement": "external_engineering_classroom"
-      },
-      "0511234": {
-        "department": "engineering",
-        "room_requirement": "external_engineering_lab"
-      }
-    },
-    "rooms": [
-      {
-        "id": "EXT_LANG_1",
-        "name_ar": "خارج الكلية — قاعة لغات تقديرية",
-        "type": "external_languages_classroom",
-        "capacity": 100,
-        "blackouts": [],
-        "location": "outside_it",
-        "capacity_status": "estimated_external_inventory",
-        "inventory_status": "scenario_placeholder_not_verified"
-      },
-      {
-        "id": "EXT_SCIENCE_1",
-        "name_ar": "خارج الكلية — قاعة علوم تقديرية",
-        "type": "external_science_classroom",
-        "capacity": 100,
-        "blackouts": [],
-        "location": "outside_it",
-        "capacity_status": "estimated_external_inventory",
-        "inventory_status": "scenario_placeholder_not_verified"
-      },
-      {
-        "id": "EXT_ENG_1",
-        "name_ar": "خارج الكلية — قاعة هندسة تقديرية",
-        "type": "external_engineering_classroom",
-        "capacity": 100,
-        "blackouts": [],
-        "location": "outside_it",
-        "capacity_status": "estimated_external_inventory",
-        "inventory_status": "scenario_placeholder_not_verified"
-      },
-      {
-        "id": "EXT_ENG_LAB_1",
-        "name_ar": "خارج الكلية — مختبر هندسة تقديري",
-        "type": "external_engineering_lab",
-        "capacity": 40,
-        "blackouts": [],
-        "location": "outside_it",
-        "capacity_status": "estimated_external_inventory",
-        "inventory_status": "scenario_placeholder_not_verified"
-      }
-    ],
-    "inventory_status": "estimated_not_verified",
-    "basis": "Ten explicitly identified outside-IT courses; scenario room pools, not a verified external timetable."
-  },
   "course_catalog_scope": {
     "categories": [
       "كلية إجباري",
@@ -16815,46 +16256,6 @@
         "program_id": "AI",
         "program_name": "علم البيانات والذكاء الاصطناعي",
         "plan_year": 2026,
-        "course_code": "0303106",
-        "course_name": "الفيزياء العامة لطلبة الحاسوب",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-01.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.53 PM.jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 3",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "AI",
-        "program_name": "علم البيانات والذكاء الاصطناعي",
-        "plan_year": 2026,
-        "course_code": "0302106",
-        "course_name": "تفاضل وتكامل لطلبة الحاسوب",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-01.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.53 PM.jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 4",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "AI",
-        "program_name": "علم البيانات والذكاء الاصطناعي",
-        "plan_year": 2026,
         "course_code": "0612112",
         "course_name": "لغة برمجة (1)",
         "credit_hours": 3,
@@ -16868,60 +16269,6 @@
         "source_image": "sources/plan-01.jpeg",
         "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.53 PM.jpeg",
         "source_position": "العمود الأوسط / كلية إجباري / الصف 5",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "AI",
-        "program_name": "علم البيانات والذكاء الاصطناعي",
-        "plan_year": 2026,
-        "course_code": "0302131",
-        "course_name": "مبادئ في الإحصاء والاحتمالات",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [
-          {
-            "column": 1,
-            "course_code": "0612102",
-            "concurrent_allowed": false,
-            "course_name": "الرياضيات المتقطعة"
-          }
-        ],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "0612102",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-01.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.53 PM.jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 6",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "AI",
-        "program_name": "علم البيانات والذكاء الاصطناعي",
-        "plan_year": 2026,
-        "course_code": "0302241",
-        "course_name": "جبر خطي (1)",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [
-          {
-            "column": 1,
-            "course_code": "0302106",
-            "concurrent_allowed": false,
-            "course_name": "تفاضل وتكامل لطلبة الحاسوب"
-          }
-        ],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "0302106",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-01.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.53 PM.jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 7",
         "verification_status": "منقول بصريًا من الصورة",
         "notes": ""
       },
@@ -17930,46 +17277,6 @@
         "program_id": "CS",
         "program_name": "علم الحاسوب",
         "plan_year": 2026,
-        "course_code": "0302106",
-        "course_name": "تفاضل وتكامل لطلبة الحاسوب",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-02.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.53 PM (1).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 3",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CS",
-        "program_name": "علم الحاسوب",
-        "plan_year": 2026,
-        "course_code": "0303106",
-        "course_name": "الفيزياء العامة لطلبة الحاسوب",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-02.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.53 PM (1).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 4",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CS",
-        "program_name": "علم الحاسوب",
-        "plan_year": 2026,
         "course_code": "0612112",
         "course_name": "لغة برمجة (1)",
         "credit_hours": 3,
@@ -17983,60 +17290,6 @@
         "source_image": "sources/plan-02.jpeg",
         "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.53 PM (1).jpeg",
         "source_position": "العمود الأوسط / كلية إجباري / الصف 5",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CS",
-        "program_name": "علم الحاسوب",
-        "plan_year": 2026,
-        "course_code": "0302131",
-        "course_name": "مبادئ في الإحصاء والاحتمالات",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [
-          {
-            "column": 1,
-            "course_code": "0612102",
-            "concurrent_allowed": false,
-            "course_name": "الرياضيات المتقطعة"
-          }
-        ],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "0612102",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-02.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.53 PM (1).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 6",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CS",
-        "program_name": "علم الحاسوب",
-        "plan_year": 2026,
-        "course_code": "0302241",
-        "course_name": "جبر خطي (1)",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [
-          {
-            "column": 1,
-            "course_code": "0302106",
-            "concurrent_allowed": false,
-            "course_name": "تفاضل وتكامل لطلبة الحاسوب"
-          }
-        ],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "0302106",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-02.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.53 PM (1).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 7",
         "verification_status": "منقول بصريًا من الصورة",
         "notes": ""
       },
@@ -18319,33 +17572,6 @@
         "source_image": "sources/plan-02.jpeg",
         "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.53 PM (1).jpeg",
         "source_position": "العمود الأيسر / الجدول الأعلى / الصف 1",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CS",
-        "program_name": "علم الحاسوب",
-        "plan_year": 2026,
-        "course_code": "0511231",
-        "course_name": "تصميم الدارات المنطقية",
-        "credit_hours": 3,
-        "category": "تخصص إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [
-          {
-            "column": 1,
-            "course_code": "0612118",
-            "concurrent_allowed": false,
-            "course_name": "مختبر لغة برمجة (2)"
-          }
-        ],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "0612118",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-02.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.53 PM (1).jpeg",
-        "source_position": "العمود الأيسر / الجدول الأعلى / الصف 2",
         "verification_status": "منقول بصريًا من الصورة",
         "notes": ""
       },
@@ -19111,46 +18337,6 @@
         "program_id": "CYBER",
         "program_name": "الأمن السيبراني والحوسبة السحابية",
         "plan_year": 2026,
-        "course_code": "0302106",
-        "course_name": "تفاضل وتكامل لطلبة الحاسوب",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-04.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (1).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 3",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CYBER",
-        "program_name": "الأمن السيبراني والحوسبة السحابية",
-        "plan_year": 2026,
-        "course_code": "0303106",
-        "course_name": "الفيزياء العامة لطلبة الحاسوب",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-04.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (1).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 4",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CYBER",
-        "program_name": "الأمن السيبراني والحوسبة السحابية",
-        "plan_year": 2026,
         "course_code": "0612112",
         "course_name": "لغة برمجة (1)",
         "credit_hours": 3,
@@ -19164,60 +18350,6 @@
         "source_image": "sources/plan-04.jpeg",
         "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (1).jpeg",
         "source_position": "العمود الأوسط / كلية إجباري / الصف 5",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CYBER",
-        "program_name": "الأمن السيبراني والحوسبة السحابية",
-        "plan_year": 2026,
-        "course_code": "0302131",
-        "course_name": "مبادئ في الإحصاء والاحتمالات",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [
-          {
-            "column": 1,
-            "course_code": "0612102",
-            "concurrent_allowed": false,
-            "course_name": "الرياضيات المتقطعة"
-          }
-        ],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "0612102",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-04.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (1).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 6",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CYBER",
-        "program_name": "الأمن السيبراني والحوسبة السحابية",
-        "plan_year": 2026,
-        "course_code": "0302241",
-        "course_name": "جبر خطي (1)",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [
-          {
-            "column": 1,
-            "course_code": "0302106",
-            "concurrent_allowed": false,
-            "course_name": "تفاضل وتكامل لطلبة الحاسوب"
-          }
-        ],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "0302106",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-04.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (1).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 7",
         "verification_status": "منقول بصريًا من الصورة",
         "notes": ""
       },
@@ -19506,60 +18638,6 @@
         "source_image": "sources/plan-04.jpeg",
         "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (1).jpeg",
         "source_position": "العمود الأيسر / الجدول الأعلى / الصف 1",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CYBER",
-        "program_name": "الأمن السيبراني والحوسبة السحابية",
-        "plan_year": 2026,
-        "course_code": "0511231",
-        "course_name": "تصميم الدارات المنطقية",
-        "credit_hours": 3,
-        "category": "تخصص إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [
-          {
-            "column": 1,
-            "course_code": "0612118",
-            "concurrent_allowed": false,
-            "course_name": "مختبر لغة برمجة (2)"
-          }
-        ],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "0612118",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-04.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (1).jpeg",
-        "source_position": "العمود الأيسر / الجدول الأعلى / الصف 2",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CYBER",
-        "program_name": "الأمن السيبراني والحوسبة السحابية",
-        "plan_year": 2026,
-        "course_code": "0511234",
-        "course_name": "مختبر تصميم الدارات المنطقية",
-        "credit_hours": 1,
-        "category": "تخصص إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [
-          {
-            "column": 1,
-            "course_code": "0511231",
-            "concurrent_allowed": false,
-            "course_name": "تصميم الدارات المنطقية"
-          }
-        ],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "0511231",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-04.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (1).jpeg",
-        "source_position": "العمود الأيسر / الجدول الأعلى / الصف 3",
         "verification_status": "منقول بصريًا من الصورة",
         "notes": ""
       },
@@ -20220,46 +19298,6 @@
         "program_id": "CIS",
         "program_name": "نظم المعلومات الحاسوبية",
         "plan_year": 2026,
-        "course_code": "0303106",
-        "course_name": "الفيزياء العامة لطلبة الحاسوب",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-06.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (3).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 3",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CIS",
-        "program_name": "نظم المعلومات الحاسوبية",
-        "plan_year": 2026,
-        "course_code": "0302106",
-        "course_name": "تفاضل وتكامل لطلبة الحاسوب",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-06.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (3).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 4",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CIS",
-        "program_name": "نظم المعلومات الحاسوبية",
-        "plan_year": 2026,
         "course_code": "0612112",
         "course_name": "لغة برمجة (1)",
         "credit_hours": 3,
@@ -20273,60 +19311,6 @@
         "source_image": "sources/plan-06.jpeg",
         "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (3).jpeg",
         "source_position": "العمود الأوسط / كلية إجباري / الصف 5",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CIS",
-        "program_name": "نظم المعلومات الحاسوبية",
-        "plan_year": 2026,
-        "course_code": "0302131",
-        "course_name": "مبادئ في الإحصاء والاحتمالات",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [
-          {
-            "column": 1,
-            "course_code": "0612102",
-            "concurrent_allowed": false,
-            "course_name": "الرياضيات المتقطعة"
-          }
-        ],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "0612102",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-06.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (3).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 6",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "CIS",
-        "program_name": "نظم المعلومات الحاسوبية",
-        "plan_year": 2026,
-        "course_code": "0302241",
-        "course_name": "جبر خطي (1)",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [
-          {
-            "column": 1,
-            "course_code": "0302106",
-            "concurrent_allowed": false,
-            "course_name": "تفاضل وتكامل لطلبة الحاسوب"
-          }
-        ],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "0302106",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-06.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (3).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 7",
         "verification_status": "منقول بصريًا من الصورة",
         "notes": ""
       },
@@ -21383,46 +20367,6 @@
         "program_id": "SE",
         "program_name": "هندسة البرمجيات",
         "plan_year": 2026,
-        "course_code": "0302106",
-        "course_name": "تفاضل وتكامل لطلبة الحاسوب",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-08.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (5).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 3",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "SE",
-        "program_name": "هندسة البرمجيات",
-        "plan_year": 2026,
-        "course_code": "0303106",
-        "course_name": "الفيزياء العامة لطلبة الحاسوب",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-08.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (5).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 4",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "SE",
-        "program_name": "هندسة البرمجيات",
-        "plan_year": 2026,
         "course_code": "0612112",
         "course_name": "لغة برمجة (1)",
         "credit_hours": 3,
@@ -21436,60 +20380,6 @@
         "source_image": "sources/plan-08.jpeg",
         "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (5).jpeg",
         "source_position": "العمود الأوسط / كلية إجباري / الصف 5",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "SE",
-        "program_name": "هندسة البرمجيات",
-        "plan_year": 2026,
-        "course_code": "0302131",
-        "course_name": "مبادئ في الإحصاء والاحتمالات",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [
-          {
-            "column": 1,
-            "course_code": "0612102",
-            "concurrent_allowed": false,
-            "course_name": "الرياضيات المتقطعة"
-          }
-        ],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "0612102",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-08.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (5).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 6",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "SE",
-        "program_name": "هندسة البرمجيات",
-        "plan_year": 2026,
-        "course_code": "0302241",
-        "course_name": "جبر خطي (1)",
-        "credit_hours": 3,
-        "category": "كلية إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [
-          {
-            "column": 1,
-            "course_code": "0302106",
-            "concurrent_allowed": false,
-            "course_name": "تفاضل وتكامل لطلبة الحاسوب"
-          }
-        ],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "0302106",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-08.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (5).jpeg",
-        "source_position": "العمود الأوسط / كلية إجباري / الصف 7",
         "verification_status": "منقول بصريًا من الصورة",
         "notes": ""
       },
@@ -21778,33 +20668,6 @@
         "source_image": "sources/plan-08.jpeg",
         "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (5).jpeg",
         "source_position": "العمود الأيسر / الجدول الأعلى / الصف 1",
-        "verification_status": "منقول بصريًا من الصورة",
-        "notes": ""
-      },
-      {
-        "program_id": "SE",
-        "program_name": "هندسة البرمجيات",
-        "plan_year": 2026,
-        "course_code": "0511231",
-        "course_name": "تصميم الدارات المنطقية",
-        "credit_hours": 3,
-        "category": "تخصص إجباري",
-        "elective_basket": "",
-        "source_symbol": "ع",
-        "requirements": [
-          {
-            "column": 1,
-            "course_code": "0612118",
-            "concurrent_allowed": false,
-            "course_name": "مختبر لغة برمجة (2)"
-          }
-        ],
-        "minimum_completed_hours": null,
-        "requirement_1_raw": "0612118",
-        "requirement_2_raw": "",
-        "source_image": "sources/plan-08.jpeg",
-        "source_original_filename": "WhatsApp Image 2026-11-14 at 9.33.54 PM (5).jpeg",
-        "source_position": "العمود الأيسر / الجدول الأعلى / الصف 2",
         "verification_status": "منقول بصريًا من الصورة",
         "notes": ""
       },
@@ -22473,10 +21336,6 @@
       "ESTIMATED_SINGLE60_D5",
       "ESTIMATED_SINGLE60_D1"
     ],
-    "0303106_demand_4": [
-      "MW90",
-      "UTT60"
-    ],
     "0612214_demand_14": [
       "UT60"
     ],
@@ -22497,23 +21356,11 @@
       "MW90",
       "UTT60"
     ],
-    "0302106_demand_1": [
-      "MW90",
-      "UTT60"
-    ],
     "0615491_demand_69": [
-      "UTT60"
-    ],
-    "0302241_demand_3": [
-      "MW90",
       "UTT60"
     ],
     "0615207_demand_58": [
       "UT60"
-    ],
-    "0302131_demand_2": [
-      "MW90",
-      "UTT60"
     ],
     "0612331_demand_25": [
       "UTT60"
@@ -22625,10 +21472,6 @@
     "0612412_demand_31": [
       "MW90"
     ],
-    "0511231_demand_5": [
-      "MW90",
-      "UTT60"
-    ],
     "0511336_demand_7": [
       "ESTIMATED_SINGLE60_D2",
       "ESTIMATED_SINGLE60_D3",
@@ -22682,13 +21525,6 @@
     ],
     "0616151_demand_70": [
       "MW90"
-    ],
-    "0511234_demand_6": [
-      "ESTIMATED_SINGLE60_D2",
-      "ESTIMATED_SINGLE60_D3",
-      "ESTIMATED_SINGLE60_D4",
-      "ESTIMATED_SINGLE60_D5",
-      "ESTIMATED_SINGLE60_D1"
     ],
     "0614422_demand_50": [
       "UTT60"
@@ -22791,9 +21627,6 @@
     ],
     "estimate_missing_profile_meetings": true,
     "require_positive_course_demand": true,
-    "external_courses": {
-      "enabled": true
-    },
     "room_free_course_codes": [
       "0612390",
       "0612490",
@@ -22809,12 +21642,6 @@
     "solver_route_limit": 4,
     "solver_workers": 8,
     "enabled_course_codes": [
-      "0302106",
-      "0302131",
-      "0302241",
-      "0303106",
-      "0511231",
-      "0511234",
       "0511336",
       "0512443",
       "0612102",
@@ -23003,9 +21830,6 @@
       ],
       "estimate_missing_profile_meetings": true,
       "require_positive_course_demand": true,
-      "external_courses": {
-        "enabled": true
-      },
       "room_free_course_codes": [
         "0612390",
         "0612490",
@@ -23021,12 +21845,6 @@
       "solver_route_limit": 4,
       "solver_workers": 8,
       "enabled_course_codes": [
-        "0302106",
-        "0302131",
-        "0302241",
-        "0303106",
-        "0511231",
-        "0511234",
         "0511336",
         "0512443",
         "0612102",

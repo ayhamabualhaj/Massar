@@ -4,14 +4,14 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from massar.adapters import inputs
-from massar.adapters.reports.timetable import table_rows
-from massar.config.project_data import read_data
-from massar.config.settings import read_intakes
-from massar.core.demand.enrollment import with_intake_enrollments
-from massar.core.demand.estimated_meetings import with_estimated_meetings
-from massar.core.errors import InputError
-from massar.core.scheduling.solver import solve
+from college_optimizer.adapters import inputs
+from college_optimizer.adapters.reports.timetable import table_rows
+from college_optimizer.config.project_data import read_data
+from college_optimizer.config.settings import read_intakes
+from college_optimizer.core.demand.enrollment import with_intake_enrollments
+from college_optimizer.core.demand.estimated_meetings import with_estimated_meetings
+from college_optimizer.core.errors import InputError
+from college_optimizer.core.scheduling.solver import solve
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -20,13 +20,13 @@ class ApprovedMeetingTests(unittest.TestCase):
     def setUp(self):
         self.reference=json.loads((ROOT/'data/massar_section_templates.json').read_text())
         self.curriculum=inputs.curriculum()
-        self.snapshot=json.loads((ROOT/'extra information/massar_v2_output/archive/before_diverse_student_paths/data/massar_data_v2.json').read_text())
+        self.snapshot=json.loads((ROOT/'extra information/college_output/archive/before_diverse_student_paths/data/massar_data_v2.json').read_text())
         self.policy=self.snapshot['enrollment_generation']
         self.codes=self.policy['estimated_meeting_courses']
 
     def rebuild(self):
         reference=with_estimated_meetings(self.reference,self.curriculum,self.codes,inputs.course_kinds(),read_data('meeting_patterns.json'))
-        return with_intake_enrollments(reference,self.curriculum,read_intakes((ROOT/'extra information/massar_v2_output/archive/before_student_capacity_fit')/self.policy['intake_source']),
+        return with_intake_enrollments(reference,self.curriculum,read_intakes((ROOT/'extra information/college_output/archive/before_student_capacity_fit')/self.policy['intake_source']),
             policy=self.policy,cached_projection=self.snapshot['enrollment_projection'])
 
     def test_approved_patterns_preserve_credits_and_do_not_change_reference_or_hours(self):

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "rules": {
+    "time_limit_minutes": 120,
+    "current_year": 2026,
+    "current_semester": 1,
+    "extra_only_after_every_base_load_is_full": false,
+    "extra_hours_shared_evenly": false,
+    "demand_source": "students",
+    "minimum_section_fill_percent": 50,
+    "minimum_course_fill_percent": 30,
+    "students_may_miss_courses": true,
+    "sections_may_have_no_teacher": true,
+    "registration_percent": 80
+  }
+}

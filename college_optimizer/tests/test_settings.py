@@ -4,17 +4,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from massar.adapters import inputs
-from massar.config.settings import (
+from college_optimizer.adapters import inputs
+from college_optimizer.config.settings import (
     apply_major_totals,
     apply_room_inventory,
     apply_student_counts,
     intake_counts,
     read_intakes,
-    read_major_totals,
-    read_rules,
 )
-from massar.core.errors import InputError
+from college_optimizer.core.errors import InputError
+from massar_input import load_input
 from massar_input.testing import copy_input, using_input, write_input
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +32,7 @@ class SettingsTests(unittest.TestCase):
         catalog = inputs.curriculum()
         switches = inputs.course_switches()
         # Every college course of the plans, except those taught in other colleges.
-        outside = set(inputs.external_settings()['courses'])
+        outside = {course.code for course in load_input().courses if course.outside_department}
         self.assertEqual(set(switches), {record['course_code'] for record in catalog['records']
                                          if record['category'] in ('كلية إجباري', 'تخصص إجباري', 'تخصص اختياري')}
                          - outside)
@@ -84,7 +83,7 @@ class SettingsTests(unittest.TestCase):
     def test_major_totals_change_intake_counts_used_for_demand(self):
         _, cohort_weights = _settings()
         names = NAMES
-        totals = read_major_totals(ROOT/'settings', names)
+        totals = inputs.major_totals()
         self.assertEqual(totals, {'SE':190, 'CS':188, 'AI':171, 'CYBER':150, 'CIS':192})
         adjusted = apply_major_totals(cohort_weights, totals)
         for major, expected in totals.items():
@@ -110,36 +109,56 @@ class SettingsTests(unittest.TestCase):
                     with self.assertRaisesRegex(InputError, r'(?s)rooms\.json.*capacity'):
                         inputs.room_inventory()
 
-    def test_rules_file_values_defaults_and_mistakes(self):
-        rules = read_rules(ROOT/'settings')
+    def test_rules_values_defaults_and_mistakes(self):
+        rules = inputs.rules()
         self.assertEqual((rules['current_year'], rules['current_semester']), (2026, 1))
         self.assertIs(rules['extra_hours_shared_evenly'], False)
         self.assertEqual(rules['minimum_section_fill_percent'], 50)
         self.assertEqual(rules['minimum_course_fill_percent'], 30)
         self.assertEqual(rules['registration_percent'], 80)
         self.assertIs(rules['sections_may_have_no_teacher'], True)
+        course = dict(code='0612102', name='Math', credit_hours=3)
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory)
-            self.assertEqual(read_rules(path)['time_limit_minutes'], 15)  # No file: defaults.
-            (path/'rules.csv').write_text('setting,value\ntime_limit_minutes,0.5\n')
-            self.assertEqual(read_rules(path), dict(time_limit_minutes=0.5, extra_hours_shared_evenly=True,
-                                                    extra_only_after_every_base_load_is_full=True,
-                                                    demand_source='forecast',
-                                                    minimum_section_fill_percent=20,
-                                                    minimum_course_fill_percent=0,
-                                                    students_may_miss_courses=False,
-                                                    sections_may_have_no_teacher=False,
-                                                    registration_percent=100))
-            for text, message in [('current_semester,3', 'current_semester must be 1 or 2'),
-                                  ('extra_hours_shared_evenly,yes', 'must be 0 or 1'),
-                                  ('demand_source,student', 'forecast or students'),
-                                  ('minimum_section_fill_percent,0.5', 'whole number from 0 to 99'),
-                                  ('minimum_course_fill_percent,100', 'whole number from 0 to 99'),
-                                  ('registration_percent,0', 'whole number from 1 to 100'),
-                                  ('time_limit_minutes,nan', 'positive number'),
-                                  ('time_limt_minutes,5', 'unknown setting'),
-                                  ('current_year,2026\ncurrent_year,2027', 'listed twice')]:
-                with self.subTest(text=text):
-                    (path/'rules.csv').write_text('setting,value\n' + text + '\n')
+            # Only the term and the time limit given: every other rule takes its default.
+            with using_input(write_input(directory, courses=[course], rules=dict(time_limit_minutes=0.5))):
+                self.assertEqual(inputs.rules(), dict(time_limit_minutes=0.5, current_year=2026, current_semester=1,
+                                                      extra_only_after_every_base_load_is_full=True,
+                                                      extra_hours_shared_evenly=True,
+                                                      demand_source='forecast',
+                                                      minimum_section_fill_percent=20,
+                                                      minimum_course_fill_percent=0,
+                                                      students_may_miss_courses=False,
+                                                      sections_may_have_no_teacher=False,
+                                                      registration_percent=100))
+            for wrong, field in [(dict(current_semester=3), 'current_semester'),
+                                 (dict(current_year=None), 'current_year'),
+                                 (dict(extra_hours_shared_evenly='yes'), 'extra_hours_shared_evenly'),
+                                 (dict(extra_hours_shared_evenly=1), 'extra_hours_shared_evenly'),
+                                 (dict(demand_source='student'), 'demand_source'),
+                                 (dict(minimum_section_fill_percent=0.5), 'minimum_section_fill_percent'),
+                                 (dict(minimum_course_fill_percent=100), 'minimum_course_fill_percent'),
+                                 (dict(registration_percent=0), 'registration_percent'),
+                                 (dict(time_limit_minutes=float('nan')), 'time_limit_minutes'),
+                                 (dict(time_limit_minutes=-1), 'time_limit_minutes'),
+                                 (dict(time_limt_minutes=5), 'time_limt_minutes')]:
+                with self.subTest(wrong=wrong), using_input(write_input(directory, courses=[course], rules=wrong)):
+                    with self.assertRaisesRegex(InputError, rf'(?s)rules\.json.*{field}'):
+                        inputs.rules()
+
+    def test_major_students_must_cover_every_program_once(self):
+        def with_majors(rows):
+            def edit(name, body):
+                return rows if name == 'major_students.json' else None
+            return edit
+
+        for rows, message in [([dict(program_id='CS', students=1)], 'no row for'),
+                              ([*[dict(program_id=p, students=1) for p in ('SE', 'CS', 'AI', 'CYBER', 'CIS')],
+                                dict(program_id='MATH', students=1)], 'unknown programs'),
+                              ([dict(program_id=p, students=0) for p in ('SE', 'CS', 'AI', 'CYBER', 'CIS')],
+                               'at least one student'),
+                              ([dict(program_id=p, students=1) for p in ('SE', 'SE', 'CS', 'AI', 'CYBER', 'CIS')],
+                               'duplicate program_id')]:
+            with self.subTest(message=message), tempfile.TemporaryDirectory() as directory:
+                with using_input(copy_input(directory, with_majors(rows))):
                     with self.assertRaisesRegex(InputError, message):
-                        read_rules(path)
+                        inputs.major_totals()

@@ -1,4 +1,3 @@
-import copy
 import json
 import tempfile
 import unittest
@@ -7,36 +6,40 @@ from unittest.mock import patch
 
 from test_planning import fixture
 
-from massar.cli.main import main
-from massar.core.demand.requests import with_course_requests
-from massar.core.demand.supervision import assign_project_supervision
-from massar.core.errors import InputError
-from massar.core.operations import apply_controls
-from massar.core.scheduling.checker import check_saved_timetable, inspect_solution
-from massar.core.scheduling.solver import solve
-from massar.core.sections import planned_data
-from massar.core.validation import prepare
+from college_optimizer.cli.main import main
+from college_optimizer.core.demand.requests import with_course_requests
+from college_optimizer.core.demand.supervision import assign_project_supervision
+from college_optimizer.core.errors import InputError
+from college_optimizer.core.scheduling.checker import check_saved_timetable
+from college_optimizer.core.scheduling.solver import solve
+from college_optimizer.core.validation import prepare
+from massar_input.testing import copy_input, using_input
+
+
+def with_rules(**rules):
+    """An edit for copy_input that changes some of the college's rules."""
+    def edit(name, body):
+        return dict(body, **rules) if name == 'rules.json' else None
+    return edit
 
 
 class DepartmentTests(unittest.TestCase):
     def test_solver_setting_and_cli_budget_precedence(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / 'settings').mkdir()
-            config = root / 'settings/rules.csv'
-            config.write_text('setting,value\ntime_limit_minutes,0.5\n')
+            folder = copy_input(root / 'input', with_rules(time_limit_minutes=0.5))
             source = root / 'input.json'
             source.write_text(json.dumps(fixture((10,))))
             out = root / 'out'
             args = ['--input', str(source), '--fixed-sections', '--output', str(out)]
-            with patch('massar.cli.main.__file__', str(root / 'massar/cli/main.py')), patch.dict(
-                    'os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}):
+            with patch('college_optimizer.cli.main.__file__', str(root / 'cli/main.py')), patch.dict(
+                    'os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}), using_input(folder):
                 for flags, seconds in [([], 30), (['--total-seconds', '12'], 12), (['--seconds', '45'], 45)]:
                     with self.subTest(flags=flags):
                         self.assertEqual(main(args + flags), 0)
                         result = next((root / 'state').glob('*/result.json'))
                         self.assertEqual(json.loads(result.read_text())['run_metadata']['time_budget_seconds'], seconds)
-                config.write_text('setting,value\ntime_limit_minutes,-1\n')
+                copy_input(folder, with_rules(time_limit_minutes=-1))
                 self.assertEqual(main(args), 2)
                 error = next((root / 'state').glob('*/runs/*/error.json'))
                 self.assertIn('time_limit_minutes', json.loads(error.read_text())['error'])
@@ -44,10 +47,9 @@ class DepartmentTests(unittest.TestCase):
     def test_students_demand_source_needs_the_student_records_program(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / 'settings').mkdir()
-            (root / 'settings/rules.csv').write_text('setting,value\ndemand_source,students\n')
-            with patch('massar.cli.main.__file__', str(root / 'massar/cli/main.py')), patch.dict(
-                    'os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}):
+            folder = copy_input(root / 'input', with_rules(demand_source='students'))
+            with patch('college_optimizer.cli.main.__file__', str(root / 'cli/main.py')), patch.dict(
+                    'os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}), using_input(folder):
                 self.assertEqual(main(['--output', str(root / 'out')]), 2)
                 error = next((root / 'state').glob('*/runs/*/error.json'))
                 self.assertIn('student records program was not found', json.loads(error.read_text())['error'])
@@ -77,54 +79,9 @@ class DepartmentTests(unittest.TestCase):
         self.assertTrue(result['section_plan']['minimum_proven'])
         self.assertEqual(result['section_plan']['opened_sections'], 2)
 
-    def test_confirmed_external_sections_and_class_cap(self):
-        data = fixture((24,))
-        locks = [dict(section_id=f'outside-{i}', course_code='C', room_id='R', days=[2,4],
-                      duration=60, start=start) for i,start in enumerate((500,600))]
-        apply_controls(data, dict(commitments=locks,course_rules={'C':dict(external_fixed=True,section_cap=12)}))
-        result = solve(data, seconds=5)
-        self.assertTrue(result['has_solution'], result['diagnostics'])
-        self.assertEqual({a['event_id']:a['start'] for a in result['assignments']},
-                         {'outside-0':500,'outside-1':600})
-        self.assertEqual([s['students'] for s in result['planned_sections']], [12,12])
-        changed = copy.deepcopy(result['assignments'])
-        changed[0]['start'] += 1
-        self.assertFalse(inspect_solution(prepare(planned_data(data,result)),changed)['valid'])
-
-    def test_compact_planner_preserves_department_offerings(self):
-        data = fixture((240,), capacity=120)
-        data['groups'] = [dict(id='cohort', students=240, section_ids=['C_1'], splittable=True)]
-        apply_controls(data, dict(course_rules={'C':dict(external_fixed=True,section_cap=120)},
-            commitments=[dict(section_id=f'EXT{i}',course_code='C',start=start,room_id='R',
-                              days=[2,4],duration=60) for i,start in enumerate((480,600))]))
-        result = solve(data, seconds=4)
-        self.assertTrue(result['has_solution'],result['diagnostics'])
-        self.assertEqual({a['event_id']:a['start'] for a in result['assignments']},{'EXT0':480,'EXT1':600})
-
-    def test_directional_travel_buffer(self):
-        data = fixture((10,))
-        data['sections'].append(dict(data['sections'][0], id='B1', course_code='B'))
-        data['groups'] = [dict(id='group',students=10,section_ids=['C_1','B1'])]
-        data['course_rules'] = {'C':{'building':'science'},'B':{'building':'IT'}}
-        data['travel_minutes'] = {'science':{'IT':15}}
-        data['commitments'] = [dict(section_id='C_1',course_code='C',start=510),
-                               dict(section_id='B1',course_code='B',start=570)]
-        for plan in (False, True):
-            self.assertFalse(solve(data, plan_sections=plan, seconds=2)['has_solution'])
-        data['commitments'][1]['start'] = 630
-        self.assertTrue(solve(data,plan_sections=False)['has_solution'])
-
-    def test_unknown_travel_building_is_rejected(self):
-        data = fixture((10,))
-        data['travel_minutes'] = {'Science': {'IT': 15}}
-        with self.assertRaisesRegex(InputError, "unknown building 'IT'"):
-            prepare(dict(data, course_rules={'C': {'building': 'Science'}}))
-        prepare(dict(data, course_rules={'C': {'building': 'Science'}}, travel_minutes={'Science': {'it_college': 15}}))
-
-    def test_supervision_counts_toward_load_and_daily_preference_score(self):
+    def test_supervision_counts_toward_load(self):
         data = fixture((10,10))
         data.update(teachers_enabled=True, teachers=[dict(id='A',max_weekly_minutes=300)],
-                    teacher_policies={'A':dict(idle_weight=2,preferred_start=540,preference_weight=10)},
                     supervision=[dict(section_id='project',teacher_id='A',weekly_minutes=60)])
         for s in data['sections']:
             s['teacher_ids']=['A']
@@ -132,11 +89,7 @@ class DepartmentTests(unittest.TestCase):
             status='no_meeting_days',room_free_activity=True,activity_type='graduation_project',students=3))
         result=solve(data,plan_sections=False)
         self.assertTrue(result['has_solution'])
-        self.assertEqual(result['validation']['metrics']['teacher_preference_score'], 0)
         data['teachers'][0]['max_weekly_minutes']=299
-        self.assertFalse(solve(data,plan_sections=False)['has_solution'])
-        data['teachers'][0]['max_weekly_minutes']=300
-        data['teacher_policies']['A']['max_daily_minutes']=60
         self.assertFalse(solve(data,plan_sections=False)['has_solution'])
 
     def test_project_supervisors_are_added_after_solving_and_checked(self):
@@ -175,34 +128,6 @@ class DepartmentTests(unittest.TestCase):
             prepare(data)
         data['supervision'].pop()
         prepare(data)
-
-    def test_verified_fixed_input_publishes_officially(self):
-        data = fixture((10,))
-        data.update(teachers_enabled=True, teachers=[dict(id='A')], groups=[
-            dict(id='anonymous',students=10,section_ids=['C_1'])], verification={
-                k: True for k in ('registrations','staff','room_requirements','meeting_patterns','travel','class_sizes')})
-        data['sections'][0]['teacher_ids']=['A']
-        data['rooms'][0]['capacity_status']='verified'
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            source = path/'input.json'
-            source.write_text(json.dumps(data))
-            args = ['--input',str(source),'--output',str(path/'out'),'--official','--fixed-sections','--seconds','3']
-            self.assertEqual(main(args),0)
-            before = (path/'out/timetable.csv').read_bytes()
-            data['verification']['staff']=False
-            source.write_text(json.dumps(data))
-            self.assertEqual(main(args),2)
-            self.assertEqual((path/'out/timetable.csv').read_bytes(), before)
-
-    def test_room_building_matches_published_student_transitions(self):
-        data = fixture((10,))
-        data['rooms'][0]['building']='North'
-        data['rooms'].append(dict(data['rooms'][0],id='S',building='South'))
-        apply_controls(data, dict(course_rules={'C':dict(building='South')}),fixed=True)
-        result=solve(data,plan_sections=False)
-        self.assertTrue(result['has_solution'])
-        self.assertEqual(result['assignments'][0]['room_id'],'S')
 
     def test_invalid_import_records_error_without_publication(self):
         with tempfile.TemporaryDirectory() as tmp:

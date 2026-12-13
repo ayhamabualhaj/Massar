@@ -20,17 +20,16 @@ def default_run(college=DEFAULT_COLLEGE):
     """Find the active publication that the college optimizer wrote for this checkout.
 
     Mirrors Massar's default store: $MASSAR_STATE_DIR, or
-    $XDG_STATE_HOME/massar/<sha256(college path)[:16]>, preferring an official release.
+    $XDG_STATE_HOME/massar/<sha256(college path)[:16]>.
     """
     if configured := os.environ.get("MASSAR_STUDENT_RUN"):
         return Path(configured).expanduser()
     state_home = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
     checkout = hashlib.sha256(os.fsencode(Path(college).resolve())).hexdigest()[:16]
     private = Path(os.environ.get("MASSAR_STATE_DIR", state_home / "massar" / checkout))
-    for name in ("massar_official_output", "massar_v2_output"):
-        candidate = private.expanduser().resolve() / name
-        if (candidate / "PUBLISHED_RUN.txt").is_file():
-            return candidate
+    candidate = private.expanduser().resolve() / "college_output"
+    if (candidate / "PUBLISHED_RUN.txt").is_file():
+        return candidate
     raise ValueError("لم يُعثر على جدول منشور للكلية. شغّل college_optimizer/main.py "
                      "أولاً، أو حدّد المسار باستخدام --run.")
 
@@ -102,7 +101,7 @@ def classify(programs, scope, external):
     return types
 
 
-def _section(row, assignment, facts, buildings, rules, day_numbering):
+def _section(row, assignment, facts, day_numbering):
     """One scheduled section. ``facts`` holds the room and teacher names and the course kinds."""
     code = row["course_code"]
     delivery = row["delivery"]
@@ -114,8 +113,7 @@ def _section(row, assignment, facts, buildings, rules, day_numbering):
     if delivery == "in_person":
         if not room_id:
             raise ValueError("شعبة حضورية بلا قاعة.")
-        building = (buildings.get(room_id) or rules.get(code, {}).get("building")
-                    or row.get("teaching_location") or "it_college")
+        building = row.get("teaching_location") or "it_college"
     meetings = _meetings(assignment["meetings"], day_numbering)
     return Section(row["id"], code, row["name_ar"], row["section_number"],
                    facts["kinds"].get(code, "lecture"), delivery, meetings,
@@ -123,7 +121,7 @@ def _section(row, assignment, facts, buildings, rules, day_numbering):
                    facts["teachers"].get(teacher, teacher), row["students"])
 
 
-def load_timetable(run, college=DEFAULT_COLLEGE):
+def load_timetable(run):
     """Accept a publication directory, immutable run directory, or result.json."""
     result = read_json(_result_path(Path(run)))
     if (result.get("validation") or {}).get("valid") is not True:
@@ -131,17 +129,9 @@ def load_timetable(run, college=DEFAULT_COLLEGE):
     day_numbering = result.get("day_numbering", "monday_first")
     if day_numbering not in ("monday_first", "sunday_first"):
         raise ValueError("نظام ترقيم الأيام في جدول الكلية غير معروف.")
-    college = Path(college)
     names, credits, programs, scope = _catalog()
     facts = input_facts()
     kinds = facts["kinds"]
-    buildings = {room.room_id: room.building for room in load_input().rooms if room.building}
-    operations_path = college / "settings/operations.json"  # Optional: travel times and course buildings.
-    operations = read_json(operations_path) if operations_path.exists() else {}
-    travel = {(a, b): gap for a, routes in operations.get("travel_minutes", {}).items()
-              for b, gap in routes.items()}
-    if any(not integer(gap, 0) for gap in travel.values()):
-        raise ValueError("وقت التنقل غير صالح.")
     assignments = {}
     for event in result["assignments"]:
         for sid in event.get("source_ids") or [event["event_id"]]:
@@ -157,11 +147,10 @@ def load_timetable(run, college=DEFAULT_COLLEGE):
         if sid in seen or sid not in assignments or row["course_code"] not in credits:
             raise ValueError("تعذّر ربط الشعبة بموعدها أو بخطتها الدراسية.")
         seen.add(sid)
-        section = _section(row, assignments[sid], facts, buildings,
-                           operations.get("course_rules", {}), day_numbering)
+        section = _section(row, assignments[sid], facts, day_numbering)
         groups[section.code].append(section)
     activities = _activities(result, kinds, names, groups)
-    return Timetable({c: tuple(v) for c, v in groups.items()}, credits, names, travel,
+    return Timetable({c: tuple(v) for c, v in groups.items()}, credits, names,
                      activities, programs, scope, classify(programs, scope, facts["external"]))
 
 

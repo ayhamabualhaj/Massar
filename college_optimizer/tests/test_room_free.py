@@ -5,12 +5,12 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from massar.adapters import inputs
-from massar.cli.main import run_store
-from massar.core.demand.room_free import allocate_room_free_activity, with_room_free_activities
-from massar.core.demand.supervision import _solve, check_project_supervisors
-from massar.core.errors import InputError
-from massar.core.validation import prepare
+from college_optimizer.adapters import inputs
+from college_optimizer.cli.main import run_store
+from college_optimizer.core.demand.room_free import allocate_room_free_activity, with_room_free_activities
+from college_optimizer.core.demand.supervision import _solve, check_project_supervisors
+from college_optimizer.core.errors import InputError
+from college_optimizer.core.validation import prepare
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -18,7 +18,7 @@ ROOT=Path(__file__).resolve().parents[1]
 class RoomFreeActivityTests(unittest.TestCase):
     def setUp(self):
         self.data=json.loads((ROOT/'data/massar_data_v2.json').read_text())
-        self.result=json.loads((ROOT/'extra information/massar_v2_output/result.json').read_text())
+        self.result=json.loads((ROOT/'extra information/college_output/result.json').read_text())
         self.codes=set(self.data['enrollment_generation']['room_free_course_codes'])
 
     def test_projects_and_training_have_no_events_or_room_workload(self):
@@ -37,14 +37,14 @@ class RoomFreeActivityTests(unittest.TestCase):
         self.assertFalse(any(sid in {s['id'] for s in activities} for g in self.data['groups'] for sid in g['section_ids']))
 
     def test_all_student_course_enrollments_are_preserved(self):
-        before=json.loads((ROOT/'extra information/massar_v2_output/archive/before_room_free_activities/data/massar_data_v2.json').read_text())
+        before=json.loads((ROOT/'extra information/college_output/archive/before_room_free_activities/data/massar_data_v2.json').read_text())
         def totals(data):
             result=Counter()
             for section in data['sections']:
                 if section.get('students'):result[section['course_code']]+=section['students']
             return result
         # Keep the original 2,300-student transform regression independent of the current capacity-fit population.
-        after=json.loads((ROOT/'extra information/massar_v2_output/archive/before_student_capacity_fit/data/massar_data_v2.json').read_text())
+        after=json.loads((ROOT/'extra information/college_output/archive/before_student_capacity_fit/data/massar_data_v2.json').read_text())
         self.assertEqual(totals(before),totals(after))
         self.assertEqual(len(totals(after)),111)
         self.assertEqual(after['enrollment_projection']['estimated_students'],2300)
@@ -52,11 +52,11 @@ class RoomFreeActivityTests(unittest.TestCase):
 
     def test_csv_retains_activities_without_room_or_fixed_time(self):
         # Compare the active timetable with the input of the run that published it.
-        store = run_store(ROOT, ROOT/'massar_v2_output')
+        store = run_store(ROOT, ROOT/'college_output')
         marker = store/'PUBLISHED_RUN.txt'
         # A fresh clone has no private runs; the reference folder holds the same run as the timetable.
-        run = store/'runs'/marker.read_text().strip() if marker.is_file() else ROOT/'extra information/massar_v2_output'
-        with (ROOT/'massar_v2_output/timetable.csv').open(encoding='utf-8-sig') as f:rows=list(csv.DictReader(f))
+        run = store/'runs'/marker.read_text().strip() if marker.is_file() else ROOT/'extra information/college_output'
+        with (ROOT/'college_output/timetable.csv').open(encoding='utf-8-sig') as f:rows=list(csv.DictReader(f))
         snapshot = json.loads((run/'input_snapshot.json').read_text())
         activities = [s for s in snapshot['sections'] if s.get('room_free_activity')]
         codes = {s['course_code'] for s in activities}

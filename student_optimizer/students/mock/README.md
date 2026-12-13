@@ -8,5 +8,5 @@ students, but names, student IDs, grades and records are all made up.
 - `students_summary.csv`: one row per mock student (major, admission year, completed hours,
   GPA, ...) for reading and checking.
 
-The college timetable can be built from the students in `massar_input/data/` (`demand_source,students` in
-`college_optimizer/settings/rules.csv`).
+The college timetable can be built from the students in `massar_input/data/` (`demand_source` `students` in
+`massar_input/data/rules.json`).

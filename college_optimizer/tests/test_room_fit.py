@@ -2,11 +2,11 @@ import unittest
 
 from test_planning import fixture
 
-from massar.adapters.reports.fill import section_fill
-from massar.core.scheduling.checker import inspect_solution
-from massar.core.scheduling.room_fit import fit_rooms
-from massar.core.sections import close_small_courses
-from massar.core.validation import prepare
+from college_optimizer.adapters.reports.fill import section_fill
+from college_optimizer.core.scheduling.checker import inspect_solution
+from college_optimizer.core.scheduling.room_fit import fit_rooms
+from college_optimizer.core.sections import close_small_courses
+from college_optimizer.core.validation import prepare
 
 
 def rooms_fixture():
@@ -92,7 +92,7 @@ if __name__ == '__main__':
 
 class EvenSplitFillTests(unittest.TestCase):
     def test_a_course_too_big_for_one_room_may_split_evenly_under_the_fill(self):
-        from massar.core.sections import minimum_enrollment
+        from college_optimizer.core.sections import minimum_enrollment
         # 80 students, biggest room 78: two sections of 40, although 75% of 69 seats is 52.
         self.assertEqual(minimum_enrollment(69, 80, 0.75, largest=78), 40)
         self.assertEqual(minimum_enrollment(69, 80, 0.75), 52)  # Without the biggest room: as before.
@@ -102,21 +102,18 @@ class EvenSplitFillTests(unittest.TestCase):
 
 class CourseRoomTests(unittest.TestCase):
     def test_the_room_column_sets_where_each_course_may_meet(self):
-        from massar.core.sections import with_course_rooms
+        from college_optimizer.core.sections import with_course_rooms
         data = rooms_fixture()
-        for section in data['sections']:
-            section['teaching_location'] = 'it_college'
-        data['sections'].append(dict(data['sections'][0], id='X_1', course_code='X', teaching_location='outside_it'))
         changed = with_course_rooms(data, {'C': 'classroom', 'D': 'lab', 'X': 'lab'})
         requirements = {s['id']: s['room_requirement'] for s in changed['sections']}
-        self.assertEqual(requirements, {'C_1': 'classroom_only', 'D_1': 'computers', 'X_1': 'lecture'})
+        self.assertEqual(requirements, {'C_1': 'classroom_only', 'D_1': 'computers'})
         self.assertEqual(changed['compatibility']['classroom_only'], ['classroom'])
         self.assertIs(with_course_rooms(data, {}), data)
 
 
 class TrainingSupervisorTests(unittest.TestCase):
     def test_field_training_shows_its_one_supervisor(self):
-        from massar.adapters.reports.timetable import _training_supervisor
+        from college_optimizer.adapters.reports.timetable import _training_supervisor
         training = dict(room_free_activity=True, activity_type='field_training', teacher_ids=['T02'])
         self.assertEqual(_training_supervisor(training), 'T02')
         self.assertIsNone(_training_supervisor(dict(training, teacher_ids=['T02', 'T03'])))
@@ -127,7 +124,7 @@ class NotOfferedTests(unittest.TestCase):
     def test_every_course_without_a_section_is_listed_with_its_reason(self):
         from types import SimpleNamespace
 
-        from massar.adapters.reports.not_offered import not_offered_rows
+        from college_optimizer.adapters.reports.not_offered import not_offered_rows
         data = rooms_fixture()
         data['closed_courses'] = [dict(course_code='L', students=2)]
         data['sections'].append(dict(data['sections'][0], id='M_1', course_code='M', students=4))
@@ -142,8 +139,8 @@ class NotOfferedTests(unittest.TestCase):
 
 class NoRoomTests(unittest.TestCase):
     def test_no_room_is_only_for_activities_without_class_meetings(self):
-        from massar.core.errors import InputError
-        from massar.core.sections import with_course_rooms
+        from college_optimizer.core.errors import InputError
+        from college_optimizer.core.sections import with_course_rooms
         data = rooms_fixture()
         data['sections'].append(dict(id='P', course_code='P', name_ar='مشروع تخرج', status='no_meeting_days',
                                      room_free_activity=True, students=5))
@@ -154,10 +151,8 @@ class NoRoomTests(unittest.TestCase):
 
 class OnlineRoomTests(unittest.TestCase):
     def test_online_moves_a_course_out_of_its_room_and_back(self):
-        from massar.core.sections import with_course_rooms
+        from college_optimizer.core.sections import with_course_rooms
         data = rooms_fixture()
-        for section in data['sections']:
-            section['teaching_location'] = 'it_college'
         online = with_course_rooms(data, {'C': 'online'})
         section = next(s for s in online['sections'] if s['id'] == 'C_1')
         self.assertEqual((section['delivery'], section['room_requirement']), ('online', 'online'))

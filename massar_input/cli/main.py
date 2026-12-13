@@ -22,7 +22,8 @@ def check(folder) -> int:
     print(f'{data.folder}: valid.')
     print(
         f'  {len(data.courses)} courses, {len(data.programs)} programs, {len(data.students)} students, '
-        f'{len(data.teachers)} teachers, {len(data.rooms)} rooms'
+        f'{len(data.teachers)} teachers, {len(data.rooms)} rooms; term {data.rules.current_year}/'
+        f'{data.rules.current_semester}, demand from {data.rules.demand_source}'
     )
     print(f'  fingerprint {data.fingerprint}')
     return 0

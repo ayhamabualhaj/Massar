@@ -1,0 +1,125 @@
+{
+  "$defs": {
+    "Rules": {
+      "additionalProperties": false,
+      "properties": {
+        "time_limit_minutes": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1440,
+              "type": "integer"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1440,
+              "type": "number"
+            }
+          ],
+          "default": 15,
+          "description": "How long the college solver may search, in minutes (up to 24 hours).",
+          "title": "Time Limit Minutes"
+        },
+        "current_year": {
+          "description": "The year of the term being scheduled, such as 2026.",
+          "maximum": 2100,
+          "minimum": 2000,
+          "title": "Current Year",
+          "type": "integer"
+        },
+        "current_semester": {
+          "description": "The term being scheduled: 1 or 2.",
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Current Semester",
+          "type": "integer"
+        },
+        "extra_only_after_every_base_load_is_full": {
+          "default": true,
+          "description": "Base first: no teacher gets extra hours while another is still under base load.",
+          "title": "Extra Only After Every Base Load Is Full",
+          "type": "boolean"
+        },
+        "extra_hours_shared_evenly": {
+          "default": true,
+          "description": "Every teacher's extra hours stay within one section (3 hours) of the largest.",
+          "title": "Extra Hours Shared Evenly",
+          "type": "boolean"
+        },
+        "demand_source": {
+          "default": "forecast",
+          "description": "forecast: project demand from major_students; students: from the student records.",
+          "enum": [
+            "forecast",
+            "students"
+          ],
+          "title": "Demand Source",
+          "type": "string"
+        },
+        "minimum_section_fill_percent": {
+          "default": 20,
+          "description": "A section is not opened below this share of its smallest suitable room.",
+          "maximum": 99,
+          "minimum": 0,
+          "title": "Minimum Section Fill Percent",
+          "type": "integer"
+        },
+        "minimum_course_fill_percent": {
+          "default": 0,
+          "description": "A course with fewer students than this share of its smallest room is not opened.",
+          "maximum": 99,
+          "minimum": 0,
+          "title": "Minimum Course Fill Percent",
+          "type": "integer"
+        },
+        "students_may_miss_courses": {
+          "default": false,
+          "description": "True lets the solver leave a student without a course that cannot fit.",
+          "title": "Students May Miss Courses",
+          "type": "boolean"
+        },
+        "sections_may_have_no_teacher": {
+          "default": false,
+          "description": "True lets a section be published without a teacher when none is free.",
+          "title": "Sections May Have No Teacher",
+          "type": "boolean"
+        },
+        "registration_percent": {
+          "default": 100,
+          "description": "Forecast only: the share of projected students expected to register.",
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Registration Percent",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "current_year",
+        "current_semester"
+      ],
+      "title": "Rules",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "rules": {
+      "$ref": "#/$defs/Rules"
+    }
+  },
+  "required": [
+    "schema_version",
+    "rules"
+  ],
+  "title": "RulesFile",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rules.schema.json"
+}
