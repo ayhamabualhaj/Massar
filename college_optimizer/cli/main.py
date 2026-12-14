@@ -16,14 +16,14 @@ from pathlib import Path
 import ortools
 
 from college_optimizer.adapters import inputs
-from college_optimizer.core.fill import fill_line, section_fill
-from college_optimizer.core.not_offered import not_offered_rows
 from college_optimizer.adapters.runs import (
     PublishError,
     new_run_dir,
+    previous_solution,
     prune_runs,
     publish_run,
     recover_interrupted_publish,
+    run_store,
     state_lock,
     verify_run,
     write_outputs,
@@ -32,6 +32,8 @@ from college_optimizer.adapters.scenario import prepare_scenario
 from college_optimizer.core.budget import remaining, run_budget
 from college_optimizer.core.demand.supervision import assign_project_supervision
 from college_optimizer.core.errors import need
+from college_optimizer.core.fill import fill_line, section_fill
+from college_optimizer.core.not_offered import not_offered_rows
 from college_optimizer.core.scheduling.checker import check_saved_timetable
 from college_optimizer.core.scheduling.solver import solve
 
@@ -48,26 +50,6 @@ def _code_files(root: Path) -> list[Path]:
     """The optimizer's own Python files (not its tests, data or history)."""
     files = [root / '__init__.py', *(p for folder in CODE_FOLDERS for p in (root / folder).rglob('*.py'))]
     return [p for p in files if p.is_file()]
-
-
-def run_store(root: Path, out: Path, default_name: str = 'college_output') -> Path:
-    """Return the folder that keeps the run history and reports for the output folder ``out``.
-
-    The default output keeps its runs in private state ($MASSAR_STATE_DIR, otherwise
-    ~/.local/state/massar/<checkout id>/); an external output keeps them next to itself.
-    """
-    root, out = Path(root).resolve(), Path(out).resolve()
-    state_home = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state'))
-    checkout_id = hashlib.sha256(os.fsencode(root)).hexdigest()[:16]
-    private = (
-        Path(os.environ.get('MASSAR_STATE_DIR', state_home / 'massar' / checkout_id)).expanduser().resolve()
-    )
-    if out == root / default_name:
-        return private / default_name
-    if out.is_relative_to(root) or 'MASSAR_STATE_DIR' in os.environ:
-        output_id = hashlib.sha256(os.fsencode(out)).hexdigest()[:16]
-        return private / f'{out.name}-{output_id}'
-    return out.parent / 'extra information' / out.name
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -160,6 +142,13 @@ def _requests_from_students(root):
 
 
 def _run(root, args, out, state, run_dir):
+    """One run inside the run folder ``run_dir``: prepare, solve, save, then publish.
+
+    Prepares the input (``prepare_scenario``), picks the timetable to start from, solves
+    (or replays a saved timetable with ``--reuse-exact``), prints the summary lines, writes
+    the run's files and publishes it as the active timetable when it passed every check.
+    Returns 0 when it was published, 2 otherwise.
+    """
     started = time.monotonic()
     scenario = prepare_scenario(args.input, args.requests, fixed_sections=args.fixed_sections)
     data = scenario.data
@@ -193,14 +182,12 @@ def _run(root, args, out, state, run_dir):
                 'Invalid active run name.',
             )
             verify_run(state / 'runs' / run_name)
-    # Before run history moved to the private state folder, it lived next to the output.
-    legacy = root / 'extra information' / out.name if out.parent == root else None
-    hint = _previous_solution(
-        state, input_sha256, exact=args.fixed_sections or args.reuse_exact, legacy=legacy
-    )
-    if args.seed_run and not args.fixed_sections:
+    if args.seed_run:
+        # A run you name replaces the search for the latest one (--seed-run excludes --fixed-sections).
         verify_run(args.seed_run)
         hint = json.loads((args.seed_run / 'result.json').read_text())
+    else:
+        hint = previous_solution(state, input_sha256, exact=args.fixed_sections or args.reuse_exact)
     if args.deterministic_work and not args.reuse_exact:
         hint = None
     if hint is not None and (('planned_sections' in hint) == args.fixed_sections):
@@ -340,54 +327,5 @@ def _argument_parser():
     return parser
 
 
-def _previous_solution(out, input_sha256, exact=False, legacy=None):
-    """Load the newest validated run as a starting point.
-
-    Each run continues from the latest timetable, whether or not it was published.
-    When the input changed (for example teacher settings), the planner re-checks the
-    previous sections and student assignments against the new input and ignores them
-    if they no longer fit, so an old timetable can never weaken a result. Without any
-    starting point, a large search from scratch may need much more time. With
-    ``exact`` (fixed sections or an exact replay) only the published run is used.
-    """
-    published = None
-    marker = out / 'PUBLISHED_RUN.txt'
-    if marker.is_file():
-        name = marker.read_text().strip()
-        need(name not in ('', '.', '..') and Path(name).name == name, 'Invalid published run marker.')
-        published = out / 'runs' / name
-    if exact:
-        runs = [published] if published else []
-    else:
-        # Run folders are named by their UTC start time, so the newest sorts last.
-        # Then the run history of the earlier folder layout.
-        runs = []
-        for folder in (out, legacy):
-            if folder is not None and (folder / 'runs').is_dir():
-                runs += sorted(
-                    (p for p in (folder / 'runs').iterdir() if p.is_dir()), key=lambda p: p.name, reverse=True
-                )
-    for run in runs:
-        path = run / 'result.json'
-        if not path.is_file():
-            continue
-        candidate = json.loads(path.read_text(encoding='utf-8'))
-        validation = candidate.get('validation') or {}
-        if not candidate.get('has_solution') or validation.get('hard_rule_violations', 1) != 0:
-            continue
-        same = candidate.get('run_metadata', {}).get('input_sha256') == input_sha256
-        if exact and not same:
-            return None
-        print(
-            f'Starting from {len(candidate.get("planned_sections", []))} validated sections'
-            + ('.' if same else f' of run {run.name} (input changed; re-checked before use).'),
-            flush=True,
-        )
-        return candidate if same else dict(candidate, hint_only=True)
-    if not exact:
-        print(
-            'No earlier timetable to start from. A first run can need 10 minutes or more; '
-            'raise time_limit_minutes in massar_input/data/rules.json if it stops without a timetable.',
-            flush=True,
-        )
-    return None
+if __name__ == '__main__':
+    sys.exit(main())

@@ -12,8 +12,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from college_optimizer.adapters.runs import verify_run
-from college_optimizer.cli.main import run_store
+from college_optimizer.adapters.runs import run_store, verify_run
 
 ROOT = Path(__file__).resolve().parents[1]
 

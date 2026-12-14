@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from college_optimizer.cli.main import _previous_solution
+from college_optimizer.adapters.runs import previous_solution
 
 
 def _run(folder, name, valid=True, sha='old'):
@@ -16,24 +16,24 @@ def _run(folder, name, valid=True, sha='old'):
 
 
 class PreviousSolutionTests(unittest.TestCase):
-    def test_newest_valid_run_comes_first_even_if_unpublished_then_old_layout(self):
+    def test_newest_valid_run_comes_first_even_if_unpublished(self):
         with tempfile.TemporaryDirectory() as tmp:
-            state, legacy = Path(tmp) / 'state', Path(tmp) / 'legacy'
-            self.assertIsNone(_previous_solution(state, 'new'))
-            _run(legacy, '20260101T000000Z')
-            self.assertEqual(_previous_solution(state, 'new', legacy=legacy)['hint_only'], True)
+            state = Path(tmp) / 'state'
+            self.assertIsNone(previous_solution(state, 'new'))
+            _run(state, '20260101T000000Z')
+            self.assertEqual(previous_solution(state, 'new')['hint_only'], True)  # changed input: a hint only
             _run(state, '20260201T000000Z')
             _run(state, '20260301T000000Z', valid=False)
-            hint = _previous_solution(state, 'old', legacy=legacy)
+            hint = previous_solution(state, 'old')
             self.assertNotIn('hint_only', hint)  # identical input: the newest valid run, used as is
             _run(state, '20260115T000000Z', sha='published')
             (state / 'PUBLISHED_RUN.txt').write_text('20260115T000000Z')
             # An older published run does not win over the newest valid run.
-            self.assertEqual(_previous_solution(state, 'x')['run_metadata']['input_sha256'], 'old')
-            self.assertEqual(_previous_solution(state, 'published', exact=True)['run_metadata']['input_sha256'],
+            self.assertEqual(previous_solution(state, 'x')['run_metadata']['input_sha256'], 'old')
+            self.assertEqual(previous_solution(state, 'published', exact=True)['run_metadata']['input_sha256'],
                              'published')
             # An exact replay only accepts the published run with the same input.
-            self.assertIsNone(_previous_solution(state, 'old', exact=True))
+            self.assertIsNone(previous_solution(state, 'old', exact=True))
 
 
 if __name__ == '__main__':

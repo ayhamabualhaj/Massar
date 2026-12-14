@@ -6,7 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 from college_optimizer.adapters import inputs
-from college_optimizer.cli.main import run_store
+from college_optimizer.adapters.runs import run_store
 from college_optimizer.core.demand.room_free import allocate_room_free_activity, with_room_free_activities
 from college_optimizer.core.demand.supervision import _solve, check_project_supervisors
 from college_optimizer.core.errors import InputError

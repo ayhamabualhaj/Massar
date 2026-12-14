@@ -21,8 +21,9 @@ except ImportError:  # Windows
 from college_optimizer.adapters.reports.audit import write_audit_reports
 from college_optimizer.adapters.reports.enrollment import write_enrollment_reports
 from college_optimizer.adapters.reports.groups import write_group_reports
-from college_optimizer.core.not_offered import COLUMNS as NOT_OFFERED_COLUMNS
 from college_optimizer.adapters.reports.timetable import TABLE_COLUMNS, major_views, table_rows, teacher_views
+from college_optimizer.core.errors import need
+from college_optimizer.core.not_offered import COLUMNS as NOT_OFFERED_COLUMNS
 from college_optimizer.core.scheduling.checker import check_saved_timetable
 from college_optimizer.core.sections import with_result_supervision
 from college_optimizer.models.records import Result
@@ -463,3 +464,71 @@ def prune_runs(base: Path, keep: int = RUN_HISTORY) -> None:
     for folder in folders[:-keep] if keep else folders:
         if folder.name != published:
             shutil.rmtree(folder)
+
+
+def run_store(root: Path, out: Path, default_name: str = 'college_output') -> Path:
+    """Return the folder that keeps the run history and reports for the output folder ``out``.
+
+    The default output keeps its runs in private state ($MASSAR_STATE_DIR, otherwise
+    ~/.local/state/massar/<checkout id>/); an external output keeps them next to itself.
+    """
+    root, out = Path(root).resolve(), Path(out).resolve()
+    state_home = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state'))
+    checkout_id = hashlib.sha256(os.fsencode(root)).hexdigest()[:16]
+    private = (
+        Path(os.environ.get('MASSAR_STATE_DIR', state_home / 'massar' / checkout_id)).expanduser().resolve()
+    )
+    if out == root / default_name:
+        return private / default_name
+    if out.is_relative_to(root) or 'MASSAR_STATE_DIR' in os.environ:
+        output_id = hashlib.sha256(os.fsencode(out)).hexdigest()[:16]
+        return private / f'{out.name}-{output_id}'
+    return out.parent / 'extra information' / out.name
+
+
+def previous_solution(out: Path, input_sha256: str, exact: bool = False) -> Result | None:
+    """Load the newest validated run as a starting point.
+
+    Each run continues from the latest timetable, whether or not it was published.
+    When the input changed (for example teacher settings), the planner re-checks the
+    previous sections and student assignments against the new input and ignores them
+    if they no longer fit, so an old timetable can never weaken a result. Without any
+    starting point, a large search from scratch may need much more time. With
+    ``exact`` (fixed sections or an exact replay) only the published run is used.
+    """
+    published = None
+    marker = out / 'PUBLISHED_RUN.txt'
+    if marker.is_file():
+        name = marker.read_text().strip()
+        need(name not in ('', '.', '..') and Path(name).name == name, 'Invalid published run marker.')
+        published = out / 'runs' / name
+    if exact:
+        runs = [published] if published else []
+    else:
+        # Run folders are named by their UTC start time, so the newest sorts first here.
+        folder = out / 'runs'
+        runs = sorted((p for p in folder.iterdir() if p.is_dir()), reverse=True) if folder.is_dir() else []
+    for run in runs:
+        path = run / 'result.json'
+        if not path.is_file():
+            continue
+        candidate = json.loads(path.read_text(encoding='utf-8'))
+        validation = candidate.get('validation') or {}
+        if not candidate.get('has_solution') or validation.get('hard_rule_violations', 1) != 0:
+            continue
+        same = candidate.get('run_metadata', {}).get('input_sha256') == input_sha256
+        if exact and not same:
+            return None
+        print(
+            f'Starting from {len(candidate.get("planned_sections", []))} validated sections'
+            + ('.' if same else f' of run {run.name} (input changed; re-checked before use).'),
+            flush=True,
+        )
+        return candidate if same else dict(candidate, hint_only=True)
+    if not exact:
+        print(
+            'No earlier timetable to start from. A first run can need 10 minutes or more; '
+            'raise time_limit_minutes in massar_input/data/rules.json if it stops without a timetable.',
+            flush=True,
+        )
+    return None
