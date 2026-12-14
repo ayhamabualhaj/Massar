@@ -119,16 +119,25 @@ def _project_intakes(data, reference, curriculum):
 def _load_input(input_path):
     """Read the scheduling input and its forecast settings.
 
-    The default input takes its forecast from data/forecast.json, the current term and rules from massar_input/data/rules.json and the course kinds from
-    massar_input/data/courses.json; a standalone section list carries its own.
+    Without ``input_path`` the sections are built by the forecast: its method from
+    data/forecast.json, the current term and rules from massar_input/data/rules.json and the
+    course kinds from massar_input/data/courses.json. Only the saved study plans
+    (data/study_plans.json) carry over; everything else is built again. A section list
+    given as ``input_path`` carries its own settings.
     """
-    data = _read_json(input_path) if input_path is not None else project_data.base_input()
-    if not isinstance(data, dict):
-        raise ScenarioOptionError('Scheduling input must be a JSON object.')
-    data = sunday_input(data)
     if input_path is not None:
+        data = _read_json(input_path)
+        if not isinstance(data, dict):
+            raise ScenarioOptionError('Scheduling input must be a JSON object.')
+        data = sunday_input(data)
         return data, data.get('enrollment_generation', {})
     forecast = project_data.forecast()
+    if not forecast.get('enabled'):
+        raise ScenarioOptionError(
+            'data/forecast.json: enabled is false, so there is no course demand to schedule. '
+            'Set it to true, or pass a section list with --input'
+        )
+    data = dict(rooms=[], enrollment_projection=project_data.study_plans())
     rules = inputs.rules()
     for key in ('current_year', 'current_semester'):
         forecast[key] = rules[key]

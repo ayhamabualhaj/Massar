@@ -273,7 +273,7 @@ def _run(root, args, out, state, run_dir):
 def _argument_parser():
     """Define the options you can pass when starting Massar and their default values."""
     parser = argparse.ArgumentParser(description='Estimate course demand and plan a timetable.')
-    parser.add_argument('--input', type=Path, help='Scheduling JSON (default: data/massar_data_v2.json).')
+    parser.add_argument('--input', type=Path, help='A section list to schedule as is, such as a run\'s input_snapshot.json (default: build the demand with the forecast).')
     parser.add_argument('--requests', type=Path, help='JSON list of explicit student course-request bundles.')
     parser.add_argument(
         '--output',

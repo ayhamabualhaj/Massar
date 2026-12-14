@@ -232,8 +232,8 @@ These are Massar's working files. They stay with Massar and the database does no
 
 - The intake file (`college_optimizer/extra information/student_numbers/...`): how the forecast
   spreads `major_students.json` over the admission years.
-- `college_optimizer/data/`: meeting patterns, the forecast method and the historical section
-  templates.
+- `college_optimizer/data/`: meeting patterns, the forecast method, the saved study plans and the
+  historical section templates.
 - `student_optimizer/students/`: the planner's example students and `settings.json`.
 
 ## Open questions for the database team

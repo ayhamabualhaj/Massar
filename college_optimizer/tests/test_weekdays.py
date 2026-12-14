@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class WeekdayContractTests(unittest.TestCase):
     def test_active_templates_and_arabic_labels(self):
-        for name in ("massar_section_templates", "massar_data_v2"):
+        for name in ("massar_section_templates",):
             data = json.loads((ROOT / "data" / f"{name}.json").read_text())
             self.assertEqual(data["units"]["weekdays"], WEEKDAYS)
             self.assertEqual(data["patterns"]["UTT60"]["days"], [1, 3, 5])

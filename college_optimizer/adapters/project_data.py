@@ -1,7 +1,7 @@
 """The college's fixed data files and how to read them.
 
-Everything in ``college_optimizer/data/`` (the forecast method, the meeting patterns, the base
-scheduling input and the section templates) and the intake table named in ``forecast.json``
+Everything in ``college_optimizer/data/`` (the forecast method, the meeting patterns, the saved
+study plans and the section templates) and the intake table named in ``forecast.json``
 is read here and nowhere else. The university's data comes through
 :mod:`college_optimizer.adapters.inputs` instead.
 """
@@ -29,9 +29,14 @@ def forecast() -> dict:
     return read_json(DATA / 'forecast.json')
 
 
-def base_input() -> dict:
-    """``data/massar_data_v2.json``: time patterns, room types, solver weights and saved study plans."""
-    return read_json(DATA / 'massar_data_v2.json')
+def study_plans() -> dict:
+    """``data/study_plans.json``: each major's saved study plan and its study paths.
+
+    The forecast reuses them while the degree plans they were built from are unchanged
+    (``plan_fingerprint``, ``study_path_fingerprint``). Building them again takes minutes
+    and gives slightly different paths and demand.
+    """
+    return read_json(DATA / 'study_plans.json')
 
 
 def meeting_patterns() -> dict:

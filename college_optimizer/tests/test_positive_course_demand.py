@@ -11,9 +11,11 @@ from college_optimizer.adapters.scenario import prepare_scenario
 from college_optimizer.core.demand.enrollment import _check_study_plan
 
 ROOT=Path(__file__).resolve().parents[1]
-DATA=json.loads((ROOT/'data/massar_data_v2.json').read_text())
+DATA=prepare_scenario().data  # the forecast's demand, built from the current input
 CURRICULUM=inputs.curriculum()
 POLICY=DATA['enrollment_generation']
+# Courses with too few students for their smallest room (minimum_course_fill_percent) get no section.
+CLOSED={c['course_code'] for c in DATA.get('closed_courses', [])}
 
 
 class PositiveCourseDemandTests(unittest.TestCase):
@@ -29,10 +31,10 @@ class PositiveCourseDemandTests(unittest.TestCase):
                           if r['category'] in ('كلية إجباري', 'تخصص إجباري', 'تخصص اختياري')}
         enabled_courses = degree_courses.intersection(POLICY['enabled_course_codes'])
         self.assertEqual(catalog, enabled_courses)
-        self.assertEqual(set(actual), enabled_courses)
+        self.assertEqual(set(actual), enabled_courses - CLOSED)
         self.assertTrue(all(n>0 for n in actual.values()))
         # Study plans also hold courses other faculties teach; only college courses get sections.
-        self.assertEqual(actual,Counter({c:n for c,n in expected.items() if c in enabled_courses}))
+        self.assertEqual(actual,Counter({c:n for c,n in expected.items() if c in enabled_courses - CLOSED}))
 
     def test_population_degree_and_elective_totals_are_preserved(self):
         projection=DATA['enrollment_projection']
@@ -45,7 +47,13 @@ class PositiveCourseDemandTests(unittest.TestCase):
         training = set(POLICY.get('field_training_course_codes') or [])
         training_only = sum(c['students'] for c in projection['cohorts']
                             if c['planned_courses'] and set(c['planned_courses']) <= training)
-        self.assertEqual(sum(g['students'] for g in DATA['groups']) + training_only, sum(expected_by_major.values()))
+        # Students whose courses this term were all closed have nothing to take, so they are in no group.
+        offered = {s['course_code'] for s in DATA['sections'] if s.get('students')}
+        all_closed = sum(c['students'] for c in projection['cohorts']
+                         if set(c['planned_courses']) & CLOSED and not set(c['planned_courses']) & offered
+                         and not set(c['planned_courses']) <= training)
+        self.assertEqual(sum(g['students'] for g in DATA['groups']) + training_only + all_closed,
+                         sum(expected_by_major.values()))
         for program,paths in projection['study_paths'].items():
             rows=[r for r in CURRICULUM['records'] if r['program_id']==program]
             index={r['course_code']:r for r in rows}
@@ -114,7 +122,7 @@ class PositiveCourseDemandTests(unittest.TestCase):
             with path.open(encoding='utf-8-sig') as stream:
                 rows=list(csv.DictReader(stream))
         catalog={r['course_code'] for r in DATA['course_catalog_scope']['records']}
-        self.assertEqual({r['رقم المادة'] for r in rows},catalog)
+        self.assertEqual({r['رقم المادة'] for r in rows},catalog - CLOSED)
         self.assertTrue(all(int(r['عدد الطلبة'])>0 for r in rows))
         self.assertNotIn('0614100',catalog)
         self.assertNotIn('0612098',catalog)

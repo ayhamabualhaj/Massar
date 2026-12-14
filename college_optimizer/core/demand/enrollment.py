@@ -25,7 +25,6 @@ DEFAULT_POLICY = dict(
     enabled=True,
     reference_source='data/massar_section_templates.json',
     intake_source='extra information/student_numbers/student_expected_number_for_each_semester.csv',
-    curriculum_source='massar_input/data/programs.json',
     current_year=2026,
     current_semester=1,
     years=4,
@@ -592,7 +591,7 @@ def _group_demand(reference, offered, demand, cohorts, indexes, config):
                     credit_hours=cohort['offered_credit_hours'],
                     course_evidence=evidence,
                     assumed_completed_course_codes=cohort['assumed_completed_course_codes'],
-                    requirements_source=config['curriculum_source'],
+                    requirements_source='massar_input/data/programs.json',
                     basis='Four-year intake forecast; normal progression and full retention assumed; splittable demand batches, not mandatory intact classes.',
                 )
             )
