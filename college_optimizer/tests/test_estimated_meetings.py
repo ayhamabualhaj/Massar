@@ -6,8 +6,7 @@ from pathlib import Path
 
 from college_optimizer.adapters import inputs
 from college_optimizer.adapters.reports.timetable import table_rows
-from college_optimizer.config.project_data import read_data
-from college_optimizer.config.settings import read_intakes
+from college_optimizer.adapters.project_data import meeting_patterns, read_intakes
 from college_optimizer.core.demand.enrollment import with_intake_enrollments
 from college_optimizer.core.demand.estimated_meetings import with_estimated_meetings
 from college_optimizer.core.errors import InputError
@@ -25,13 +24,13 @@ class ApprovedMeetingTests(unittest.TestCase):
         self.codes=self.policy['estimated_meeting_courses']
 
     def rebuild(self):
-        reference=with_estimated_meetings(self.reference,self.curriculum,self.codes,inputs.course_kinds(),read_data('meeting_patterns.json'))
+        reference=with_estimated_meetings(self.reference,self.curriculum,self.codes,inputs.course_kinds(),meeting_patterns())
         return with_intake_enrollments(reference,self.curriculum,read_intakes((ROOT/'extra information/college_output/archive/before_student_capacity_fit')/self.policy['intake_source']),
             policy=self.policy,cached_projection=self.snapshot['enrollment_projection'])
 
     def test_approved_patterns_preserve_credits_and_do_not_change_reference_or_hours(self):
         original=copy.deepcopy(self.reference)
-        result=with_estimated_meetings(self.reference,self.curriculum,self.codes,inputs.course_kinds(),read_data('meeting_patterns.json'))
+        result=with_estimated_meetings(self.reference,self.curriculum,self.codes,inputs.course_kinds(),meeting_patterns())
         self.assertEqual(self.reference,original)
         self.assertEqual(len(result['estimated_meeting_patterns']),34)
         for item in result['estimated_meeting_patterns']:
@@ -77,7 +76,7 @@ class ApprovedMeetingTests(unittest.TestCase):
 
     def test_university_course_cannot_receive_estimated_IT_meetings(self):
         with self.assertRaises(InputError):
-            with_estimated_meetings(self.reference,self.curriculum,['0614100'],inputs.course_kinds(),read_data('meeting_patterns.json'))
+            with_estimated_meetings(self.reference,self.curriculum,['0614100'],inputs.course_kinds(),meeting_patterns())
 
 
 if __name__=='__main__':unittest.main()

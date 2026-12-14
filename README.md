@@ -36,12 +36,11 @@ All three packages (`massar_input`, `college_optimizer`, `student_planner` in
 |---|---|
 | `core/` | the logic: demand, sections, the solver, the checks. It takes data and returns data. |
 | `models/` | the shapes of the data: courses, rooms, sections, timetables, the input contract. |
-| `adapters/` | everything that reads or writes outside data: `massar_input/data/` (the FastAPI later), past runs, the result files and reports. |
-| `config/` | the department's fixed files: the forecast method and meeting patterns (`college_optimizer/data/*.json`), the intake file. |
+| `adapters/` | everything that reads or writes outside data: `massar_input/data/` (the FastAPI later), the college's own files (`college_optimizer/data/*.json`, the intake file), past runs, the result files and reports. |
 | `cli/` | the commands: what `main.py` and `python -m ...` run. |
 
 The rule: `core/` and `models/` never read or write a file. They get their data from
-`adapters/` and `config/`, and `cli/` connects them. So when the university data comes from
+`adapters/`, and `cli/` connects them. So when the university data comes from
 the FastAPI instead of files, only `adapters/` changes.
 
 `adapters/scenario.py` in the college optimizer is where the input is put together: it reads

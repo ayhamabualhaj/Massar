@@ -5,14 +5,10 @@ import unittest
 from pathlib import Path
 
 from college_optimizer.adapters import inputs
-from college_optimizer.config.settings import (
-    apply_major_totals,
-    apply_room_inventory,
-    apply_student_counts,
-    intake_counts,
-    read_intakes,
-)
+from college_optimizer.adapters.project_data import read_intakes
+from college_optimizer.core.demand.intakes import apply_major_totals, apply_student_counts, intake_counts
 from college_optimizer.core.errors import InputError
+from college_optimizer.core.rooms import apply_room_inventory
 from massar_input import load_input
 from massar_input.testing import copy_input, using_input, write_input
 

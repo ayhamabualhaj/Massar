@@ -41,7 +41,7 @@ EXIT_OK = 0
 EXIT_NO_TIMETABLE = 2
 
 
-CODE_FOLDERS = ('core', 'models', 'adapters', 'config', 'cli')
+CODE_FOLDERS = ('core', 'models', 'adapters', 'cli')
 
 
 def _code_files(root: Path) -> list[Path]:
@@ -161,7 +161,7 @@ def _requests_from_students(root):
 
 def _run(root, args, out, state, run_dir):
     started = time.monotonic()
-    scenario = prepare_scenario(root, args.input, args.requests, fixed_sections=args.fixed_sections)
+    scenario = prepare_scenario(args.input, args.requests, fixed_sections=args.fixed_sections)
     data = scenario.data
     forecast = data.get('enrollment_generation', {})
     data['solver_memory_limit_mb'] = args.memory_mb

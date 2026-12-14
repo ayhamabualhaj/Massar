@@ -1,46 +1,17 @@
-"""Apply the college's settings to the scheduling input, and read the intake forecast.
+"""Students per cohort: spread each major's total over its intake cohorts.
 
-Everything the database supplies, including the college's rules (``massar_input/data/rules.json``)
-and the students per major (``massar_input/data/major_students.json``), is read by :mod:`college_optimizer.adapters.inputs`. Every
-``apply_`` function here returns an updated copy of its input and never changes it.
+The intake table (read by :func:`college_optimizer.adapters.project_data.intakes`) gives each
+cohort's past admissions; these weights share out the totals in
+``massar_input/data/major_students.json``. Every function returns a new copy of its input.
 """
 
 import copy
-import csv
-from pathlib import Path
 
 from college_optimizer.core.errors import need
-from college_optimizer.models.records import Data, Record
 
 Row = dict[str, str]
 StudentKey = tuple[str, str, str]
 """(year, semester, major), for example ('2026', '1', 'SE')."""
-
-
-# Rooms
-
-
-def _check_room_settings(data: Data, settings: dict) -> None:
-    """Every IT room in the input must be in ``massar_input/data/rooms.json``."""
-    present = {room['id'] for room in data['rooms']}
-    need(present <= set(settings), f'Missing room settings: {sorted(present - set(settings))}.')
-
-
-def apply_room_inventory(data: Data, rooms: dict[str, Record]) -> Data:
-    """Replace the input's rooms with the ``massar_input/data/rooms.json`` inventory."""
-    output = copy.deepcopy(data)
-    output['rooms'] = [room for room in output['rooms'] if room['id'] in rooms]
-    present = {room['id'] for room in output['rooms']}
-    for rid in sorted(set(rooms) - present):
-        output['rooms'].append(dict(rooms[rid], blackouts=[], capacity_status='unverified'))
-    _check_room_settings(output, rooms)
-    for room in output['rooms']:
-        if room['id'] in rooms:
-            room.update(rooms[room['id']])
-    return output
-
-
-# Students
 
 
 def _intake_key(row: Row, majors: dict[str, str]) -> StudentKey:
@@ -125,9 +96,3 @@ def apply_student_counts(
             values = totals[key]
             row['عدد الطلبة الجدد'] = str(sum(values)) if all(v is not None for v in values) else 'غير محدد'
     return output
-
-
-def read_intakes(path: Path) -> list[dict[str, str]]:
-    """Read the admission counts for each major and semester from the intake CSV."""
-    with open(path, encoding='utf-8-sig', newline='') as stream:
-        return list(csv.DictReader(stream))

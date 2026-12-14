@@ -8,8 +8,7 @@ from unittest.mock import patch
 
 from college_optimizer.adapters import inputs
 from college_optimizer.adapters.reports.enrollment import write_enrollment_reports
-from college_optimizer.config.project_data import read_data
-from college_optimizer.config.settings import read_intakes
+from college_optimizer.adapters.project_data import meeting_patterns, read_intakes
 from college_optimizer.core.demand.enrollment import _check_study_plan, with_intake_enrollments
 from college_optimizer.core.demand.estimated_meetings import with_estimated_meetings
 from college_optimizer.core.scheduling.solver import solve
@@ -20,14 +19,14 @@ CURRICULUM=inputs.curriculum()
 POLICY=SNAPSHOT['enrollment_generation']
 # The archived snapshot still names the templates file by its old name (masar_...).
 REFERENCE=ROOT/'data/massar_section_templates.json'
-_reference=with_estimated_meetings(json.loads((REFERENCE).read_text()),CURRICULUM,POLICY['estimated_meeting_courses'],inputs.course_kinds(),read_data('meeting_patterns.json'))
+_reference=with_estimated_meetings(json.loads((REFERENCE).read_text()),CURRICULUM,POLICY['estimated_meeting_courses'],inputs.course_kinds(),meeting_patterns())
 SNAPSHOT=with_intake_enrollments(_reference,CURRICULUM,read_intakes((ROOT/'extra information/college_output/archive/before_student_capacity_fit')/POLICY['intake_source']),policy=POLICY,cached_projection=SNAPSHOT['enrollment_projection'])
 
 
 class DiverseStudyPathTests(unittest.TestCase):
     def rebuild(self):
         reference=json.loads((REFERENCE).read_text())
-        reference=with_estimated_meetings(reference,CURRICULUM,POLICY['estimated_meeting_courses'],inputs.course_kinds(),read_data('meeting_patterns.json'))
+        reference=with_estimated_meetings(reference,CURRICULUM,POLICY['estimated_meeting_courses'],inputs.course_kinds(),meeting_patterns())
         return with_intake_enrollments(reference,CURRICULUM,read_intakes((ROOT/'extra information/college_output/archive/before_student_capacity_fit')/POLICY['intake_source']),
             policy=POLICY,cached_projection=SNAPSHOT['enrollment_projection'])
 

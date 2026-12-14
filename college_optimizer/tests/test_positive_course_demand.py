@@ -72,13 +72,13 @@ class PositiveCourseDemandTests(unittest.TestCase):
                         (req['concurrent_allowed'] and req['course_code'] in current))
 
     def test_cached_positive_enrollments_are_stable(self):
-        current = prepare_scenario(ROOT).data
+        current = prepare_scenario().data
         with tempfile.TemporaryDirectory() as directory:
             snapshot = Path(directory) / 'input.json'
             snapshot.write_text(json.dumps(current), encoding='utf-8')
             with patch('college_optimizer.core.demand.enrollment._study_plan',
                        side_effect=AssertionError('Unexpected path regeneration')):
-                rebuilt = prepare_scenario(ROOT, input_path=snapshot).data
+                rebuilt = prepare_scenario(input_path=snapshot).data
         self.assertEqual(rebuilt['enrollment_projection'], current['enrollment_projection'])
         self.assertEqual(rebuilt['groups'], current['groups'])
         self.assertEqual(rebuilt['sections'], current['sections'])
