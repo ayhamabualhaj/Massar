@@ -16,9 +16,9 @@ from pathlib import Path
 import ortools
 
 from college_optimizer.adapters import inputs
-from college_optimizer.adapters.reports.fill import fill_line, section_fill
-from college_optimizer.adapters.reports.not_offered import not_offered_rows
-from college_optimizer.adapters.reports.output import (
+from college_optimizer.core.fill import fill_line, section_fill
+from college_optimizer.core.not_offered import not_offered_rows
+from college_optimizer.adapters.runs import (
     PublishError,
     new_run_dir,
     prune_runs,

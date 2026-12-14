@@ -106,7 +106,7 @@ class PositiveCourseDemandTests(unittest.TestCase):
         self.assertEqual(by_code['0612112']['الفئة'],'all')
 
     def test_csv_contains_all_courses_and_no_university_courses(self):
-        from college_optimizer.adapters.reports.output import _write_csv
+        from college_optimizer.adapters.runs import _write_csv
         from college_optimizer.adapters.reports.timetable import table_rows
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'timetable.csv'

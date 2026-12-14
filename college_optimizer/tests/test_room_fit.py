@@ -2,7 +2,7 @@ import unittest
 
 from test_planning import fixture
 
-from college_optimizer.adapters.reports.fill import section_fill
+from college_optimizer.core.fill import section_fill
 from college_optimizer.core.scheduling.checker import inspect_solution
 from college_optimizer.core.scheduling.room_fit import fit_rooms
 from college_optimizer.core.sections import close_small_courses
@@ -124,7 +124,7 @@ class NotOfferedTests(unittest.TestCase):
     def test_every_course_without_a_section_is_listed_with_its_reason(self):
         from types import SimpleNamespace
 
-        from college_optimizer.adapters.reports.not_offered import not_offered_rows
+        from college_optimizer.core.not_offered import not_offered_rows
         data = rooms_fixture()
         data['closed_courses'] = [dict(course_code='L', students=2)]
         data['sections'].append(dict(data['sections'][0], id='M_1', course_code='M', students=4))

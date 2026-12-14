@@ -31,7 +31,6 @@ class Scenario:
 
     data: dict
     reference: dict
-    historical_reference: dict
     curriculum: dict | None
     demand_source: str
 
@@ -258,4 +257,4 @@ def prepare_scenario(
             data = with_course_rooms(data, inputs.course_rooms())
         data = close_small_courses(data, forecast.get('minimum_course_fill', 0))
     check_project_supervisors(data)
-    return Scenario(data, reference, historical, curriculum, source)
+    return Scenario(data, reference, curriculum, source)

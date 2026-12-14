@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from college_optimizer.core.sections import PROJECT_GROUP_SIZE, activity_type, planned_data, section_pool
+from college_optimizer.core.sections import PROJECT_GROUP_SIZE, activity_type, course_majors, planned_data, section_pool
 from college_optimizer.core.validation import prepare
 from college_optimizer.core.weekdays import DAY_NAMES, saved_pair
 from college_optimizer.models.records import Data, Record, Result
@@ -27,22 +27,6 @@ TABLE_COLUMNS = [
 def _format_time(minutes):
     """Convert minutes since midnight to a clock time for the timetable."""
     return f'{minutes // 60:02d}:{minutes % 60:02d}'
-
-
-def _course_majors(data):
-    """Eligibility from degree plans, including major electives, not enrollment."""
-    by_course = defaultdict(dict)
-    names = data.get('enrollment_generation', {}).get('program_names', {})
-    order = {program: index for index, program in enumerate(('SE', 'CS', 'AI', 'CYBER', 'CIS'))}
-    for record in data.get('course_catalog_scope', {}).get('records', []):
-        program = record['program_id']
-        by_course[record['course_code']][program] = record.get('program_name', names.get(program, program))
-    return {
-        code: 'all'
-        if set(programs) == set(order)
-        else '، '.join(programs[p] for p in sorted(programs, key=lambda p: (order.get(p, 99), p)))
-        for code, programs in by_course.items()
-    }
 
 
 MAJOR_ORDER = ('SE', 'CS', 'AI', 'CYBER', 'CIS')
@@ -90,7 +74,7 @@ def _training_supervisor(section):
 
 def _room_free_rows(data, majors=None):
     """Build timetable rows for projects and training that have no classroom meeting."""
-    majors = _course_majors(data) if majors is None else majors
+    majors = course_majors(data) if majors is None else majors
     supervisors = {r['section_id']: r['teacher_id'] for r in data.get('supervision', [])}
     names = {t['id']: t.get('name_ar', t['id']) for t in data.get('teachers', [])}
     return [
@@ -125,7 +109,7 @@ def _proposed_section_rows(data):
     compatible capacity are represented.
     """
     ctx = prepare(data)
-    majors = _course_majors(data)
+    majors = course_majors(data)
     pools = defaultdict(list)
     for section_id in ctx['section_event']:
         section = ctx['sections'][section_id]
@@ -182,7 +166,7 @@ def table_rows(data: Data, result: Result, *, include_teacher_ids=False) -> list
         if data.get('enrollment_projection') or data.get('request_provenance'):
             return _proposed_section_rows(data)
         return []
-    majors = _course_majors(data)
+    majors = course_majors(data)
     ctx = prepare(planned_data(data, result))
     assignments = {assignment['event_id']: assignment for assignment in result['assignments']}
     rows = []

@@ -1,4 +1,3 @@
-import copy
 import csv
 import json
 import subprocess
@@ -10,7 +9,6 @@ from pathlib import Path
 from test_planning import fixture
 
 from college_optimizer.adapters.reports.audit import data_quality
-from college_optimizer.adapters.reports.historical_audit import audit_historical_schedule
 from college_optimizer.adapters.reports.timetable import table_rows
 from college_optimizer.core.demand.requests import with_course_requests
 from college_optimizer.core.errors import InputError
@@ -104,15 +102,6 @@ class RegistrationRepairTests(unittest.TestCase):
 
 
 class SourceAuditTests(unittest.TestCase):
-    def test_overlap_report_does_not_use_synthetic_groups_or_counts(self):
-        data=fixture((20,20),capacity=30)
-        for s in data['sections']:s['source_room']=data['rooms'][0]['id'];s['source_start']=510
-        before=copy.deepcopy(data)
-        report=audit_historical_schedule(data)
-        self.assertEqual(len(report['overlapping_pairs']),1)
-        self.assertEqual(report['overlapping_pairs'][0]['days'],[1,3])
-        self.assertEqual(data,before)
-
     def test_user_confirmed_requirements_are_preserved(self):
         data=json.loads((ROOT/'data/massar_section_templates.json').read_text())
         computers=[s for s in data['sections'] if s.get('room_requirement')=='computers']
@@ -121,15 +110,6 @@ class SourceAuditTests(unittest.TestCase):
         audit=data_quality(dict(data,sections=computers))
         self.assertNotIn('inferred_room_requirements',{i['code'] for i in audit['issues']})
         self.assertGreater(audit['user_confirmed_computer_courses'],0)
-
-    def test_historical_inconsistencies_are_reported_without_relaxing_requirements(self):
-        data=json.loads((ROOT/'data/massar_section_templates.json').read_text())
-        report=audit_historical_schedule(data)
-        self.assertEqual(report['timed_sections'],109)
-        self.assertEqual(len(report['overlapping_pairs']),5)
-        self.assertIn('0613442_2: unknown room.',report['issues'])
-        self.assertIn('0615334_1: incompatible room.',report['issues'])
-        self.assertIn('0615344_1: incompatible room.',report['issues'])
 
 
 if __name__=='__main__':unittest.main()

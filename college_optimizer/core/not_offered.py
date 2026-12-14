@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from college_optimizer.adapters.reports.timetable import _course_majors
+from college_optimizer.core.sections import course_majors
 
 NOT_ACTIVE = 'غير مفعّلة'  # offered is false in massar_input/data/courses.json
 LOW_STUDENTS = 'عدد طلبة قليل'  # closed by minimum_course_fill_percent
@@ -35,7 +35,7 @@ def not_offered_rows(courses, data, result):
         offered |= {
             s['course_code'] for s in data['sections'] if s.get('room_free_activity') and s.get('students')
         }
-    majors = _course_majors(data)
+    majors = course_majors(data)
     rows = []
     for course in courses:
         code = course.code

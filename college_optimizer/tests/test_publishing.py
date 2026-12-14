@@ -10,8 +10,8 @@ from unittest.mock import patch
 from test_engine import fixture as engine_fixture
 from test_planning import fixture as planning_fixture
 
-from college_optimizer.adapters.reports import output
-from college_optimizer.adapters.reports.output import (
+from college_optimizer.adapters import runs as output
+from college_optimizer.adapters.runs import (
     PublishError,
     is_publishable,
     prune_runs,
@@ -109,7 +109,7 @@ class PublishingTests(unittest.TestCase):
         before = _active(self.base, self.reports)
         new = _run(self.base, 'b', True, 'new', majors=('CS', 'AI'))
         for calls in range(1, 12):
-            with self.subTest(calls=calls), patch('college_optimizer.adapters.reports.output.os.replace', self._fail_after(calls)):
+            with self.subTest(calls=calls), patch('college_optimizer.adapters.runs.os.replace', self._fail_after(calls)):
                 try:
                     publish_run(new, self.base, self.reports)
                 except OSError:
@@ -127,9 +127,9 @@ class PublishingTests(unittest.TestCase):
         before = _active(self.base, self.reports)
         new = _run(self.base, 'b', True, 'new', majors=('CS', 'AI'))
         # Simulate the process dying: no in-process rollback runs.
-        with patch('college_optimizer.adapters.reports.output.os.replace', self._fail_after(5)), \
-                patch('college_optimizer.adapters.reports.output._rollback'), \
-                patch('college_optimizer.adapters.reports.output.Path.unlink'):
+        with patch('college_optimizer.adapters.runs.os.replace', self._fail_after(5)), \
+                patch('college_optimizer.adapters.runs._rollback'), \
+                patch('college_optimizer.adapters.runs.Path.unlink'):
             with self.assertRaises(OSError):
                 publish_run(new, self.base, self.reports)
         self.assertTrue((self.base / output.JOURNAL).exists())

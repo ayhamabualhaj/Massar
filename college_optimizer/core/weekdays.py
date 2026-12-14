@@ -84,8 +84,6 @@ def sunday_result(result: Result, default=MONDAY_FIRST) -> Result:
     _pattern_refs(result.get('planned_sections', []))
     for gap in (result.get('validation') or {}).get('group_day_gaps', []):
         gap['day'] = _day(gap['day'])
-    for pair in result.get('historical_schedule_audit', {}).get('overlapping_pairs', []):
-        pair['days'] = [_day(day) for day in pair['days']]
     return result
 
 

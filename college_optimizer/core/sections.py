@@ -1,6 +1,7 @@
 """Section grouping and schedule reconstruction shared by demand, planning, and reports."""
 
 import math
+from collections import defaultdict
 
 from college_optimizer.core.errors import need
 from college_optimizer.models.records import Data, Record, Result
@@ -192,3 +193,19 @@ def with_result_supervision(data: Data, result: Result | None) -> Data:
     if not (result or {}).get('supervision'):
         return data
     return dict(data, supervision=all_supervision(data, result))
+
+
+def course_majors(data: Data) -> dict[str, str]:
+    """Eligibility from degree plans, including major electives, not enrollment."""
+    by_course = defaultdict(dict)
+    names = data.get('enrollment_generation', {}).get('program_names', {})
+    order = {program: index for index, program in enumerate(('SE', 'CS', 'AI', 'CYBER', 'CIS'))}
+    for record in data.get('course_catalog_scope', {}).get('records', []):
+        program = record['program_id']
+        by_course[record['course_code']][program] = record.get('program_name', names.get(program, program))
+    return {
+        code: 'all'
+        if set(programs) == set(order)
+        else '، '.join(programs[p] for p in sorted(programs, key=lambda p: (order.get(p, 99), p)))
+        for code, programs in by_course.items()
+    }

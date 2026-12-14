@@ -49,7 +49,7 @@ Use `--seed-run PATH_TO_ARCHIVED_RUN` to start section planning from an earlier 
 
 ## Project files
 
-- [Scenario preparation](adapters/scenario.py), [solver](core/scheduling/solver.py), [independent timetable checks](core/scheduling/checker.py), and [publishing](adapters/reports/output.py).
+- [Scenario preparation](adapters/scenario.py), [solver](core/scheduling/solver.py), [independent timetable checks](core/scheduling/checker.py), and [run storage and publishing](adapters/runs.py).
 - `data/massar_section_templates.json` contains the historical teaching templates; `data/massar_data_v2.json` is the base scheduling input (time patterns, room types, solver weights, saved study plans).
 - `data/` also holds the fixed course data the department rarely changes: `meeting_patterns.json` (meeting patterns for courses with no known hours) and `forecast.json` (the intake forecast method).
 - Where today's values in `massar_input/data/` came from: they were exported on 2026-12-12 and 2026-12-14 from the old `settings/` CSV files, the course types and the degree plans. Course rooms follow where each course met in the real schedule; teachers and their first course choices come from that schedule (reasons in `extra information/teatchers/faculty_course_choices.csv`); course names come from the degree plans.

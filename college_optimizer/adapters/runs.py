@@ -21,8 +21,7 @@ except ImportError:  # Windows
 from college_optimizer.adapters.reports.audit import write_audit_reports
 from college_optimizer.adapters.reports.enrollment import write_enrollment_reports
 from college_optimizer.adapters.reports.groups import write_group_reports
-from college_optimizer.adapters.reports.historical_audit import write_historical_audit
-from college_optimizer.adapters.reports.not_offered import COLUMNS as NOT_OFFERED_COLUMNS
+from college_optimizer.core.not_offered import COLUMNS as NOT_OFFERED_COLUMNS
 from college_optimizer.adapters.reports.timetable import TABLE_COLUMNS, major_views, table_rows, teacher_views
 from college_optimizer.core.scheduling.checker import check_saved_timetable
 from college_optimizer.core.sections import with_result_supervision
@@ -98,13 +97,6 @@ def write_outputs(scenario, result: Result, run_dir: Path) -> Result:
     result['data_quality'] = write_audit_reports(
         data, scenario.reference, result, information / 'model_audit'
     )
-    historical_audit = write_historical_audit(scenario.historical_reference, information / 'model_audit')
-    result['historical_schedule_audit'] = historical_audit
-    if historical_audit['issues']:
-        print(
-            f'Historical source audit: {len(historical_audit["overlapping_pairs"])} overlapping section pairs; '
-            'see model_audit/historical_schedule_audit.json.'
-        )
     for issue in result['data_quality']['issues']:
         print(f'Data: {issue["code"]} = {issue["count"]}. {issue["message"]}')
     rows = table_rows(data, result, include_teacher_ids=True) if result['has_solution'] or demand_run else []
