@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ortools.sat.python import cp_model
 
-from college_optimizer.core.budget import configure_search
+from college_optimizer.core.shared.budget import configure_search
 
 DEFAULT_MEMORY_MB = 16384
 

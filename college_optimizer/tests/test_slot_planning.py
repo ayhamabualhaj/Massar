@@ -12,17 +12,17 @@ from ortools.sat.python import cp_model
 from test_planning import fixture
 
 from college_optimizer.adapters.reports.timetable import table_rows
-from college_optimizer.core.budget import run_budget
-from college_optimizer.core.errors import InputError
-from college_optimizer.core.scheduling.checker import (
+from college_optimizer.core.shared.budget import run_budget
+from college_optimizer.core.shared.errors import InputError
+from college_optimizer.core.shared.scheduling.checker import (
     check_enrollments,
     check_saved_timetable,
     inspect_solution,
 )
-from college_optimizer.core.scheduling.planning import assign_teachers, solve_sections
-from college_optimizer.core.scheduling.slot_planning import solve_slot_sections
-from college_optimizer.core.sections import planned_data
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.scheduling.planning import assign_teachers, solve_sections
+from college_optimizer.core.shared.scheduling.slot_planning import solve_slot_sections
+from college_optimizer.core.shared.sections import planned_data
+from college_optimizer.core.shared.validation import prepare
 
 
 class CompactSlotTests(unittest.TestCase):
@@ -43,7 +43,7 @@ class CompactSlotTests(unittest.TestCase):
             self.assertAlmostEqual(callback.handoff_at - start, 180, delta=2)
             # Advance only the handoff clock. The live CP-SAT search must still
             # accept its first feasible plan after the three-minute mark.
-            with patch('college_optimizer.core.scheduling.memory.time') as clock:
+            with patch('college_optimizer.core.shared.scheduling.memory.time') as clock:
                 clock.monotonic.return_value = callback.handoff_at + 1
                 self.assertFalse(callback.is_due())
                 status = native_solve(solver, model, callback)
@@ -65,7 +65,7 @@ class CompactSlotTests(unittest.TestCase):
         effective = planned_data(data, plan)
         effective.update(teachers_enabled=True, teachers=[dict(id='A')])
         effective['sections'][0]['teacher_ids'] = ['A']
-        with patch('college_optimizer.core.scheduling.fixed.solve_fixed') as staff_search:
+        with patch('college_optimizer.core.shared.scheduling.fixed.solve_fixed') as staff_search:
             assign_teachers(plan, effective, seconds=0)
             staff_search.assert_not_called()
         self.assertFalse(plan['has_solution'])
@@ -220,7 +220,7 @@ class CompactSlotTests(unittest.TestCase):
 
     def test_memory_guard_also_works_before_compact_search_starts(self):
         data=dict(self.data(),solver_memory_limit_mb=256)
-        with patch('college_optimizer.core.scheduling.memory.memory_mb',return_value=300):
+        with patch('college_optimizer.core.shared.scheduling.memory.memory_mb',return_value=300):
             result=solve_slot_sections(data,seconds=2)
         self.assertEqual(result['status'],'UNKNOWN')
         self.assertTrue(result['search_statistics']['stopped_for_memory'])
@@ -238,7 +238,7 @@ class CompactSlotTests(unittest.TestCase):
     def test_valid_incumbent_survives_a_search_memory_stop(self):
         data=self.data()
         first=solve_slot_sections(data,seconds=3,route_limit=1)
-        with patch('college_optimizer.core.scheduling.memory.memory_mb',return_value=300):
+        with patch('college_optimizer.core.shared.scheduling.memory.memory_mb',return_value=300):
             retained=solve_slot_sections(dict(data,solver_memory_limit_mb=256),seconds=2,route_limit=1,hints=first)
         self.assertTrue(retained['has_solution'])
         self.assertTrue(retained['search_statistics']['incumbent_retained'])
@@ -250,7 +250,7 @@ class CompactSlotTests(unittest.TestCase):
         first=solve_slot_sections(data,seconds=3,route_limit=1)
         data['groups'][0]['students']+=1
         data['sections'][0]['students']+=1
-        with patch('college_optimizer.core.scheduling.memory.memory_mb',return_value=300):
+        with patch('college_optimizer.core.shared.scheduling.memory.memory_mb',return_value=300):
             result=solve_slot_sections(dict(data,solver_memory_limit_mb=256),seconds=2,route_limit=1,hints=first)
         self.assertFalse(result['has_solution'])
         self.assertFalse(result['search_statistics']['incumbent_hint_applied'])
@@ -259,7 +259,7 @@ class CompactSlotTests(unittest.TestCase):
         data=self.data()
         first=solve_slot_sections(data,seconds=3,route_limit=1)
         first['assignments'][0]['room_id']='MISSING'
-        with patch('college_optimizer.core.scheduling.memory.memory_mb',return_value=300):
+        with patch('college_optimizer.core.shared.scheduling.memory.memory_mb',return_value=300):
             result=solve_slot_sections(dict(data,solver_memory_limit_mb=256),seconds=2,route_limit=1,hints=first)
         self.assertFalse(result['has_solution'])
         self.assertFalse(result['search_statistics']['incumbent_hint_applied'])

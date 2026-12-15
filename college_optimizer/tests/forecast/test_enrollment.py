@@ -9,12 +9,12 @@ from pathlib import Path
 from test_planning import fixture
 
 from college_optimizer.adapters import inputs
-from college_optimizer.adapters.reports.enrollment import write_enrollment_reports
-from college_optimizer.adapters.reports.groups import write_group_reports
 from college_optimizer.adapters.forecast import read_intakes
-from college_optimizer.core.demand.forecast.enrollment import _check_study_plan, with_intake_enrollments
-from college_optimizer.core.errors import InputError
-from college_optimizer.core.scheduling.solver import solve
+from college_optimizer.adapters.forecast_reports import write_enrollment_reports
+from college_optimizer.adapters.reports.groups import write_group_reports
+from college_optimizer.core.forecast.enrollment import _check_study_plan, with_intake_enrollments
+from college_optimizer.core.shared.errors import InputError
+from college_optimizer.core.shared.scheduling.solver import solve
 
 ROOT=Path(__file__).resolve().parents[2]
 REFERENCE=json.loads((ROOT/'extra information/college_output/archive/before_capacity_increase/data/massar_section_templates.json').read_text())

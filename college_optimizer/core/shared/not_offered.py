@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from college_optimizer.core.sections import course_majors
+from college_optimizer.core.shared.sections import course_majors
 
 NOT_ACTIVE = 'غير مفعّلة'  # offered is false in massar_input/data/courses.json
 LOW_STUDENTS = 'عدد طلبة قليل'  # closed by minimum_course_fill_percent

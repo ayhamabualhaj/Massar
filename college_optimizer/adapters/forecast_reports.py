@@ -1,4 +1,7 @@
-"""Write demand and resource reports even when the timetable is infeasible."""
+"""Forecast mode's reports: cohort estimates, projected course totals, study paths and room shortages.
+
+Written for every forecast run, even when the timetable is infeasible.
+"""
 
 import csv
 import json

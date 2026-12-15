@@ -10,9 +10,9 @@ from test_planning import fixture
 
 from college_optimizer.adapters.reports.audit import data_quality
 from college_optimizer.adapters.reports.timetable import table_rows
-from college_optimizer.core.demand.requests import with_course_requests
-from college_optimizer.core.errors import InputError
-from college_optimizer.core.scheduling.solver import solve
+from college_optimizer.core.shared.errors import InputError
+from college_optimizer.core.shared.scheduling.solver import solve
+from college_optimizer.core.students.requests import with_course_requests
 
 ROOT=Path(__file__).resolve().parents[1]
 

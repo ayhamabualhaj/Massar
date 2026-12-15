@@ -3,7 +3,7 @@
 import math
 from collections import defaultdict
 
-from college_optimizer.core.errors import need
+from college_optimizer.core.shared.errors import need
 from college_optimizer.models.records import Data, Record, Result
 
 

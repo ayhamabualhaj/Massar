@@ -5,16 +5,16 @@ import time
 
 from ortools.sat.python import cp_model
 
-from college_optimizer.core.errors import need
-from college_optimizer.core.scheduling.checker import inspect_solution
-from college_optimizer.core.scheduling.constraints import (
+from college_optimizer.core.shared.errors import need
+from college_optimizer.core.shared.scheduling.checker import inspect_solution
+from college_optimizer.core.shared.scheduling.constraints import (
     add_group_constraints,
     add_objective,
     add_room_constraints,
 )
-from college_optimizer.core.scheduling.memory import DEFAULT_MEMORY_MB, solve_with_memory_limit
-from college_optimizer.core.scheduling.staffing import NO_TEACHER_WEIGHT, add_teacher_constraints
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.scheduling.memory import DEFAULT_MEMORY_MB, solve_with_memory_limit
+from college_optimizer.core.shared.scheduling.staffing import NO_TEACHER_WEIGHT, add_teacher_constraints
+from college_optimizer.core.shared.validation import prepare
 from college_optimizer.models.records import Context, Data, Record, Result
 
 

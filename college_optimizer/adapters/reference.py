@@ -7,10 +7,10 @@ courses the templates lack and no rooms for projects and field training.
 """
 
 from college_optimizer.adapters import inputs, project_data
-from college_optimizer.core.demand.estimated_meetings import with_estimated_meetings
-from college_optimizer.core.demand.room_free import with_room_free_activities
-from college_optimizer.core.rooms import apply_room_inventory
-from college_optimizer.core.weekdays import sunday_input
+from college_optimizer.core.shared.demand.estimated_meetings import with_estimated_meetings
+from college_optimizer.core.shared.demand.room_free import with_room_free_activities
+from college_optimizer.core.shared.rooms import apply_room_inventory
+from college_optimizer.core.shared.weekdays import sunday_input
 
 # The degree-plan categories the college schedules sections for.
 SCHEDULED_CATEGORIES = ('كلية إجباري', 'تخصص إجباري', 'تخصص اختياري')

@@ -1,11 +1,13 @@
 """Forecast mode: course demand projected from the number of students in each major.
 
 Used when ``demand_source`` in ``massar_input/data/rules.json`` is ``forecast``. Everything
-the forecast needs and nothing else uses lives in three places, so the mode can be removed
-by deleting them and the forecast branch in :mod:`college_optimizer.adapters.scenario`:
+the forecast needs and nothing else uses is kept apart, so the mode can be removed by
+deleting it and the two forecast branches, in :mod:`college_optimizer.adapters.scenario`
+(``elif fresh:``) and :mod:`college_optimizer.adapters.runs` (``if scenario.demand_source == 'intake_forecast':``):
 
-- this module (its files and the projection steps);
-- ``core/demand/forecast/`` (the study plans, cohorts and intake arithmetic);
+- this module (its files and the projection steps) and ``forecast_reports.py`` (its reports);
+- ``core/forecast/`` (the study plans, cohorts and intake arithmetic);
+- ``tests/forecast/``;
 - ``data/forecast/``: ``forecast.json`` (the method), ``study_plans.json`` (saved study plans
   and paths, reused while the degree plans are unchanged) and ``intakes.csv`` (past
   admissions per major, the weights for spreading each major's total over its cohorts).
@@ -19,9 +21,9 @@ from pathlib import Path
 from college_optimizer.adapters import inputs
 from college_optimizer.adapters.project_data import DATA, ROOT, read_json
 from college_optimizer.adapters.reference import add_course_requirements
-from college_optimizer.core.demand.forecast.enrollment import with_intake_enrollments
-from college_optimizer.core.demand.forecast.intakes import apply_major_totals, apply_student_counts, intake_counts
-from college_optimizer.core.errors import need
+from college_optimizer.core.forecast.enrollment import with_intake_enrollments
+from college_optimizer.core.forecast.intakes import apply_major_totals, apply_student_counts, intake_counts
+from college_optimizer.core.shared.errors import need
 
 FORECAST = DATA / 'forecast'
 

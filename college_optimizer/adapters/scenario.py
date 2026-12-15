@@ -17,12 +17,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from college_optimizer.adapters import forecast, inputs, reference
-from college_optimizer.core.demand.requests import with_course_requests
-from college_optimizer.core.demand.student_groups import with_plan_groups
-from college_optimizer.core.demand.supervision import check_project_supervisors
-from college_optimizer.core.demand.teachers import with_teachers
-from college_optimizer.core.sections import close_small_courses, with_course_rooms
-from college_optimizer.core.weekdays import sunday_input
+from college_optimizer.core.shared.demand.student_groups import with_plan_groups
+from college_optimizer.core.shared.demand.supervision import check_project_supervisors
+from college_optimizer.core.shared.demand.teachers import with_teachers
+from college_optimizer.core.shared.sections import close_small_courses, with_course_rooms
+from college_optimizer.core.shared.weekdays import sunday_input
+from college_optimizer.core.students.requests import with_course_requests
 
 
 @dataclass

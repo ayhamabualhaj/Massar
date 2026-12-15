@@ -4,17 +4,17 @@ from unittest.mock import patch
 
 from test_planning import fixture
 
-from college_optimizer.core.demand.requests import with_course_requests
-from college_optimizer.core.errors import InputError
-from college_optimizer.core.scheduling.checker import check_enrollments, inspect_solution
-from college_optimizer.core.scheduling.solver import solve
-from college_optimizer.core.sections import planned_data
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.errors import InputError
+from college_optimizer.core.shared.scheduling.checker import check_enrollments, inspect_solution
+from college_optimizer.core.shared.scheduling.solver import solve
+from college_optimizer.core.shared.sections import planned_data
+from college_optimizer.core.shared.validation import prepare
+from college_optimizer.core.students.requests import with_course_requests
 
 
 class SectioningRegressionTests(unittest.TestCase):
     def test_memory_guard_before_search_reports_unknown_without_crashing(self):
-        with patch('college_optimizer.core.scheduling.memory.memory_mb', return_value=300):
+        with patch('college_optimizer.core.shared.scheduling.memory.memory_mb', return_value=300):
             result=solve(dict(fixture(), solver_memory_limit_mb=256),seconds=2)
         self.assertEqual(result['status'],'UNKNOWN')
         self.assertFalse(result['has_solution'])

@@ -34,7 +34,7 @@ All three packages (`massar_input`, `college_optimizer`, `student_planner` in
 
 | Folder | What goes in it |
 |---|---|
-| `core/` | the logic: demand, sections, the solver, the checks. It takes data and returns data. |
+| `core/` | the logic: demand, sections, the solver, the checks. It takes data and returns data. In `college_optimizer`, it has three folders: `forecast/` and `students/` for the two demand modes, `shared/` for everything both use. |
 | `models/` | the shapes of the data: courses, rooms, sections, timetables, the input contract. |
 | `adapters/` | everything that reads or writes outside data: `massar_input/data/` (the FastAPI later), the college's own files (`college_optimizer/data/`), past runs, the result files and reports. |
 | `cli/` | the commands: what `main.py` and `python -m ...` run. |

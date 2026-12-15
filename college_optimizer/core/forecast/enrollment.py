@@ -10,11 +10,11 @@ from collections import Counter, defaultdict
 
 from ortools.sat.python import cp_model
 
-from college_optimizer.core.budget import configure_search
-from college_optimizer.core.demand.room_free import allocate_room_free_activity
-from college_optimizer.core.errors import need
-from college_optimizer.core.sections import section_pool
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.budget import configure_search
+from college_optimizer.core.shared.demand.room_free import allocate_room_free_activity
+from college_optimizer.core.shared.errors import need
+from college_optimizer.core.shared.sections import section_pool
+from college_optimizer.core.shared.validation import prepare
 from college_optimizer.models.records import Data, Record
 
 FRESHMAN_METHOD = 'balanced_prerequisites_v3'

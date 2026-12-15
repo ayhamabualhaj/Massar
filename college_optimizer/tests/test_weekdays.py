@@ -7,9 +7,9 @@ from pathlib import Path
 from test_planning import fixture
 
 from college_optimizer.adapters.reports.timetable import table_rows
-from college_optimizer.core.scheduling.checker import check_saved_timetable
-from college_optimizer.core.scheduling.solver import solve
-from college_optimizer.core.weekdays import (
+from college_optimizer.core.shared.scheduling.checker import check_saved_timetable
+from college_optimizer.core.shared.scheduling.solver import solve
+from college_optimizer.core.shared.weekdays import (
     DAY_NAMES,
     DAY_NUMBERS,
     OLD_WEEKDAYS,

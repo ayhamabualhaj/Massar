@@ -6,7 +6,7 @@ import math
 from collections import defaultdict
 from pathlib import Path
 
-from college_optimizer.core.sections import section_pool
+from college_optimizer.core.shared.sections import section_pool
 
 
 def data_quality(data):

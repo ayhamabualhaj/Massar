@@ -10,10 +10,10 @@ from collections import Counter, defaultdict
 
 from ortools.sat.python import cp_model
 
-from college_optimizer.core.budget import configure_search
-from college_optimizer.core.errors import InputError, need
-from college_optimizer.core.sections import section_pool
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.budget import configure_search
+from college_optimizer.core.shared.errors import InputError, need
+from college_optimizer.core.shared.sections import section_pool
+from college_optimizer.core.shared.validation import prepare
 from college_optimizer.models.records import Data
 
 DEFAULT_POLICY = {

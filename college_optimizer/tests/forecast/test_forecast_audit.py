@@ -5,12 +5,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from .test_enrollment import CURRICULUM, INTAKES, REFERENCE, SNAPSHOT
-
 from college_optimizer.adapters.reports.audit import data_quality, write_audit_reports
-from college_optimizer.core.demand.forecast.enrollment import with_intake_enrollments
-from college_optimizer.core.errors import InputError
-from college_optimizer.core.scheduling.solver import solve
+from college_optimizer.core.forecast.enrollment import with_intake_enrollments
+from college_optimizer.core.shared.errors import InputError
+from college_optimizer.core.shared.scheduling.solver import solve
+
+from .test_enrollment import CURRICULUM, INTAKES, REFERENCE, SNAPSHOT
 
 
 class ForecastAuditTests(unittest.TestCase):

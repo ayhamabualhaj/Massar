@@ -8,10 +8,10 @@ from pathlib import Path
 from test_planning import fixture
 
 from college_optimizer.adapters.reports.groups import write_group_reports
-from college_optimizer.core.demand.student_groups import prerequisite_levels, with_plan_groups
-from college_optimizer.core.errors import InputError
-from college_optimizer.core.scheduling.solver import solve
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.demand.student_groups import prerequisite_levels, with_plan_groups
+from college_optimizer.core.shared.errors import InputError
+from college_optimizer.core.shared.scheduling.solver import solve
+from college_optimizer.core.shared.validation import prepare
 
 
 def course(code, requirements=(), program='P', category='تخصص إجباري', hours=3, basket='', minimum=None):

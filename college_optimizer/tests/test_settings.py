@@ -5,8 +5,8 @@ import unittest
 from pathlib import Path
 
 from college_optimizer.adapters import inputs
-from college_optimizer.core.errors import InputError
-from college_optimizer.core.rooms import apply_room_inventory
+from college_optimizer.core.shared.errors import InputError
+from college_optimizer.core.shared.rooms import apply_room_inventory
 from massar_input import load_input
 from massar_input.testing import copy_input, using_input, write_input
 

@@ -7,12 +7,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 from college_optimizer.adapters import inputs
-from college_optimizer.adapters.reports.enrollment import write_enrollment_reports
 from college_optimizer.adapters.forecast import read_intakes
+from college_optimizer.adapters.forecast_reports import write_enrollment_reports
 from college_optimizer.adapters.project_data import meeting_patterns
-from college_optimizer.core.demand.forecast.enrollment import _check_study_plan, with_intake_enrollments
-from college_optimizer.core.demand.estimated_meetings import with_estimated_meetings
-from college_optimizer.core.scheduling.solver import solve
+from college_optimizer.core.forecast.enrollment import _check_study_plan, with_intake_enrollments
+from college_optimizer.core.shared.demand.estimated_meetings import with_estimated_meetings
+from college_optimizer.core.shared.scheduling.solver import solve
 
 ROOT=Path(__file__).resolve().parents[2]
 SNAPSHOT=json.loads((ROOT/'extra information/college_output/archive/before_positive_course_demand/data/massar_data_v2.json').read_text())
@@ -84,7 +84,7 @@ class DiverseStudyPathTests(unittest.TestCase):
         self.assertNotIn('0614100',actual)
 
     def test_cached_rebuild_does_not_randomly_reassign_students_or_change_plan(self):
-        with patch('college_optimizer.core.demand.forecast.enrollment._study_plan',side_effect=AssertionError('Unexpected plan regeneration')):
+        with patch('college_optimizer.core.forecast.enrollment._study_plan',side_effect=AssertionError('Unexpected plan regeneration')):
             first=self.rebuild();second=self.rebuild()
         self.assertEqual(first,second)
         self.assertEqual(first,SNAPSHOT)

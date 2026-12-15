@@ -5,11 +5,11 @@ from pathlib import Path
 from test_planning import fixture
 
 from college_optimizer.adapters import inputs
-from college_optimizer.core.errors import InputError
-from college_optimizer.core.scheduling.checker import inspect_solution
-from college_optimizer.core.scheduling.solver import solve
-from college_optimizer.core.sections import minimum_enrollment, planned_data
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.errors import InputError
+from college_optimizer.core.shared.scheduling.checker import inspect_solution
+from college_optimizer.core.shared.scheduling.solver import solve
+from college_optimizer.core.shared.sections import minimum_enrollment, planned_data
+from college_optimizer.core.shared.validation import prepare
 
 ROOT = Path(__file__).resolve().parents[1]
 CURRICULUM = inputs.curriculum()

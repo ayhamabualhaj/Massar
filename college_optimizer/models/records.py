@@ -10,7 +10,7 @@ Data = dict[str, Any]
 """Scheduling input: rooms, patterns, sections, student groups, teachers and department rules."""
 
 Context = dict[str, Any]
-"""``Data`` checked and indexed for the solver by :func:`college_optimizer.core.validation.prepare`."""
+"""``Data`` checked and indexed for the solver by :func:`college_optimizer.core.shared.validation.prepare`."""
 
 Result = dict[str, Any]
 """Solver result: status, assignments, validation, planned sections and diagnostics."""

@@ -2,8 +2,8 @@
 import unittest
 
 from college_optimizer.adapters import inputs
-from college_optimizer.core.demand.forecast.enrollment import DEFAULT_POLICY, _check_study_plan, _study_plan
-from college_optimizer.core.errors import InputError
+from college_optimizer.core.forecast.enrollment import DEFAULT_POLICY, _check_study_plan, _study_plan
+from college_optimizer.core.shared.errors import InputError
 
 CURRICULUM = inputs.curriculum()
 

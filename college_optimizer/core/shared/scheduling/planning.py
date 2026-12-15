@@ -8,22 +8,27 @@ from collections import defaultdict
 
 from ortools.sat.python import cp_model
 
-from college_optimizer.core.budget import phase_time
-from college_optimizer.core.errors import InputError, need
-from college_optimizer.core.scheduling import fixed
-from college_optimizer.core.scheduling.checker import check_enrollments, inspect_solution
-from college_optimizer.core.scheduling.memory import DEFAULT_MEMORY_MB, solve_with_memory_limit
-from college_optimizer.core.scheduling.resources import room_requirements
-from college_optimizer.core.scheduling.room_fit import fit_rooms
-from college_optimizer.core.scheduling.slot_planning import (
+from college_optimizer.core.shared.budget import phase_time
+from college_optimizer.core.shared.errors import InputError, need
+from college_optimizer.core.shared.scheduling import fixed
+from college_optimizer.core.shared.scheduling.checker import check_enrollments, inspect_solution
+from college_optimizer.core.shared.scheduling.memory import DEFAULT_MEMORY_MB, solve_with_memory_limit
+from college_optimizer.core.shared.scheduling.resources import room_requirements
+from college_optimizer.core.shared.scheduling.room_fit import fit_rooms
+from college_optimizer.core.shared.scheduling.slot_planning import (
     _current_hint,
     _section_summary,
     solve_slot_sections,
 )
-from college_optimizer.core.scheduling.staffing import add_teacher_constraints
-from college_optimizer.core.sections import largest_room, minimum_enrollment, planned_data, section_pool
-from college_optimizer.core.validation import prepare
-from college_optimizer.core.weekdays import SUNDAY_FIRST, sunday_input, sunday_result
+from college_optimizer.core.shared.scheduling.staffing import add_teacher_constraints
+from college_optimizer.core.shared.sections import (
+    largest_room,
+    minimum_enrollment,
+    planned_data,
+    section_pool,
+)
+from college_optimizer.core.shared.validation import prepare
+from college_optimizer.core.shared.weekdays import SUNDAY_FIRST, sunday_input, sunday_result
 from college_optimizer.models.records import Data, Result
 
 

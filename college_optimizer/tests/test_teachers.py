@@ -8,12 +8,12 @@ from pathlib import Path
 from test_planning import fixture
 
 from college_optimizer.adapters import inputs
-from college_optimizer.core.demand.teachers import with_teachers
-from college_optimizer.core.errors import InputError
-from college_optimizer.core.scheduling.checker import inspect_solution
-from college_optimizer.core.scheduling.solver import solve
-from college_optimizer.core.sections import planned_data
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.demand.teachers import with_teachers
+from college_optimizer.core.shared.errors import InputError
+from college_optimizer.core.shared.scheduling.checker import inspect_solution
+from college_optimizer.core.shared.scheduling.solver import solve
+from college_optimizer.core.shared.sections import planned_data
+from college_optimizer.core.shared.validation import prepare
 from massar_input.testing import using_input, write_input
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,7 +161,7 @@ class TeacherAssignmentTests(unittest.TestCase):
         self.assertTrue(result['has_solution'], result['diagnostics'])
 
     def test_plan_from_looser_teacher_limits_is_only_a_starting_point(self):
-        from college_optimizer.core.scheduling.planning import solve_sections
+        from college_optimizer.core.shared.scheduling.planning import solve_sections
         data = self._large()
         data['rooms'].append(dict(id='SMALL', name_ar='قاعة', type='classroom', capacity=60, blackouts=[]))
         data['patterns']['P']['starts'] = [510, 570, 630, 690]
@@ -181,7 +181,7 @@ class TeacherAssignmentTests(unittest.TestCase):
 
 
     def test_previous_sections_are_restaffed_when_no_new_plan_is_found(self):
-        from college_optimizer.core.scheduling.planning import _restaff_previous
+        from college_optimizer.core.shared.scheduling.planning import _restaff_previous
         data = self._large()
         previous = solve(data, seconds=10)  # A plan made before teachers were set.
         self.assertTrue(previous['has_solution'], previous['diagnostics'])

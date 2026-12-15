@@ -5,7 +5,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from college_optimizer.core.sections import planned_data
+from college_optimizer.core.shared.sections import planned_data
 
 
 def _write(path, headers, rows):

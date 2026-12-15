@@ -18,14 +18,14 @@ except ImportError:  # Windows
     fcntl = None
 
 
+from college_optimizer.adapters.forecast_reports import write_enrollment_reports
 from college_optimizer.adapters.reports.audit import write_audit_reports
-from college_optimizer.adapters.reports.enrollment import write_enrollment_reports
 from college_optimizer.adapters.reports.groups import write_group_reports
 from college_optimizer.adapters.reports.timetable import TABLE_COLUMNS, major_views, table_rows, teacher_views
-from college_optimizer.core.errors import need
-from college_optimizer.core.not_offered import COLUMNS as NOT_OFFERED_COLUMNS
-from college_optimizer.core.scheduling.checker import check_saved_timetable
-from college_optimizer.core.sections import with_result_supervision
+from college_optimizer.core.shared.errors import need
+from college_optimizer.core.shared.not_offered import COLUMNS as NOT_OFFERED_COLUMNS
+from college_optimizer.core.shared.scheduling.checker import check_saved_timetable
+from college_optimizer.core.shared.sections import with_result_supervision
 from college_optimizer.models.records import Result
 
 # The courses the college schedules (massar_input/data/courses.json) that the timetable does not offer, and why.
@@ -87,7 +87,6 @@ def write_outputs(scenario, result: Result, run_dir: Path) -> Result:
     data = scenario.data
     run_dir = Path(run_dir)
     information = run_dir / 'reports'
-    intake_run = scenario.demand_source == 'intake_forecast'
     demand_run = scenario.demand_source != 'section_counts'
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / 'input_snapshot.json').write_text(
@@ -130,7 +129,7 @@ def write_outputs(scenario, result: Result, run_dir: Path) -> Result:
             write_group_reports(data, result, information / 'student_groups', allow_unscheduled=demand_run)
     else:
         print('No feasible timetable. timetable.csv contains headers only; see result.json for diagnostics.')
-    if intake_run:
+    if scenario.demand_source == 'intake_forecast':  # Forecast mode only (adapters/forecast_reports.py).
         write_enrollment_reports(data, result, scenario.curriculum, information / 'student_numbers')
     if demand_run:
         print(f'Capacity-only section lower bound: {result.get("required_sections_lower_bound")}')

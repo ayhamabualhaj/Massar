@@ -7,12 +7,12 @@ from unittest.mock import patch
 from test_planning import fixture
 
 from college_optimizer.cli.main import main
-from college_optimizer.core.demand.requests import with_course_requests
-from college_optimizer.core.demand.supervision import assign_project_supervision
-from college_optimizer.core.errors import InputError
-from college_optimizer.core.scheduling.checker import check_saved_timetable
-from college_optimizer.core.scheduling.solver import solve
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.demand.supervision import assign_project_supervision
+from college_optimizer.core.shared.errors import InputError
+from college_optimizer.core.shared.scheduling.checker import check_saved_timetable
+from college_optimizer.core.shared.scheduling.solver import solve
+from college_optimizer.core.shared.validation import prepare
+from college_optimizer.core.students.requests import with_course_requests
 from massar_input.testing import copy_input, using_input
 
 

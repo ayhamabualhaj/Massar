@@ -11,6 +11,7 @@ from test_engine import fixture as engine_fixture
 from test_planning import fixture as planning_fixture
 
 from college_optimizer.adapters import runs as output
+from college_optimizer.adapters.reports.timetable import major_views
 from college_optimizer.adapters.runs import (
     PublishError,
     is_publishable,
@@ -18,10 +19,9 @@ from college_optimizer.adapters.runs import (
     publish_run,
     recover_interrupted_publish,
 )
-from college_optimizer.adapters.reports.timetable import major_views
-from college_optimizer.core.errors import InputError
-from college_optimizer.core.scheduling.planning import improve_preferences, solve_sections
-from college_optimizer.core.scheduling.solver import solve
+from college_optimizer.core.shared.errors import InputError
+from college_optimizer.core.shared.scheduling.planning import improve_preferences, solve_sections
+from college_optimizer.core.shared.scheduling.solver import solve
 
 
 def _run(base, name, valid, marker, majors=('CS',), reports=('model_audit/summary.json',)):
@@ -224,8 +224,8 @@ class PreferencePhaseTests(unittest.TestCase):
             start = 510 if assignment['event_id'] == 'S1' else 810
             assignment['start'] = start
             assignment['meetings'] = [dict(m, start=start, end=start + 60) for m in assignment['meetings']]
-        from college_optimizer.core.scheduling.checker import inspect_solution
-        from college_optimizer.core.validation import prepare
+        from college_optimizer.core.shared.scheduling.checker import inspect_solution
+        from college_optimizer.core.shared.validation import prepare
         first['validation'] = inspect_solution(prepare(data), first['assignments'])
         self.assertTrue(first['validation']['valid'])
         self.assertGreater(first['validation']['metrics']['group_idle_minutes'], 0)
@@ -245,7 +245,7 @@ class PreferencePhaseTests(unittest.TestCase):
         original = copy.deepcopy(result['assignments'])
         stopped = dict(status='UNKNOWN', has_solution=False, diagnostics=['stopped'],
                        search_statistics=dict(stopped_for_memory=True, observed_peak_rss_mb=1))
-        with patch('college_optimizer.core.scheduling.fixed.solve_fixed', return_value=stopped):
+        with patch('college_optimizer.core.shared.scheduling.fixed.solve_fixed', return_value=stopped):
             improve_preferences(result, data, seconds=5)
         self.assertEqual(result['assignments'], original)
         self.assertEqual(result['preference_search']['kept'], 'first_timetable')
@@ -253,7 +253,7 @@ class PreferencePhaseTests(unittest.TestCase):
     def test_first_timetable_is_kept_when_preference_search_errors(self):
         data, result = self._first_timetable()
         original = copy.deepcopy(result['assignments'])
-        with patch('college_optimizer.core.scheduling.fixed.solve_fixed', side_effect=InputError('mismatch')):
+        with patch('college_optimizer.core.shared.scheduling.fixed.solve_fixed', side_effect=InputError('mismatch')):
             improve_preferences(result, data, seconds=5)
         self.assertEqual(result['assignments'], original)
         self.assertEqual(result['preference_status'], 'ERROR')
@@ -261,7 +261,7 @@ class PreferencePhaseTests(unittest.TestCase):
     def test_fixed_solver_respects_the_memory_guard(self):
         data = engine_fixture()
         data['solver_memory_limit_mb'] = 256
-        with patch('college_optimizer.core.scheduling.memory.memory_mb', return_value=10 ** 6):
+        with patch('college_optimizer.core.shared.scheduling.memory.memory_mb', return_value=10 ** 6):
             result = solve(data, seconds=2, plan_sections=False)
         self.assertFalse(result['has_solution'])
         self.assertTrue(result['search_statistics']['stopped_for_memory'])
@@ -270,7 +270,7 @@ class PreferencePhaseTests(unittest.TestCase):
         data = planning_fixture((240,), capacity=100)
         data['groups'] = [dict(id=f'G{i}', students=60, section_ids=['C_1'], splittable=True) for i in range(4)]
         data['solver_workers'] = 1
-        with patch('college_optimizer.core.scheduling.planning.improve_preferences') as improve:
+        with patch('college_optimizer.core.shared.scheduling.planning.improve_preferences') as improve:
             result = solve_sections(copy.deepcopy(data), optimize=False, seconds=5)
             self.assertTrue(result['has_solution'])
             improve.assert_not_called()

@@ -2,9 +2,15 @@
 
 from collections import defaultdict
 
-from college_optimizer.core.sections import PROJECT_GROUP_SIZE, activity_type, course_majors, planned_data, section_pool
-from college_optimizer.core.validation import prepare
-from college_optimizer.core.weekdays import DAY_NAMES, saved_pair
+from college_optimizer.core.shared.sections import (
+    PROJECT_GROUP_SIZE,
+    activity_type,
+    course_majors,
+    planned_data,
+    section_pool,
+)
+from college_optimizer.core.shared.validation import prepare
+from college_optimizer.core.shared.weekdays import DAY_NAMES, saved_pair
 from college_optimizer.models.records import Data, Record, Result
 
 TABLE_COLUMNS = [

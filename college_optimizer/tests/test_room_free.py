@@ -7,10 +7,13 @@ from pathlib import Path
 
 from college_optimizer.adapters import inputs
 from college_optimizer.adapters.runs import run_store
-from college_optimizer.core.demand.room_free import allocate_room_free_activity, with_room_free_activities
-from college_optimizer.core.demand.supervision import _solve, check_project_supervisors
-from college_optimizer.core.errors import InputError
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.demand.room_free import (
+    allocate_room_free_activity,
+    with_room_free_activities,
+)
+from college_optimizer.core.shared.demand.supervision import _solve, check_project_supervisors
+from college_optimizer.core.shared.errors import InputError
+from college_optimizer.core.shared.validation import prepare
 
 ROOT=Path(__file__).resolve().parents[1]
 

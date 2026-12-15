@@ -7,7 +7,7 @@ cohort's past admissions; these weights share out the totals in
 
 import copy
 
-from college_optimizer.core.errors import need
+from college_optimizer.core.shared.errors import need
 
 Row = dict[str, str]
 StudentKey = tuple[str, str, str]

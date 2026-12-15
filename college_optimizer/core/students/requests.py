@@ -12,10 +12,10 @@ or in person) must be named with ``pool_source_ids``: that is the student's choi
 import copy
 from collections import Counter, defaultdict
 
-from college_optimizer.core.demand.room_free import allocate_room_free_activity
-from college_optimizer.core.errors import need, whole
-from college_optimizer.core.sections import activity_type, section_pool
-from college_optimizer.core.validation import index_records, prepare
+from college_optimizer.core.shared.demand.room_free import allocate_room_free_activity
+from college_optimizer.core.shared.errors import need, whole
+from college_optimizer.core.shared.sections import activity_type, section_pool
+from college_optimizer.core.shared.validation import index_records, prepare
 from college_optimizer.models.records import Data, Record
 
 

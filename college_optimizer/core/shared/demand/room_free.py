@@ -2,9 +2,9 @@
 
 import copy
 
-from college_optimizer.core.errors import need
-from college_optimizer.core.sections import PROJECT_GROUP_SIZE, is_graduation_project
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.errors import need
+from college_optimizer.core.shared.sections import PROJECT_GROUP_SIZE, is_graduation_project
+from college_optimizer.core.shared.validation import prepare
 from college_optimizer.models.records import Data, Record
 
 

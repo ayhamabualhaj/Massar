@@ -5,10 +5,10 @@ from functools import partial
 from pathlib import Path
 
 from college_optimizer.adapters.reports.timetable import table_rows
-from college_optimizer.core.errors import InputError
-from college_optimizer.core.scheduling.checker import inspect_solution
-from college_optimizer.core.scheduling.solver import solve
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.errors import InputError
+from college_optimizer.core.shared.scheduling.checker import inspect_solution
+from college_optimizer.core.shared.scheduling.solver import solve
+from college_optimizer.core.shared.validation import prepare
 
 # These tests exercise scheduling an explicitly fixed section list.
 solve = partial(solve, plan_sections=False)
@@ -126,7 +126,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(solve(d)['validation']['metrics']['group_idle_minutes'],0)
 
     def test_retiming_keeps_clash_pairs_apart_that_the_hints_kept_apart(self):
-        from college_optimizer.core.scheduling.fixed import solve_fixed
+        from college_optimizer.core.shared.scheduling.fixed import solve_fixed
         d=fixture();d['groups']=[];d['rooms'].append(dict(d['rooms'][0],id='R2'))
         for s in d['sections']:
             s['source_start']=510  # The real schedule pulls both courses to 08:30.

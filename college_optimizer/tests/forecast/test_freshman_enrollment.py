@@ -2,7 +2,7 @@ import unittest
 
 from test_planning import fixture
 
-from college_optimizer.core.demand.forecast.enrollment import with_intake_enrollments
+from college_optimizer.core.forecast.enrollment import with_intake_enrollments
 
 
 class FreshmanEnrollmentTests(unittest.TestCase):

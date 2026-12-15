@@ -3,18 +3,18 @@
 from collections import Counter, defaultdict
 from itertools import combinations
 
-from college_optimizer.core.errors import need
-from college_optimizer.core.scheduling.constraints import parallel_pairs
-from college_optimizer.core.scheduling.staffing import NO_TEACHER_WEIGHT, check_teachers
-from college_optimizer.core.sections import (
+from college_optimizer.core.shared.errors import need
+from college_optimizer.core.shared.scheduling.constraints import parallel_pairs
+from college_optimizer.core.shared.scheduling.staffing import NO_TEACHER_WEIGHT, check_teachers
+from college_optimizer.core.shared.sections import (
     largest_room,
     minimum_enrollment,
     planned_data,
     section_pool,
     with_result_supervision,
 )
-from college_optimizer.core.validation import prepare
-from college_optimizer.core.weekdays import saved_pair
+from college_optimizer.core.shared.validation import prepare
+from college_optimizer.core.shared.weekdays import saved_pair
 from college_optimizer.models.records import Context, Data, Record, Result
 
 

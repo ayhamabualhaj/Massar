@@ -2,15 +2,15 @@
 
 from collections import defaultdict
 
-from college_optimizer.core.errors import need, whole
-from college_optimizer.core.sections import (
+from college_optimizer.core.shared.errors import need, whole
+from college_optimizer.core.shared.sections import (
     PROJECT_TEAMS_PER_TEACHER,
     activity_type,
     largest_room,
     minimum_enrollment,
     section_pool,
 )
-from college_optimizer.core.weekdays import sunday_input
+from college_optimizer.core.shared.weekdays import sunday_input
 from college_optimizer.models.records import Context, Data, Record
 
 OBJECTIVE_KEYS = {

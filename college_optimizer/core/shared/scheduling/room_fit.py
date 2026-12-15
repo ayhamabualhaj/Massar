@@ -11,8 +11,8 @@ from collections import defaultdict
 
 from ortools.sat.python import cp_model
 
-from college_optimizer.core.scheduling.checker import inspect_solution
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.scheduling.checker import inspect_solution
+from college_optimizer.core.shared.validation import prepare
 
 ROOM_FIT_SECONDS = 30
 

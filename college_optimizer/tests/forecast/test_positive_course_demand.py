@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from college_optimizer.adapters import inputs
 from college_optimizer.adapters.scenario import prepare_scenario
-from college_optimizer.core.demand.forecast.enrollment import _check_study_plan
+from college_optimizer.core.forecast.enrollment import _check_study_plan
 
 ROOT=Path(__file__).resolve().parents[2]
 DATA=prepare_scenario().data  # the forecast's demand, built from the current input
@@ -84,7 +84,7 @@ class PositiveCourseDemandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             snapshot = Path(directory) / 'input.json'
             snapshot.write_text(json.dumps(current), encoding='utf-8')
-            with patch('college_optimizer.core.demand.forecast.enrollment._study_plan',
+            with patch('college_optimizer.core.forecast.enrollment._study_plan',
                        side_effect=AssertionError('Unexpected path regeneration')):
                 rebuilt = prepare_scenario(input_path=snapshot).data
         self.assertEqual(rebuilt['enrollment_projection'], current['enrollment_projection'])
@@ -114,8 +114,8 @@ class PositiveCourseDemandTests(unittest.TestCase):
         self.assertEqual(by_code['0612112']['الفئة'],'all')
 
     def test_csv_contains_all_courses_and_no_university_courses(self):
-        from college_optimizer.adapters.runs import _write_csv
         from college_optimizer.adapters.reports.timetable import table_rows
+        from college_optimizer.adapters.runs import _write_csv
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'timetable.csv'
             _write_csv(table_rows(DATA, dict(has_solution=False, mode='minimum_sections', assignments=[])), path)

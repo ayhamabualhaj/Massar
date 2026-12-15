@@ -14,16 +14,16 @@ from collections import defaultdict
 
 from ortools.sat.python import cp_model
 
-from college_optimizer.core.errors import need
-from college_optimizer.core.scheduling.checker import inspect_solution
-from college_optimizer.core.sections import (
+from college_optimizer.core.shared.errors import need
+from college_optimizer.core.shared.scheduling.checker import inspect_solution
+from college_optimizer.core.shared.sections import (
     PROJECT_SUPERVISION_MINUTES,
     PROJECT_TEAMS_PER_TEACHER,
     is_graduation_project,
     planned_data,
     with_result_supervision,
 )
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.validation import prepare
 from college_optimizer.models.records import Data, Record, Result
 
 

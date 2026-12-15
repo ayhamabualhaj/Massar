@@ -14,14 +14,19 @@ from itertools import pairwise
 
 from ortools.sat.python import cp_model
 
-from college_optimizer.core.budget import remaining
-from college_optimizer.core.errors import need
-from college_optimizer.core.scheduling import fixed
-from college_optimizer.core.scheduling.checker import check_enrollments, inspect_solution
-from college_optimizer.core.scheduling.memory import solve_with_memory_limit
-from college_optimizer.core.scheduling.resources import room_requirements
-from college_optimizer.core.sections import largest_room, minimum_enrollment, planned_data, section_pool
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.budget import remaining
+from college_optimizer.core.shared.errors import need
+from college_optimizer.core.shared.scheduling import fixed
+from college_optimizer.core.shared.scheduling.checker import check_enrollments, inspect_solution
+from college_optimizer.core.shared.scheduling.memory import solve_with_memory_limit
+from college_optimizer.core.shared.scheduling.resources import room_requirements
+from college_optimizer.core.shared.sections import (
+    largest_room,
+    minimum_enrollment,
+    planned_data,
+    section_pool,
+)
+from college_optimizer.core.shared.validation import prepare
 from college_optimizer.models.records import Data, Result
 
 

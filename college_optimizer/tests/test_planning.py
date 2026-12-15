@@ -6,10 +6,10 @@ import unittest
 from pathlib import Path
 
 from college_optimizer.adapters.reports.timetable import table_rows
-from college_optimizer.core.scheduling.checker import inspect_solution
-from college_optimizer.core.scheduling.solver import solve
-from college_optimizer.core.sections import planned_data
-from college_optimizer.core.validation import prepare
+from college_optimizer.core.shared.scheduling.checker import inspect_solution
+from college_optimizer.core.shared.scheduling.solver import solve
+from college_optimizer.core.shared.sections import planned_data
+from college_optimizer.core.shared.validation import prepare
 
 
 def fixture(counts=(15, 15), capacity=40):

@@ -8,7 +8,7 @@ the section templates, meeting patterns and shared settings stay in ``college_op
 """
 
 import massar_input
-from college_optimizer.core.errors import InputError
+from college_optimizer.core.shared.errors import InputError
 from college_optimizer.models.records import Record
 from massar_input.core import views
 
