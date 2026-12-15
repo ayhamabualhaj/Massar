@@ -12,7 +12,7 @@
 
 ## المقبولون حسب الفصل — 2023 إلى 2026
 
-الملف: [student_expected_number_for_each_semester.csv](student_expected_number_for_each_semester.csv)
+الملف: [data/forecast/intakes.csv](../../data/forecast/intakes.csv)
 
 | التخصص | الفصل الأول سنويًا | مجموع أربع دفعات |
 |---|---:|---:|

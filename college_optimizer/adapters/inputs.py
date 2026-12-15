@@ -3,7 +3,8 @@
 Every function reads the checked input (:func:`massar_input.load_input`) and returns it in the
 shape the planning code already uses, so nothing past this module knows where the data came
 from. The college's own choices (rules, students per major) are in ``massar_input/data/`` too;
-meeting patterns and the forecast method stay in ``college_optimizer/data/``.
+the section templates, meeting patterns and shared settings stay in ``college_optimizer/data/``
+(read by :mod:`college_optimizer.adapters.project_data`), the forecast's own files in ``data/forecast/``.
 """
 
 import massar_input

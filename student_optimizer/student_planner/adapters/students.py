@@ -13,22 +13,22 @@ from student_planner.models.timetable import Timetable
 
 def load_catalog(college=DEFAULT_COLLEGE):
     """Read the plans, course kinds, outside courses and offered courses (``massar_input/data/``) and the
-    elective hours of the college's forecast settings."""
+    elective hours in the college's shared settings (``college_optimizer/data/scheduling.json``)."""
     college = Path(college)
     names, credits, programs, scope = _catalog()
     facts = input_facts()
-    forecast = read_json(college / "data/forecast.json")
+    settings = read_json(college / "data/scheduling.json")
     types = classify(programs, scope, facts["external"])
     table = Timetable({}, credits, names, programs=programs, scheduling_scope=scope,
                       course_types=types)
     enabled = {course.code for course in views.college_courses(load_input()) if course.offered}
-    outside_plan = forecast["major_elective_credits"] + forecast["university_elective_credits"]
+    outside_plan = settings["major_elective_credits"] + settings["university_elective_credits"]
     plan_hours = {program: sum(row["credit_hours"] for row in rows.values()
                                if row["category"].endswith("إجباري")) + outside_plan
                   for program, rows in programs.items()}
     return Catalog(table, facts["kinds"],
                    frozenset(c for c in enabled if types.get(c, "college") == "college"),
-                   forecast["major_elective_credits"], plan_hours)
+                   settings["major_elective_credits"], plan_hours)
 
 
 def read_students(folder=None):

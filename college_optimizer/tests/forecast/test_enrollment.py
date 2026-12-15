@@ -11,12 +11,12 @@ from test_planning import fixture
 from college_optimizer.adapters import inputs
 from college_optimizer.adapters.reports.enrollment import write_enrollment_reports
 from college_optimizer.adapters.reports.groups import write_group_reports
-from college_optimizer.adapters.project_data import read_intakes
-from college_optimizer.core.demand.enrollment import _check_study_plan, with_intake_enrollments
+from college_optimizer.adapters.forecast import read_intakes
+from college_optimizer.core.demand.forecast.enrollment import _check_study_plan, with_intake_enrollments
 from college_optimizer.core.errors import InputError
 from college_optimizer.core.scheduling.solver import solve
 
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[2]
 REFERENCE=json.loads((ROOT/'extra information/college_output/archive/before_capacity_increase/data/massar_section_templates.json').read_text())
 # Preserve the overloaded 3,032-student regression scenario independently of active intake edits.
 BASELINE=ROOT/'extra information/college_output/archive/before_2300_students'

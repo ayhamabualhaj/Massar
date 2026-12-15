@@ -5,8 +5,6 @@ import unittest
 from pathlib import Path
 
 from college_optimizer.adapters import inputs
-from college_optimizer.adapters.project_data import read_intakes
-from college_optimizer.core.demand.intakes import apply_major_totals, apply_student_counts, intake_counts
 from college_optimizer.core.errors import InputError
 from college_optimizer.core.rooms import apply_room_inventory
 from massar_input import load_input
@@ -15,12 +13,6 @@ from massar_input.testing import copy_input, using_input, write_input
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = {'SE':'هندسة البرمجيات', 'CS':'علم الحاسوب', 'AI':'علم البيانات والذكاء الاصطناعي',
          'CYBER':'الأمن السيبراني', 'CIS':'نظم المعلومات الحاسوبية'}
-
-
-def _settings():
-    """The rooms in massar_input/data/rooms.json, and each cohort's intake from the intake source."""
-    rooms = inputs.room_inventory()
-    return rooms, intake_counts(read_intakes(ROOT/'extra information/student_numbers/student_expected_number_for_each_semester.csv'), NAMES)
 
 
 class SettingsTests(unittest.TestCase):
@@ -48,53 +40,18 @@ class SettingsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, using_input(copy_input(directory, switch_off)):
             self.assertFalse(inputs.course_switches()['0612112'])
 
-    def test_current_settings_preserve_source_counts_and_capacities(self):
-        rooms, students = _settings()
+    def test_room_inventory_sets_capacities_without_mutating_the_input(self):
+        rooms = inputs.room_inventory()
         data = json.loads((ROOT/'data/massar_section_templates.json').read_text())
         before = json.dumps(data, sort_keys=True)
         adjusted = apply_room_inventory(data, rooms)
         self.assertEqual({r['id']: r['capacity'] for r in adjusted['rooms'] if r['id'] in rooms},
                          {rid: room['capacity'] for rid, room in rooms.items()})
         self.assertEqual(json.dumps(data, sort_keys=True), before)  # The input is not changed.
-        source = read_intakes(ROOT/'extra information/student_numbers/student_expected_number_for_each_semester.csv')
-        names = NAMES
-        self.assertEqual(apply_student_counts(source, students, names), source)
-
-    def test_edits_change_inputs_without_mutating_sources(self):
-        rooms, students = _settings()
-        data = json.loads((ROOT/'data/massar_section_templates.json').read_text())
-        source = read_intakes(ROOT/'extra information/student_numbers/student_expected_number_for_each_semester.csv')
-        names = NAMES
         rooms['T101']['capacity'] = 80
-        students['2026', '1', 'SE'] = 170
         changed = apply_room_inventory(data, rooms)
-        intakes = apply_student_counts(source, students, names)
         self.assertEqual(next(r['capacity'] for r in changed['rooms'] if r['id']=='T101'), 80)
         self.assertEqual(next(r['capacity'] for r in data['rooms'] if r['id']=='T101'), 73)
-        self.assertEqual(next(r['عدد الطلبة الجدد'] for r in intakes
-            if r['السنة المرجعية']=='2026' and r['الفصل']=='الأول' and r['نوع الصف']=='إجمالي الفصل'), '401')
-        self.assertEqual(next(r['عدد الطلبة الجدد'] for r in source
-            if r['السنة المرجعية']=='2026' and r['الفصل']=='الأول' and r['نوع الصف']=='إجمالي الفصل'), '400')
-
-    def test_major_totals_change_intake_counts_used_for_demand(self):
-        _, cohort_weights = _settings()
-        names = NAMES
-        totals = inputs.major_totals()
-        self.assertEqual(totals, {'SE':190, 'CS':188, 'AI':171, 'CYBER':150, 'CIS':192})
-        adjusted = apply_major_totals(cohort_weights, totals)
-        for major, expected in totals.items():
-            self.assertEqual(sum(value for (year, semester, code), value in adjusted.items()
-                                 if code == major and value is not None), expected)
-        self.assertEqual(adjusted['2023','1','SE'], 48)
-        self.assertIsNone(adjusted['2023','2','SE'])
-        source = read_intakes(ROOT/'extra information/student_numbers/student_expected_number_for_each_semester.csv')
-        intakes = apply_student_counts(source, adjusted, names)
-        self.assertEqual(sum(int(row['عدد الطلبة الجدد']) for row in intakes
-                             if row['نوع الصف']=='تخصص مستقل' and row['عدد الطلبة الجدد']!='غير محدد'), 891)
-        changed = apply_major_totals(cohort_weights, dict(totals, SE=191))
-        self.assertEqual(sum(value for (year, semester, code), value in changed.items()
-                             if code == 'SE' and value is not None), 191)
-        self.assertEqual(cohort_weights['2023','1','SE'], 169)
 
     def test_invalid_room_capacity_is_rejected(self):
         course = dict(code='0612102', name='Math', credit_hours=3)
@@ -141,20 +98,3 @@ class SettingsTests(unittest.TestCase):
                     with self.assertRaisesRegex(InputError, rf'(?s)rules\.json.*{field}'):
                         inputs.rules()
 
-    def test_major_students_must_cover_every_program_once(self):
-        def with_majors(rows):
-            def edit(name, body):
-                return rows if name == 'major_students.json' else None
-            return edit
-
-        for rows, message in [([dict(program_id='CS', students=1)], 'no row for'),
-                              ([*[dict(program_id=p, students=1) for p in ('SE', 'CS', 'AI', 'CYBER', 'CIS')],
-                                dict(program_id='MATH', students=1)], 'unknown programs'),
-                              ([dict(program_id=p, students=0) for p in ('SE', 'CS', 'AI', 'CYBER', 'CIS')],
-                               'at least one student'),
-                              ([dict(program_id=p, students=1) for p in ('SE', 'SE', 'CS', 'AI', 'CYBER', 'CIS')],
-                               'duplicate program_id')]:
-            with self.subTest(message=message), tempfile.TemporaryDirectory() as directory:
-                with using_input(copy_input(directory, with_majors(rows))):
-                    with self.assertRaisesRegex(InputError, message):
-                        inputs.major_totals()

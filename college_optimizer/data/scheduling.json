@@ -1,26 +1,5 @@
 {
-  "enabled": true,
   "reference_source": "data/massar_section_templates.json",
-  "intake_source": "extra information/student_numbers/student_expected_number_for_each_semester.csv",
-  "years": 4,
-  "semesters_per_year": 2,
-  "scheduling_categories": [
-    "كلية إجباري",
-    "تخصص إجباري",
-    "تخصص اختياري"
-  ],
-  "study_paths_per_program": 3,
-  "plan_semesters": 9,
-  "max_semester_credits": 18,
-  "retain_all_cohorts": true,
-  "study_plan_method": "balanced_prerequisites_v3",
-  "program_names": {
-    "SE": "هندسة البرمجيات",
-    "CS": "علم الحاسوب",
-    "AI": "علم البيانات والذكاء الاصطناعي",
-    "CYBER": "الأمن السيبراني",
-    "CIS": "نظم المعلومات الحاسوبية"
-  },
   "estimated_meeting_courses": [
     "0202100",
     "0302106",
@@ -81,14 +60,8 @@
     "0616466",
     "0616491"
   ],
-  "estimate_missing_profile_meetings": true,
-  "require_positive_course_demand": true,
-  "solver_route_limit": 4,
   "solver_workers": 8,
-  "first_term_credits": 12,
-  "first_term_university_min": 6,
-  "first_term_university_max": 9,
+  "solver_route_limit": 4,
   "university_elective_credits": 9,
-  "major_elective_credits": 9,
-  "basket_credit_limit": 3
+  "major_elective_credits": 9
 }

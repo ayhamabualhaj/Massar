@@ -8,9 +8,9 @@ from unittest.mock import patch
 
 from college_optimizer.adapters import inputs
 from college_optimizer.adapters.scenario import prepare_scenario
-from college_optimizer.core.demand.enrollment import _check_study_plan
+from college_optimizer.core.demand.forecast.enrollment import _check_study_plan
 
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[2]
 DATA=prepare_scenario().data  # the forecast's demand, built from the current input
 CURRICULUM=inputs.curriculum()
 POLICY=DATA['enrollment_generation']
@@ -84,7 +84,7 @@ class PositiveCourseDemandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             snapshot = Path(directory) / 'input.json'
             snapshot.write_text(json.dumps(current), encoding='utf-8')
-            with patch('college_optimizer.core.demand.enrollment._study_plan',
+            with patch('college_optimizer.core.demand.forecast.enrollment._study_plan',
                        side_effect=AssertionError('Unexpected path regeneration')):
                 rebuilt = prepare_scenario(input_path=snapshot).data
         self.assertEqual(rebuilt['enrollment_projection'], current['enrollment_projection'])

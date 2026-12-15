@@ -7,7 +7,6 @@ from pathlib import Path
 
 from college_optimizer.adapters import inputs
 from college_optimizer.adapters.runs import run_store
-from college_optimizer.adapters.scenario import prepare_scenario
 from college_optimizer.core.demand.room_free import allocate_room_free_activity, with_room_free_activities
 from college_optimizer.core.demand.supervision import _solve, check_project_supervisors
 from college_optimizer.core.errors import InputError
@@ -18,9 +17,10 @@ ROOT=Path(__file__).resolve().parents[1]
 
 class RoomFreeActivityTests(unittest.TestCase):
     def setUp(self):
-        self.data=prepare_scenario().data  # the forecast's demand, built from the current input
+        # The input and result of the published run (the reference copy in extra information).
+        self.data=json.loads((ROOT/'extra information/college_output/input_snapshot.json').read_text())
         self.result=json.loads((ROOT/'extra information/college_output/result.json').read_text())
-        self.codes=set(self.data['enrollment_generation']['room_free_course_codes'])
+        self.codes=set(self.data['room_free_course_codes'])
 
     def test_projects_and_training_have_no_events_or_room_workload(self):
         self.assertEqual(len(self.codes),10)

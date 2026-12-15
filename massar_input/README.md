@@ -230,10 +230,10 @@ table until the college edits it (for example, a teacher's load follows their ra
 
 These are Massar's working files. They stay with Massar and the database does not send them:
 
-- The intake file (`college_optimizer/extra information/student_numbers/...`): how the forecast
-  spreads `major_students.json` over the admission years.
-- `college_optimizer/data/`: meeting patterns, the forecast method, the saved study plans and the
-  historical section templates.
+- `college_optimizer/data/`: the historical section templates, meeting patterns and the settings
+  both demand modes use (`scheduling.json`).
+- `college_optimizer/data/forecast/`: the forecast's method, saved study plans and intake file
+  (how the forecast spreads `major_students.json` over the admission years).
 - `student_optimizer/students/`: the planner's example students and `settings.json`.
 
 ## Open questions for the database team

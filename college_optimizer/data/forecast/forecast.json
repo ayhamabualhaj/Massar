@@ -1,0 +1,28 @@
+{
+  "intake_source": "data/forecast/intakes.csv",
+  "years": 4,
+  "semesters_per_year": 2,
+  "scheduling_categories": [
+    "كلية إجباري",
+    "تخصص إجباري",
+    "تخصص اختياري"
+  ],
+  "study_paths_per_program": 3,
+  "plan_semesters": 9,
+  "max_semester_credits": 18,
+  "retain_all_cohorts": true,
+  "study_plan_method": "balanced_prerequisites_v3",
+  "program_names": {
+    "SE": "هندسة البرمجيات",
+    "CS": "علم الحاسوب",
+    "AI": "علم البيانات والذكاء الاصطناعي",
+    "CYBER": "الأمن السيبراني",
+    "CIS": "نظم المعلومات الحاسوبية"
+  },
+  "estimate_missing_profile_meetings": true,
+  "require_positive_course_demand": true,
+  "first_term_credits": 12,
+  "first_term_university_min": 6,
+  "first_term_university_max": 9,
+  "basket_credit_limit": 3
+}

@@ -1,6 +1,6 @@
 """Students per cohort: spread each major's total over its intake cohorts.
 
-The intake table (read by :func:`college_optimizer.adapters.project_data.intakes`) gives each
+The intake table (``data/forecast/intakes.csv``, read by :mod:`college_optimizer.adapters.forecast`) gives each
 cohort's past admissions; these weights share out the totals in
 ``massar_input/data/major_students.json``. Every function returns a new copy of its input.
 """
