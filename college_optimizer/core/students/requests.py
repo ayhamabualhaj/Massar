@@ -5,7 +5,7 @@ same requested courses. Course codes remain strings, including leading zeros.
 
 A few courses were taught in more than one teaching pool. When the pools differ only in room
 type (a lecture hall or a computer lab), requests that do not name a pool are shared out by the
-reference's student numbers, as the intake forecast does. Pools that differ in delivery (online
+reference's student numbers. Pools that differ in delivery (online
 or in person) must be named with ``pool_source_ids``: that is the student's choice.
 """
 
@@ -178,12 +178,13 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
         course_clash_weights=[
             dict(course_codes=list(pair), students=count) for pair, count in sorted(clash_weights.items())
         ],
-        enrollment_generation={'enabled': False},
         group_generation={'enabled': False},
         request_provenance={
             'source': 'supplied_course_requests',
             'request_bundles': len(indexed),
-            'students': sum(r['students'] for r in indexed.values()),
+            # Not a headcount: a student whose courses are split over several requests (the
+            # student planner requests non-core courses one by one) is counted in each of them.
+            'students_summed_over_requests': sum(r['students'] for r in indexed.values()),
             'course_registrations': sum(demand.values()) + sum(activity_demand.values()),
             'timed_course_registrations': sum(demand.values()),
             'room_free_course_registrations': sum(activity_demand.values()),

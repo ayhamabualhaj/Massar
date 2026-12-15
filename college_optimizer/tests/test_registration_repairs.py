@@ -42,7 +42,7 @@ class RegistrationRepairTests(unittest.TestCase):
             status='no_meeting_days',room_free_activity=True,students=None,section_number=1))
         requests=with_course_requests(data,[dict(id='R',students=20,course_codes=['C','PROJECT']),
             dict(id='PROJECT_ONLY',students=3,course_codes=['PROJECT'])])
-        self.assertEqual(requests['request_provenance']['students'],23)
+        self.assertEqual(requests['request_provenance']['students_summed_over_requests'],23)
         self.assertEqual(requests['request_provenance']['course_registrations'],43)
         self.assertEqual(requests['request_provenance']['room_free_only_students'],3)
         self.assertEqual(len(requests['groups']),1)
