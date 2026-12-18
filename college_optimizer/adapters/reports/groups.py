@@ -127,16 +127,38 @@ def write_group_reports(data, result, directory, allow_unscheduled=False):
         'not_selected_this_semester': 'لم تختر المادة في الفصل الحالي وفق خطة التقدم المفترضة',
         'non_meeting_course': 'مادة بلا لقاءات؛ لا تفتح لها شعب تدريس أو تفرض تعارضات زمنية',
     }
+    # The inference report counts the groups as the forecast built them. Two later steps take
+    # students out of them: closing courses too small for any room (before solving, listed in
+    # closed_courses) and missed courses (during solving, students_may_miss_courses).
+    input_sections = {s['id']: s for s in data['sections']}
+    in_input = Counter()
+    for group in data['groups']:
+        for sid in group['section_ids']:
+            in_input[input_sections[sid]['course_code']] += group['students']
+    missed = Counter()
+    for row in result.get('missed_courses', []):
+        missed[row['course_code']] += row['students']
+    closed_codes = {row['course_code'] for row in data.get('closed_courses', [])}
+    for code in set(in_input) | set(assigned):
+        if assigned[code] != in_input[code] - missed[code]:
+            raise ValueError(f'{code}: exported group enrollment differs from the input groups less missed courses.')
     coverage = []
+    closed_total = 0
     for row in data['group_inference']['course_coverage']:
-        if assigned[row['course_code']] != row['modeled_students']:
-            raise ValueError('Exported group enrollment differs from the inference report.')
+        code = row['course_code']
+        closed = row['modeled_students'] - in_input[code]
+        closed_total += closed
+        if closed and code not in closed_codes:
+            raise ValueError(f'{code}: the input groups differ from the inference report.')
         coverage.append(
             {
                 'رقم المادة': row['course_code'],
                 'اسم المادة': row['course_name'],
                 'إجمالي الطلبة': row['students'] if row['students'] is not None else 'غير محدد',
                 'طلبة ضمن مجموعات مستنتجة': row['modeled_students'],
+                'طلبة في مادة مغلقة': closed,
+                'طلبة لم تتسع لهم الجداول': missed[code],
+                'طلبة المجموعات في الجدول': assigned[code],
                 'طلبة بلا ربط بمجموعات': row['unmodeled_students']
                 if row['unmodeled_students'] is not None
                 else 'غير محدد',
@@ -153,6 +175,9 @@ def write_group_reports(data, result, directory, allow_unscheduled=False):
             'اسم المادة',
             'إجمالي الطلبة',
             'طلبة ضمن مجموعات مستنتجة',
+            'طلبة في مادة مغلقة',
+            'طلبة لم تتسع لهم الجداول',
+            'طلبة المجموعات في الجدول',
             'طلبة بلا ربط بمجموعات',
             'توزيع التخصصات المفترض',
             'التفسير',
@@ -165,6 +190,8 @@ def write_group_reports(data, result, directory, allow_unscheduled=False):
         input_group_count=len(data['groups']),
         group_count=len(chosen['groups']),
         solver_status=result['status'],
+        closed_course_group_students=closed_total,
+        missed_course_registrations=sum(missed.values()),
         groups=chosen['groups'],
         solved_section_coverage=result.get('coverage'),
     )
