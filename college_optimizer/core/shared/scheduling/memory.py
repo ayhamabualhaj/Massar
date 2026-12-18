@@ -13,7 +13,12 @@ DEFAULT_MEMORY_MB = 16384
 
 
 def memory_mb():
-    """Current Linux process RSS, including the native solver allocation."""
+    """Current Linux process RSS, including the native solver allocation.
+
+    A deliberate exception to the rule that core/ reads no files: /proc/self/status is the
+    operating system's live memory figure for this process, not input data, and the search
+    has to read it while it runs.
+    """
     try:
         for line in Path('/proc/self/status').read_text().splitlines():
             if line.startswith('VmRSS:'):

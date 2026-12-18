@@ -1,6 +1,5 @@
 """Run section planning or schedule a fixed list of sections."""
 
-import copy
 
 from college_optimizer.core.shared.errors import need
 from college_optimizer.core.shared.scheduling import fixed
@@ -39,8 +38,4 @@ def solve(
             hints=hints.get('assignments') if isinstance(hints, dict) else hints,
         )
         return dict(result, day_numbering=SUNDAY_FIRST)
-    result = solve_sections(data, optimize=optimize, seconds=seconds, hints=hints)
-    for key in ('group_inference', 'enrollment_projection'):
-        if data.get(key):
-            result[key] = copy.deepcopy(data[key])
-    return result
+    return solve_sections(data, optimize=optimize, seconds=seconds, hints=hints)

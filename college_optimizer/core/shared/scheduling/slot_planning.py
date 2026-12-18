@@ -666,7 +666,7 @@ def _extract(ctx, solver, opened, loads, sources, routes, missed_vars=None):
     return effective, assignments, missed
 
 
-def _section_summary(ctx, effective, lower, bound, seconds):
+def section_summary(ctx, effective, lower, bound, seconds):
     count = len(effective['sections'])
     minimum_proven = count == lower
     courses = defaultdict(lambda: dict(students=0, input_sections=0, opened_sections=0))
@@ -687,7 +687,7 @@ def _section_summary(ctx, effective, lower, bound, seconds):
     )
 
 
-def _current_hint(ctx, hint):
+def current_hint(ctx, hint):
     """Rebuild descriptive and eligibility fields from the current input before checking a seed."""
     if not hint or not hint.get('planned_sections') or 'planned_groups' not in hint:
         return None
@@ -789,7 +789,7 @@ def solve_slot_sections(
         }
         model.add(sum(var.Not() if tag in old_tags else var for tag, var in opened.items()) >= 1)
     previous = hints
-    hints = _current_hint(ctx, hints)
+    hints = current_hint(ctx, hints)
     hint_applied = _apply_hint(ctx, model, opened, loads, routes, hints)
     seeded_sections = first_plan = 0
     workers = data.get('solver_workers', 4)
@@ -859,7 +859,7 @@ def solve_slot_sections(
             retained.update(has_solution=True, preference_status='NOT_RUN')
             effective = planned_data(data, retained)
             retained['coverage'] = fixed.group_coverage(prepare(effective))
-            retained['section_plan'] = _section_summary(
+            retained['section_plan'] = section_summary(
                 ctx, effective, lower, None, result['search_statistics']['search_seconds']
             )
             retained['planning_status'] = (
@@ -919,7 +919,7 @@ def solve_slot_sections(
         planned_groups=effective['groups'],
         planning_status='OPTIMAL' if minimum_proven else 'FEASIBLE',
         preference_status='NOT_RUN',
-        section_plan=_section_summary(ctx, effective, lower, solver.best_objective_bound, solver.wall_time),
+        section_plan=section_summary(ctx, effective, lower, solver.best_objective_bound, solver.wall_time),
         solver_seconds=time.monotonic() - beginning,
         missed_courses=missed,
     )
