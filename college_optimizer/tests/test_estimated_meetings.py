@@ -6,9 +6,9 @@ from pathlib import Path
 from college_optimizer.adapters import inputs
 from college_optimizer.adapters.project_data import meeting_patterns
 from college_optimizer.adapters.reports.timetable import table_rows
-from college_optimizer.core.shared.demand.estimated_meetings import with_estimated_meetings
 from college_optimizer.core.shared.errors import InputError
 from college_optimizer.core.shared.scheduling.solver import solve
+from college_optimizer.core.shared.setup.estimated_meetings import with_estimated_meetings
 
 ROOT=Path(__file__).resolve().parents[1]
 

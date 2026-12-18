@@ -11,8 +11,8 @@ from college_optimizer.adapters.forecast import read_intakes
 from college_optimizer.adapters.forecast_reports import write_enrollment_reports
 from college_optimizer.adapters.project_data import meeting_patterns
 from college_optimizer.core.forecast.enrollment import _check_study_plan, with_intake_enrollments
-from college_optimizer.core.shared.demand.estimated_meetings import with_estimated_meetings
 from college_optimizer.core.shared.scheduling.solver import solve
+from college_optimizer.core.shared.setup.estimated_meetings import with_estimated_meetings
 
 ROOT=Path(__file__).resolve().parents[2]
 SNAPSHOT=json.loads((ROOT/'extra information/college_output/archive/before_positive_course_demand/data/massar_data_v2.json').read_text())

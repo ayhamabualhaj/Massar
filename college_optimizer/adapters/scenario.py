@@ -17,9 +17,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from college_optimizer.adapters import forecast, inputs, reference
-from college_optimizer.core.shared.demand.teachers import with_teachers
 from college_optimizer.core.shared.scheduling.supervision import check_project_supervisors
 from college_optimizer.core.shared.sections import close_small_courses, with_course_rooms
+from college_optimizer.core.shared.setup.teachers import with_teachers
 from college_optimizer.core.shared.weekdays import sunday_input
 from college_optimizer.core.students.requests import with_course_requests
 

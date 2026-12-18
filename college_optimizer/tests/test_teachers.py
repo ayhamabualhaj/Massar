@@ -8,11 +8,11 @@ from pathlib import Path
 from test_planning import fixture
 
 from college_optimizer.adapters import inputs
-from college_optimizer.core.shared.demand.teachers import with_teachers
 from college_optimizer.core.shared.errors import InputError
 from college_optimizer.core.shared.scheduling.checker import inspect_solution
 from college_optimizer.core.shared.scheduling.solver import solve
 from college_optimizer.core.shared.sections import planned_data
+from college_optimizer.core.shared.setup.teachers import with_teachers
 from college_optimizer.core.shared.validation import prepare
 from massar_input.testing import using_input, write_input
 
