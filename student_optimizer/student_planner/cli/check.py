@@ -92,7 +92,7 @@ def main(argv=None):
     print(f"Timetable check ({args.timetable}): {total} students.")
     for status in (FULL, PARTIAL, NONE, NOTHING):
         print(f"  {status}: {statuses[status]}")
-    print(f"With swaps (dropping the courses that stop them, taking other eligible ones):")
+    print("With swaps (dropping the courses that stop them, taking other eligible ones):")
     print(f"  {SWAPPED}: {statuses[SWAPPED]} of {statuses[NONE] + statuses[PARTIAL]}; "
           f"a full term for {statuses[FULL] + statuses[SWAPPED]} of "
           f"{total - statuses[NOTHING]} students")
