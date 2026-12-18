@@ -11,6 +11,7 @@ from collections import defaultdict
 
 from ortools.sat.python import cp_model
 
+from college_optimizer.core.shared.budget import repeatable_search
 from college_optimizer.core.shared.scheduling.checker import inspect_solution
 from college_optimizer.core.shared.validation import prepare
 
@@ -69,6 +70,8 @@ def fit_rooms(result, effective, workers=1, seconds=ROOM_FIT_SECONDS):
     solver.parameters.max_time_in_seconds = seconds
     solver.parameters.num_workers = workers
     solver.parameters.random_seed = 0
+    # Runs after the time budget, so only the repeatable settings apply, not the deadline.
+    repeatable_search(solver)
     status = solver.solve(model)
     before = sum(capacity[a['room_id']] for a in assignments if a['event_id'] in choices)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):

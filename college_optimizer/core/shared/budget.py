@@ -29,13 +29,23 @@ def remaining(seconds: float) -> float:
     return min(seconds, available)
 
 
-def configure_search(solver):
+def repeatable_search(solver):
+    """With --deterministic-work, make the search give the same answer on every run.
+
+    One worker, a fixed seed and a limit in work units instead of seconds: the result then
+    depends only on the input, not on the machine's speed or thread timing.
+    """
     work = _work.get()
     if work is not None:
         solver.parameters.num_workers = 1
         solver.parameters.random_seed = 0
         solver.parameters.max_deterministic_time = work
         solver.parameters.max_time_in_seconds = float('inf')
+
+
+def configure_search(solver):
+    """Apply --deterministic-work and keep the search inside the command's time budget."""
+    repeatable_search(solver)
     solver.parameters.max_time_in_seconds = remaining(solver.parameters.max_time_in_seconds)
 
 

@@ -14,7 +14,7 @@ from itertools import pairwise
 
 from ortools.sat.python import cp_model
 
-from college_optimizer.core.shared.budget import remaining
+from college_optimizer.core.shared.budget import configure_search, remaining
 from college_optimizer.core.shared.errors import need
 from college_optimizer.core.shared.scheduling import fixed
 from college_optimizer.core.shared.scheduling.checker import check_enrollments, inspect_solution
@@ -599,6 +599,7 @@ def _first_plan(data, route_limit, seconds, workers):
     solver.parameters.num_workers = workers
     solver.parameters.random_seed = 0
     if solver.solve(model) not in (cp_model.FEASIBLE, cp_model.OPTIMAL):
+    configure_search(solver)
         return None
     return {
         v.name: solver.value(model.get_int_var_from_proto_index(i))

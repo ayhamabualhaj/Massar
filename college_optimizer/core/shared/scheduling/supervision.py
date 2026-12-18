@@ -14,6 +14,7 @@ from collections import defaultdict
 
 from ortools.sat.python import cp_model
 
+from college_optimizer.core.shared.budget import repeatable_search
 from college_optimizer.core.shared.errors import need
 from college_optimizer.core.shared.scheduling.checker import inspect_solution
 from college_optimizer.core.shared.sections import (
@@ -93,6 +94,8 @@ def _solve(pending, taken, room_minutes=None, base_minutes=None):
     solver = cp_model.CpSolver()
     solver.parameters.num_workers = 1
     solver.parameters.max_time_in_seconds = 30.0
+    # Runs after the time budget, so only the repeatable settings apply, not the deadline.
+    repeatable_search(solver)
     if solver.solve(model) not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         return None
     return [
