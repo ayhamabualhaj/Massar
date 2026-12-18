@@ -152,12 +152,9 @@ def _run(root, args, out, state, run_dir):
     started = time.monotonic()
     scenario = prepare_scenario(args.input, args.requests, fixed_sections=args.fixed_sections)
     data = scenario.data
-    forecast = data.get('enrollment_generation', {})
     data['solver_memory_limit_mb'] = args.memory_mb
-    data['solver_workers'] = args.workers or data.get('solver_workers', forecast.get('solver_workers', 4))
-    data['solver_route_limit'] = args.routes or data.get(
-        'solver_route_limit', forecast.get('solver_route_limit', 3)
-    )
+    data['solver_workers'] = args.workers or data.get('solver_workers', 4)
+    data['solver_route_limit'] = args.routes or data.get('solver_route_limit', 3)
     if args.deterministic_work is not None:
         data.update(solver_workers=1, deterministic_work=args.deterministic_work)
     budget = (

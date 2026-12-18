@@ -64,13 +64,9 @@ def _college_rules(rules):
     )
 
 
-def _student_demand(teaching, requests_path, shared):
+def _student_demand(teaching, requests_path):
     """Students mode: one request per student course list, on the teaching reference."""
     data = with_course_requests(teaching, _read_json(requests_path))
-    # The search settings in data/scheduling.json apply to the course requests.
-    for key in ('solver_workers', 'solver_route_limit'):
-        if key in shared:
-            data.setdefault(key, shared[key])
     print('Demand source: supplied course requests.')
     return data
 
@@ -138,7 +134,7 @@ def prepare_scenario(
 
     if requests_path:
         source = 'supplied_course_requests'
-        data = _student_demand(teaching, requests_path, shared)
+        data = _student_demand(teaching, requests_path)
     elif fresh:
         source = 'intake_forecast'
         if projected_again:
@@ -148,6 +144,12 @@ def prepare_scenario(
         data, teaching = forecast.forecast_demand(teaching, curriculum, policy, cached)
     else:
         source, data = 'section_counts', saved
+
+    # The search settings (data/scheduling.json, or those saved with the input) apply in every
+    # mode, unless the input brings its own.
+    for key in ('solver_workers', 'solver_route_limit'):
+        if key in shared:
+            data.setdefault(key, shared[key])
 
     # Planning rules and teachers apply to generated demand (forecast or course requests).
     if source != 'section_counts':
