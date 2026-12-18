@@ -10,8 +10,8 @@ from test_planning import fixture
 
 from college_optimizer.adapters import inputs
 from college_optimizer.adapters.forecast import read_intakes
+from college_optimizer.adapters.forecast_groups import write_group_reports
 from college_optimizer.adapters.forecast_reports import write_enrollment_reports
-from college_optimizer.adapters.reports.groups import write_group_reports
 from college_optimizer.core.forecast.enrollment import _check_study_plan, with_intake_enrollments
 from college_optimizer.core.shared.errors import InputError
 from college_optimizer.core.shared.scheduling.solver import solve

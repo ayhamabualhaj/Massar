@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from college_optimizer.adapters.reports.groups import write_group_reports
+from college_optimizer.adapters.forecast_groups import write_group_reports
 from college_optimizer.core.shared.sections import close_small_courses
 
 from .test_enrollment import SNAPSHOT

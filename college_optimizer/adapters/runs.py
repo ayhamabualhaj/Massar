@@ -18,9 +18,9 @@ except ImportError:  # Windows
     fcntl = None
 
 
+from college_optimizer.adapters.forecast_groups import write_group_reports
 from college_optimizer.adapters.forecast_reports import write_enrollment_reports
 from college_optimizer.adapters.reports.audit import write_audit_reports
-from college_optimizer.adapters.reports.groups import write_group_reports
 from college_optimizer.adapters.reports.timetable import TABLE_COLUMNS, major_views, table_rows, teacher_views
 from college_optimizer.core.shared.errors import need
 from college_optimizer.core.shared.not_offered import COLUMNS as NOT_OFFERED_COLUMNS
@@ -124,12 +124,10 @@ def write_outputs(scenario, result: Result, run_dir: Path) -> Result:
         by_teacher.mkdir(exist_ok=True)
         for name, teacher_rows in teacher_views(data, rows, result).items():
             _write_csv(teacher_rows, by_teacher / f'{_filename(name)}.csv', TABLE_COLUMNS)
-    if result['has_solution'] or demand_run:
-        if data.get('group_inference'):
-            write_group_reports(data, result, information / 'student_groups', allow_unscheduled=demand_run)
-    else:
+    if not result['has_solution'] and not demand_run:
         print('No feasible timetable. timetable.csv contains headers only; see result.json for diagnostics.')
-    if scenario.demand_source == 'intake_forecast':  # Forecast mode only (adapters/forecast_reports.py).
+    if scenario.demand_source == 'intake_forecast':  # Forecast mode only (adapters/forecast_*.py).
+        write_group_reports(data, result, information / 'student_groups', allow_unscheduled=True)
         write_enrollment_reports(data, result, scenario.curriculum, information / 'student_numbers')
     if demand_run:
         print(f'Capacity-only section lower bound: {result.get("required_sections_lower_bound")}')

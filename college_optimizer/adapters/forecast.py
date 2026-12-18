@@ -5,7 +5,8 @@ the forecast needs and nothing else uses is kept apart, so the mode can be remov
 deleting it and the two forecast branches, in :mod:`college_optimizer.adapters.scenario`
 (``elif fresh:``) and :mod:`college_optimizer.adapters.runs` (``if scenario.demand_source == 'intake_forecast':``):
 
-- this module (its files and the projection steps) and ``forecast_reports.py`` (its reports);
+- this module (its files and the projection steps), ``forecast_reports.py`` and
+  ``forecast_groups.py`` (its reports);
 - ``core/forecast/`` (the study plans, cohorts and intake arithmetic);
 - ``tests/forecast/``;
 - ``data/forecast/``: ``forecast.json`` (the method), ``study_plans.json`` (saved study plans

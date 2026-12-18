@@ -1,4 +1,5 @@
-"""Export inferred-group membership, evidence, and enrollment gaps."""
+"""Forecast mode's group reports: each cohort group's courses and sections, and the students
+per course left out by closed or missed courses."""
 
 import csv
 import json
