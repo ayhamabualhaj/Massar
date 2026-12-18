@@ -26,10 +26,12 @@ class RoomFreeActivityTests(unittest.TestCase):
         self.codes=set(self.data['room_free_course_codes'])
 
     def test_projects_and_training_have_no_events_or_room_workload(self):
-        self.assertEqual(len(self.codes),10)
+        # Every graduation project and field training course someone takes, and only those.
+        self.assertTrue(self.codes)
+        self.assertEqual(self.codes,{s['course_code'] for s in self.data['sections'] if s.get('room_free_activity')})
         ctx=prepare(self.data)
         activities=[s for s in self.data['sections'] if s['course_code'] in self.codes]
-        self.assertGreater(len(activities),10)
+        self.assertGreater(len(activities),len(self.codes))
         for activity in activities:
             self.assertEqual(activity['status'],'no_meeting_days')
             self.assertTrue(activity['room_free_activity'])
