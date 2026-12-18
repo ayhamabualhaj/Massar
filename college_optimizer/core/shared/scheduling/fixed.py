@@ -141,34 +141,11 @@ def solve_fixed(
         result['status'] = 'INFEASIBLE'
         return result
 
-    model = cp_model.CpModel()
-    starts = {
-        event_id: model.new_int_var_from_domain(
-            cp_model.Domain.from_values(ctx['patterns'][event['pattern_id']]['starts']),
-            f'start@{event_id}',
-        )
-        for event_id, event in ctx['events'].items()
-    }
-    room_choices = add_room_constraints(model, ctx, starts)
-    teacher_choices = add_teacher_constraints(model, ctx, starts)
-    idle_minutes = add_group_constraints(model, ctx, starts)
-    staff_cost = getattr(model, 'load_cost', 0)  # Extra-hour preferences (massar_input/data/rules.json).
-    staff_cost += NO_TEACHER_WEIGHT * sum(model.no_teacher)
-    if optimize:
-        add_objective(model, ctx, starts, idle_minutes, staff_cost)
-    elif model.no_teacher:
-        model.minimize(sum(model.no_teacher))  # Even without preferences, staff every section possible.
+    model, starts, room_choices, teacher_choices = _build_model(ctx, optimize)
 
     if keep_apart:
         result['clash_pairs_kept_apart'] = _keep_clashes_apart(model, ctx, starts, hints)
-    for assignment in hints or []:
-        event_id = assignment['event_id']
-        model.add_hint(starts[event_id], assignment['start'])
-        for room_id, selected in room_choices.get(event_id, {}).items():
-            model.add_hint(selected, int(room_id == assignment['room_id']))
-        if assignment.get('teacher_id') is not None:
-            for tid, selected in teacher_choices.get(event_id, {}).items():
-                model.add_hint(selected, int(tid == assignment['teacher_id']))
+    _add_hints(model, hints, starts, room_choices, teacher_choices)
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = max(0.0, deadline - time.monotonic())
@@ -190,17 +167,7 @@ def solve_fixed(
         memory_limit_mb=memory_limit, observed_peak_rss_mb=peak_memory, stopped_for_memory=memory_stopped
     )
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        if memory_stopped:
-            result['diagnostics'] = [
-                f'Search stopped at the {memory_limit} MB process memory budget; feasibility remains unknown.'
-            ]
-            return result
-        messages = {
-            'INFEASIBLE': 'Hard constraints cannot all be satisfied.',
-            'UNKNOWN': 'No solution or infeasibility proof before search stopped.',
-            'MODEL_INVALID': model.validate(),
-        }
-        result['diagnostics'] = [messages.get(result['status'], 'No usable solution.')]
+        result['diagnostics'] = _failure_diagnostics(result['status'], memory_stopped, memory_limit, model)
         return result
 
     assignments = _read_assignments(ctx, solver, starts, room_choices, teacher_choices)
@@ -222,3 +189,49 @@ def solve_fixed(
     result['assignments'] = assignments
     result['coverage'] = group_coverage(ctx)
     return result
+
+
+def _build_model(ctx, optimize):
+    """The timetable model: a start time per event, rooms, teachers, group clashes, the objective."""
+    model = cp_model.CpModel()
+    starts = {
+        event_id: model.new_int_var_from_domain(
+            cp_model.Domain.from_values(ctx['patterns'][event['pattern_id']]['starts']),
+            f'start@{event_id}',
+        )
+        for event_id, event in ctx['events'].items()
+    }
+    room_choices = add_room_constraints(model, ctx, starts)
+    teacher_choices = add_teacher_constraints(model, ctx, starts)
+    idle_minutes = add_group_constraints(model, ctx, starts)
+    staff_cost = getattr(model, 'load_cost', 0)  # Extra-hour preferences (massar_input/data/rules.json).
+    staff_cost += NO_TEACHER_WEIGHT * sum(model.no_teacher)
+    if optimize:
+        add_objective(model, ctx, starts, idle_minutes, staff_cost)
+    elif model.no_teacher:
+        model.minimize(sum(model.no_teacher))  # Even without preferences, staff every section possible.
+    return model, starts, room_choices, teacher_choices
+
+
+def _add_hints(model, hints, starts, room_choices, teacher_choices):
+    """Suggest each hinted assignment's start, room and teacher to the solver."""
+    for assignment in hints or []:
+        event_id = assignment['event_id']
+        model.add_hint(starts[event_id], assignment['start'])
+        for room_id, selected in room_choices.get(event_id, {}).items():
+            model.add_hint(selected, int(room_id == assignment['room_id']))
+        if assignment.get('teacher_id') is not None:
+            for tid, selected in teacher_choices.get(event_id, {}).items():
+                model.add_hint(selected, int(tid == assignment['teacher_id']))
+
+
+def _failure_diagnostics(status, memory_stopped, memory_limit, model):
+    """Why the search found no timetable."""
+    if memory_stopped:
+        return [f'Search stopped at the {memory_limit} MB process memory budget; feasibility remains unknown.']
+    messages = {
+        'INFEASIBLE': 'Hard constraints cannot all be satisfied.',
+        'UNKNOWN': 'No solution or infeasibility proof before search stopped.',
+        'MODEL_INVALID': model.validate(),
+    }
+    return [messages.get(status, 'No usable solution.')]

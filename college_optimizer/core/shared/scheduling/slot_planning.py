@@ -36,11 +36,31 @@ def _build(ctx, route_limit):
     With ``students_may_miss_courses``, a route may leave out a course it cannot fit (its
     students take it outside the college or in a later term). Each missed registration
     costs more than any number of sections, so the search misses as few as it can.
+
+    The steps, in the order they add to the model: the sections each course may open
+    (_add_section_options), the teachers' weekly limits, the students' routes through
+    them (_add_routes), seats matched to the students who attend (_link_seats_to_routes),
+    and the objective (_set_objective).
     """
     data = ctx['data']
     soft = bool(data.get('students_may_miss_courses'))
     model = cp_model.CpModel()
     model.missed = {}
+    options, opened, loads, sources, supply = _add_section_options(model, ctx, soft)
+    teacher_over, teacher_most = _add_teacher_hour_limits(model, ctx, opened)
+    routes, demand_by_time = _add_routes(model, ctx, route_limit, options, supply, soft)
+    _link_seats_to_routes(model, options, loads, demand_by_time, supply, soft)
+    _set_objective(model, ctx, opened, teacher_over, teacher_most, soft)
+    return model, opened, loads, sources, routes
+
+
+def _add_section_options(model, ctx, soft):
+    """Every section each course may open: one per meeting pattern, start time and fitting room.
+
+    Rooms cannot hold two sections at once. Without ``students_may_miss_courses`` each course
+    seats exactly its demand (_add_course_bounds).
+    """
+    data = ctx['data']
     pools = defaultdict(list)
     for sid in ctx['section_event']:
         section = ctx['sections'][sid]
@@ -108,53 +128,62 @@ def _build(ctx, route_limit):
         if soft:
             # Seats match the students who attend, set once the routes are built.
             continue
-        model.add(sum(load for (option, _), load in loads.items() if option[0] == key) == demand)
-        # Expose the proven per-course capacity bound to search directly.
-        maximum = (
-            demand
-            if key[1] == 'online'
-            else max(
-                (
+        _add_course_bounds(model, ctx, key, demand, loads, opened, pool_opened)
+    for intervals in daily.values():
+        model.add_no_overlap(intervals)
+    return options, opened, loads, sources, supply
+
+
+def _add_course_bounds(model, ctx, key, demand, loads, opened, pool_opened):
+    """Seat a course's whole demand and open at least as many sections as its rooms require."""
+    data = ctx['data']
+    model.add(sum(load for (option, _), load in loads.items() if option[0] == key) == demand)
+    # Expose the proven per-course capacity bound to search directly.
+    maximum = (
+        demand
+        if key[1] == 'online'
+        else max(
+            (
+                room['capacity']
+                for room in ctx['rooms'].values()
+                if room['type'] in data['compatibility'][key[2]]
+            ),
+            default=0,
+        )
+    )
+    if maximum:
+        minimum = math.ceil(demand / maximum)
+        model.add(sum(pool_opened) >= minimum)
+        if key[1] != 'online':
+            # At the capacity minimum, some courses must use the scarce
+            # larger rooms. Expose those integer covers directly; extra
+            # sections remain allowed when a larger room is unavailable.
+            capacities = sorted(
+                {
                     room['capacity']
                     for room in ctx['rooms'].values()
                     if room['type'] in data['compatibility'][key[2]]
-                ),
-                default=0,
+                }
             )
-        )
-        if maximum:
-            minimum = math.ceil(demand / maximum)
-            model.add(sum(pool_opened) >= minimum)
-            if key[1] != 'online':
-                # At the capacity minimum, some courses must use the scarce
-                # larger rooms. Expose those integer covers directly; extra
-                # sections remain allowed when a larger room is unavailable.
-                capacities = sorted(
-                    {
-                        room['capacity']
-                        for room in ctx['rooms'].values()
-                        if room['type'] in data['compatibility'][key[2]]
-                    }
-                )
-                tight = None
-                for threshold in capacities[:-1]:
-                    large_required = math.ceil(max(0, demand - threshold * minimum) / (maximum - threshold))
-                    if not large_required:
-                        continue
-                    if tight is None:
-                        tight = model.new_bool_var(f'minimum_count@{key}')
-                        model.add(sum(pool_opened) == minimum).only_enforce_if(tight)
-                        model.add(sum(pool_opened) >= minimum + 1).only_enforce_if(tight.Not())
-                    large = [
-                        var
-                        for (option, rid), var in opened.items()
-                        if option[0] == key and ctx['rooms'][rid]['capacity'] > threshold
-                    ]
-                    model.add(sum(large) >= large_required).only_enforce_if(tight)
-    for intervals in daily.values():
-        model.add_no_overlap(intervals)
-    teacher_over, teacher_most = _add_teacher_hour_limits(model, ctx, opened)
+            tight = None
+            for threshold in capacities[:-1]:
+                large_required = math.ceil(max(0, demand - threshold * minimum) / (maximum - threshold))
+                if not large_required:
+                    continue
+                if tight is None:
+                    tight = model.new_bool_var(f'minimum_count@{key}')
+                    model.add(sum(pool_opened) == minimum).only_enforce_if(tight)
+                    model.add(sum(pool_opened) >= minimum + 1).only_enforce_if(tight.Not())
+                large = [
+                    var
+                    for (option, rid), var in opened.items()
+                    if option[0] == key and ctx['rooms'][rid]['capacity'] > threshold
+                ]
+                model.add(sum(large) >= large_required).only_enforce_if(tight)
 
+
+def _add_routes(model, ctx, route_limit, options, supply, soft):
+    """Split each group into up to ``route_limit`` routes, each attending one section per course."""
     routes, demand_by_time = [], defaultdict(list)
     for gid, group in ctx['groups'].items():
         keys = sorted({section_pool(ctx['sections'][sid], ctx['patterns']) for sid in group['section_ids']})
@@ -204,6 +233,11 @@ def _build(ctx, route_limit):
         model.add(sum(sizes) == group['students'])
         for first, second in pairwise(sizes):
             model.add(first >= second)
+    return routes, demand_by_time
+
+
+def _link_seats_to_routes(model, options, loads, demand_by_time, supply, soft):
+    """No meeting time holds more students than its sections seat (exactly, when courses may be missed)."""
     for key, course_options in options.items():
         for option in course_options:
             model.add(sum(demand_by_time[option]) <= sum(supply[option]))
@@ -212,6 +246,10 @@ def _build(ctx, route_limit):
                 sum(load for (option, _), load in loads.items() if option[0] == key)
                 == sum(count for option in course_options for count in demand_by_time[option])
             )
+
+
+def _set_objective(model, ctx, opened, teacher_over, teacher_most, soft):
+    """Fewest missed registrations, then teaching over the limits, then sections and clashes."""
     clash, clash_most = _course_clashes(model, ctx, opened)
     sections = SECTION_COST * sum(opened.values()) if clash_most else sum(opened.values())
     section_most = (SECTION_COST if clash_most else 1) * len(opened)
@@ -227,7 +265,6 @@ def _build(ctx, route_limit):
         )
     else:
         model.minimize(teacher + sections + clash)
-    return model, opened, loads, sources, routes
 
 
 # Course clashes are counted in students times CLASH_SLOT minutes of overlap on one day. One
@@ -774,20 +811,7 @@ def solve_slot_sections(
         )
     model, opened, loads, sources, routes = _build(ctx, route_limit)
     if exclude:
-        # Try a different set of placements after the chosen sections could not be staffed.
-        old_sections = {s['id']: s for s in exclude['planned_sections']}
-        old_tags = {
-            (
-                (
-                    section_pool(old_sections[a['event_id']], ctx['patterns']),
-                    old_sections[a['event_id']]['pattern_id'],
-                    a['start'],
-                ),
-                a['room_id'],
-            )
-            for a in exclude['assignments']
-        }
-        model.add(sum(var.Not() if tag in old_tags else var for tag, var in opened.items()) >= 1)
+        _exclude_previous_plan(model, ctx, opened, exclude)
     previous = hints
     hints = current_hint(ctx, hints)
     hint_applied = _apply_hint(ctx, model, opened, loads, routes, hints)
@@ -803,6 +827,65 @@ def solve_slot_sections(
             if values:
                 first_plan = _hint_first_plan(model, values)
     build_seconds = time.monotonic() - beginning
+    solver = _make_solver(seconds, build_seconds, hint_applied, handoff_at, workers, progress, beginning)
+    memory_limit = data.get('solver_memory_limit_mb', 16384)
+    need(type(memory_limit) is int and memory_limit >= 256, 'Invalid memory limit.')
+    status, memory_stopped, peak = solve_with_memory_limit(solver, model, memory_limit, handoff_at=handoff_at)
+    result['restricted_search_status'] = solver.status_name(status)
+    result['search_statistics'] = dict(
+        build_seconds=build_seconds,
+        search_seconds=time.monotonic() - beginning - build_seconds,
+        student_units=len(routes),
+        candidate_sections=len(opened),
+        variables=len(model.proto.variables),
+        workers=solver.parameters.num_workers,
+        observed_peak_rss_mb=peak,
+        memory_limit_mb=memory_limit,
+        stopped_for_memory=memory_stopped,
+        backend='room_time_slots',
+        route_limit=route_limit,
+        incumbent_hint_applied=hint_applied,
+        previous_sections_hinted=seeded_sections,
+        first_plan_variables_hinted=first_plan,
+    )
+    if status not in (cp_model.FEASIBLE, cp_model.OPTIMAL):
+        if hint_applied is True and status == cp_model.UNKNOWN:
+            return _retained_result(result, data, ctx, hints, lower, beginning)
+        if status == cp_model.MODEL_INVALID:
+            result.update(status='MODEL_INVALID', diagnostics=[model.validate()])
+        else:
+            result['diagnostics'] = (
+                [
+                    f'Search stopped at the {memory_limit} MB process memory budget; feasibility remains unknown.'
+                ]
+                if memory_stopped
+                else ['No timetable found in the bounded-route search; full feasibility remains unknown.']
+            )
+        result['solver_seconds'] = time.monotonic() - beginning
+        return result
+    return _finish(result, ctx, solver, model, opened, loads, sources, routes, lower, beginning)
+
+
+def _exclude_previous_plan(model, ctx, opened, exclude):
+    """Require at least one placement to differ from ``exclude``, a plan that could not be staffed."""
+    # Try a different set of placements after the chosen sections could not be staffed.
+    old_sections = {s['id']: s for s in exclude['planned_sections']}
+    old_tags = {
+        (
+            (
+                section_pool(old_sections[a['event_id']], ctx['patterns']),
+                old_sections[a['event_id']]['pattern_id'],
+                a['start'],
+            ),
+            a['room_id'],
+        )
+        for a in exclude['assignments']
+    }
+    model.add(sum(var.Not() if tag in old_tags else var for tag, var in opened.items()) >= 1)
+
+
+def _make_solver(seconds, build_seconds, hint_applied, handoff_at, workers, progress, beginning):
+    """The solver for the compact search: its time budget, workers and optional progress lines."""
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = max(0.001, seconds - build_seconds)
     if hint_applied is True and handoff_at is not None:
@@ -831,75 +914,50 @@ def solve_slot_sections(
                 last[0] = now
 
         solver.log_callback = log
-    memory_limit = data.get('solver_memory_limit_mb', 16384)
-    need(type(memory_limit) is int and memory_limit >= 256, 'Invalid memory limit.')
-    status, memory_stopped, peak = solve_with_memory_limit(solver, model, memory_limit, handoff_at=handoff_at)
-    result['restricted_search_status'] = solver.status_name(status)
-    result['search_statistics'] = dict(
-        build_seconds=build_seconds,
-        search_seconds=time.monotonic() - beginning - build_seconds,
-        student_units=len(routes),
-        candidate_sections=len(opened),
-        variables=len(model.proto.variables),
-        workers=solver.parameters.num_workers,
-        observed_peak_rss_mb=peak,
-        memory_limit_mb=memory_limit,
-        stopped_for_memory=memory_stopped,
-        backend='room_time_slots',
-        route_limit=route_limit,
-        incumbent_hint_applied=hint_applied,
-        previous_sections_hinted=seeded_sections,
-        first_plan_variables_hinted=first_plan,
-    )
-    if status not in (cp_model.FEASIBLE, cp_model.OPTIMAL):
-        if hint_applied is True and status == cp_model.UNKNOWN:
-            retained = dict(result)
-            for key in ('assignments', 'planned_sections', 'planned_groups'):
-                retained[key] = copy.deepcopy(hints[key])
-            retained.update(has_solution=True, preference_status='NOT_RUN')
-            effective = planned_data(data, retained)
-            retained['coverage'] = fixed.group_coverage(prepare(effective))
-            retained['section_plan'] = section_summary(
-                ctx, effective, lower, None, result['search_statistics']['search_seconds']
-            )
-            retained['planning_status'] = (
-                'OPTIMAL' if retained['section_plan']['minimum_proven'] else 'FEASIBLE'
-            )
+    return solver
 
-            retained.update(
-                status='OPTIMAL' if len(hints['planned_sections']) == lower else 'FEASIBLE',
-                validation=inspect_solution(
-                    prepare(
-                        dict(
-                            data,
-                            sections=hints['planned_sections'],
-                            groups=hints['planned_groups'],
-                            shared_classes=[],
-                            section_pattern_options={},
-                        )
-                    ),
-                    hints['assignments'],
-                ),
-                restricted_search_status=result['restricted_search_status'],
-                search_statistics=dict(result['search_statistics'], incumbent_retained=True),
-                solver_seconds=time.monotonic() - beginning,
-                diagnostics=[
-                    'Search stopped without a new incumbent; the independently validated starting timetable was retained.'
-                ],
-            )
-            return retained
-        if status == cp_model.MODEL_INVALID:
-            result.update(status='MODEL_INVALID', diagnostics=[model.validate()])
-        else:
-            result['diagnostics'] = (
-                [
-                    f'Search stopped at the {memory_limit} MB process memory budget; feasibility remains unknown.'
-                ]
-                if memory_stopped
-                else ['No timetable found in the bounded-route search; full feasibility remains unknown.']
-            )
-        result['solver_seconds'] = time.monotonic() - beginning
-        return result
+
+def _retained_result(result, data, ctx, hints, lower, beginning):
+    """Keep the validated starting timetable when the search stops without a new one."""
+    retained = dict(result)
+    for key in ('assignments', 'planned_sections', 'planned_groups'):
+        retained[key] = copy.deepcopy(hints[key])
+    retained.update(has_solution=True, preference_status='NOT_RUN')
+    effective = planned_data(data, retained)
+    retained['coverage'] = fixed.group_coverage(prepare(effective))
+    retained['section_plan'] = section_summary(
+        ctx, effective, lower, None, result['search_statistics']['search_seconds']
+    )
+    retained['planning_status'] = (
+        'OPTIMAL' if retained['section_plan']['minimum_proven'] else 'FEASIBLE'
+    )
+
+    retained.update(
+        status='OPTIMAL' if len(hints['planned_sections']) == lower else 'FEASIBLE',
+        validation=inspect_solution(
+            prepare(
+                dict(
+                    data,
+                    sections=hints['planned_sections'],
+                    groups=hints['planned_groups'],
+                    shared_classes=[],
+                    section_pattern_options={},
+                )
+            ),
+            hints['assignments'],
+        ),
+        restricted_search_status=result['restricted_search_status'],
+        search_statistics=dict(result['search_statistics'], incumbent_retained=True),
+        solver_seconds=time.monotonic() - beginning,
+        diagnostics=[
+            'Search stopped without a new incumbent; the independently validated starting timetable was retained.'
+        ],
+    )
+    return retained
+
+
+def _finish(result, ctx, solver, model, opened, loads, sources, routes, lower, beginning):
+    """Read the solved timetable, check it independently and fill in the result."""
     effective, assignments, missed = _extract(ctx, solver, opened, loads, sources, routes, model.missed)
     planned = prepare(effective)
     check_enrollments(ctx, planned, missed)
