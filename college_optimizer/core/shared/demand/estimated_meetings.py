@@ -3,6 +3,7 @@
 import copy
 
 from college_optimizer.core.shared.errors import need
+from college_optimizer.core.shared.sections import SCHEDULED_CATEGORIES
 from college_optimizer.core.shared.validation import prepare
 from college_optimizer.core.shared.weekdays import sunday_input
 from college_optimizer.models.records import Data
@@ -20,7 +21,7 @@ def with_estimated_meetings(
     records = curriculum['records']
     index = {}
     for row in records:
-        if row['category'] in ('كلية إجباري', 'تخصص إجباري', 'تخصص اختياري'):
+        if row['category'] in SCHEDULED_CATEGORIES:
             index[row['course_code']] = row
     need(
         isinstance(course_codes, list) and len(course_codes) == len(set(course_codes)),
@@ -81,8 +82,9 @@ def with_estimated_meetings(
                     unmodeled_student_count=1,
                     meeting_pattern_status='estimated_user_approved',
                     assumptions=[
-                        'User-approved estimated contact pattern: 3-credit lecture 3x60 or 2x90; 2-credit lecture 2x60; 1-credit lab one 60-minute meeting. Not an official meeting assignment.',
-                        'Template enrollment is a placeholder; intake-derived demand replaces it, never adds to it.',
+                        f'Estimated contact pattern for a {credits}-credit {"lab" if lab else "lecture"} course from '
+                        f'data/meeting_patterns.json ({", ".join(patterns)}). Not an official meeting assignment.',
+                        'Template enrollment is a placeholder; the demand (course requests or forecast) replaces it, never adds to it.',
                     ],
                     sources=[
                         dict(

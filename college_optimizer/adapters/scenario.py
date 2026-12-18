@@ -17,9 +17,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from college_optimizer.adapters import forecast, inputs, reference
-from college_optimizer.core.shared.demand.student_groups import with_plan_groups
-from college_optimizer.core.shared.demand.supervision import check_project_supervisors
 from college_optimizer.core.shared.demand.teachers import with_teachers
+from college_optimizer.core.shared.scheduling.supervision import check_project_supervisors
 from college_optimizer.core.shared.sections import close_small_courses, with_course_rooms
 from college_optimizer.core.shared.weekdays import sunday_input
 from college_optimizer.core.students.requests import with_course_requests
@@ -74,23 +73,6 @@ def _student_demand(teaching, requests_path, shared):
             data.setdefault(key, shared[key])
     print('Demand source: supplied course requests.')
     return data
-
-
-def _with_plan_groups(data):
-    """Infer student groups from the degree plans when a section list asks for it."""
-    policy = data.get('group_generation', {})
-    if not policy.get('enabled'):
-        data.pop('group_inference', None)
-        return data, None
-    curriculum = inputs.curriculum()
-    data = with_plan_groups(data, curriculum)
-    report = data['group_inference']
-    print(
-        f'Plan-derived groups: {report["group_count"]}; '
-        f'modeled course enrollments: {report["modeled_course_enrollments"]}/'
-        f'{report["total_course_enrollments"]}'
-    )
-    return data, curriculum
 
 
 def _with_college_rules(data, rules):
@@ -167,9 +149,6 @@ def prepare_scenario(
     else:
         source, data = 'section_counts', saved
 
-    if source != 'intake_forecast':
-        data, plan_curriculum = _with_plan_groups(data)
-        curriculum = plan_curriculum or curriculum
     # Planning rules and teachers apply to generated demand (forecast or course requests).
     if source != 'section_counts':
         data = _with_college_rules(data, college_rules)

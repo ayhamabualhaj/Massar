@@ -6,6 +6,9 @@ from collections import defaultdict
 from college_optimizer.core.shared.errors import need
 from college_optimizer.models.records import Data, Record, Result
 
+# The degree-plan categories the college schedules sections for.
+SCHEDULED_CATEGORIES = ('كلية إجباري', 'تخصص إجباري', 'تخصص اختياري')
+
 
 def activity_type(section: Record) -> str | None:
     if not section.get('room_free_activity'):

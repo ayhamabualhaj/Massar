@@ -146,7 +146,7 @@ def assign_project_supervision(data: Data, result: Result) -> None:
     if rows is None:
         result.update(
             has_solution=False,
-            status='UNKNOWN',
+            status='SUPERVISION_IMPOSSIBLE',
             diagnostics=result['diagnostics']
             + [
                 'The timetable was found, but graduation project teams cannot all be supervised within '

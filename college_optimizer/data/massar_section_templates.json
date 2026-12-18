@@ -12313,16 +12313,6 @@
     "plans": "Nine 2026 degree-plan photos transcribed in course_requirements/course_requirements.json; used for inferred co-enrollment scenarios, not actual registrations.",
     "group_basis": "Generated from program-specific prerequisite levels and concurrency; enrollment-bounded, exact code matching, and documented assumptions in group_inference."
   },
-  "group_generation": {
-    "enabled": true,
-    "source": "course_requirements/course_requirements.json",
-    "method": "prerequisite_layers_v1",
-    "max_group_credits": 18,
-    "max_group_courses": 6,
-    "max_program_elective_credits": 9,
-    "max_university_elective_credits": 9,
-    "max_university_basket_credits": 3
-  },
   "group_inference": {
     "method": "prerequisite_layers_v1",
     "inferred": true,

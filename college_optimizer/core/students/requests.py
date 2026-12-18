@@ -178,7 +178,6 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
         course_clash_weights=[
             dict(course_codes=list(pair), students=count) for pair, count in sorted(clash_weights.items())
         ],
-        group_generation={'enabled': False},
         request_provenance={
             'source': 'supplied_course_requests',
             'request_bundles': len(indexed),

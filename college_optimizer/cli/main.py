@@ -30,12 +30,12 @@ from college_optimizer.adapters.runs import (
 )
 from college_optimizer.adapters.scenario import prepare_scenario
 from college_optimizer.core.shared.budget import remaining, run_budget
-from college_optimizer.core.shared.demand.supervision import assign_project_supervision
 from college_optimizer.core.shared.errors import need
 from college_optimizer.core.shared.fill import fill_line, section_fill
 from college_optimizer.core.shared.not_offered import not_offered_rows
 from college_optimizer.core.shared.scheduling.checker import check_saved_timetable
 from college_optimizer.core.shared.scheduling.solver import solve
+from college_optimizer.core.shared.scheduling.supervision import assign_project_supervision
 
 DEFAULT_SECONDS = 900
 MAX_SECONDS = 24 * 3600
