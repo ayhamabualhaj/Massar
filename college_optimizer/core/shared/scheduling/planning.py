@@ -23,6 +23,7 @@ from college_optimizer.core.shared.sections import (
 )
 from college_optimizer.core.shared.validation import prepare
 from college_optimizer.core.shared.weekdays import SUNDAY_FIRST, sunday_input, sunday_result
+from college_optimizer.models.constants import SCHEDULED
 from college_optimizer.models.records import Data, Result
 
 # Above this many students (all in splittable groups, no teachers) the compact
@@ -38,7 +39,7 @@ def _refresh_teachers(effective, data):
     """Use the current teacher qualifications, even for sections kept from a previous run."""
     current = defaultdict(list)
     for section in data['sections']:
-        if section['status'] == 'scheduled':
+        if section['status'] == SCHEDULED:
             current[section_pool(section, data['patterns'])].append(section)
     for section in effective['sections']:
         sources = current[section_pool(section, data['patterns'])]

@@ -16,10 +16,13 @@ from college_optimizer.core.shared.errors import need, whole
 from college_optimizer.core.shared.sections import activity_type, section_pool
 from college_optimizer.core.shared.setup.room_free import allocate_room_free_activity
 from college_optimizer.core.shared.validation import index_records, prepare
-from college_optimizer.models.records import Data, Record
+from college_optimizer.models.constants import FIELD_TRAINING, SCHEDULED, SUPPLIED_COURSE_REQUESTS
+from college_optimizer.models.records import CourseRequest, Data, Section
 
 
-def _room_shares(indexed: dict[str, Record], pools: dict[tuple, list[Record]]) -> dict[str, dict[str, tuple]]:
+def _room_shares(
+    indexed: dict[str, CourseRequest], pools: dict[tuple, list[Section]]
+) -> dict[str, dict[str, tuple]]:
     """Place whole requests in a course's room pools so each pool keeps its reference share.
 
     Applies to courses whose pools all have the same delivery, for requests that do not name a
@@ -55,7 +58,7 @@ def _room_shares(indexed: dict[str, Record], pools: dict[tuple, list[Record]]) -
     return choices
 
 
-def with_course_requests(reference: Data, requests: list[Record]) -> Data:
+def with_course_requests(reference: Data, requests: list[CourseRequest]) -> Data:
     """Turn registration bundles into course totals and groups that need to attend together."""
     output = copy.deepcopy(reference)
     for key in ('group_inference', 'enrollment_projection'):
@@ -64,7 +67,7 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
     prepare(output)
     indexed = index_records(requests, 'course requests')
     need(bool(indexed), 'No course requests supplied.')
-    sources = {s['id']: s for s in reference['sections'] if s['status'] == 'scheduled'}
+    sources = {s['id']: s for s in reference['sections'] if s['status'] == SCHEDULED}
     activities = {s['course_code']: s for s in reference['sections'] if s.get('room_free_activity')}
     activity_demand = defaultdict(int)
     pools = defaultdict(list)
@@ -86,7 +89,7 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
         )
         need(
             len(codes) == 1
-            or not any(activity_type(activities[c]) == 'field_training' for c in codes if c in activities),
+            or not any(activity_type(activities[c]) == FIELD_TRAINING for c in codes if c in activities),
             f'{rid}: field training must be taken alone.',
         )
         mapping = request.get('pool_source_ids', {})
@@ -134,7 +137,7 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
             id=f'{key[0]}_request_{i}',
             students=count,
             unmodeled_student_count=0,
-            enrollment_status='supplied_course_requests',
+            enrollment_status=SUPPLIED_COURSE_REQUESTS,
             assumptions=[
                 'Enrollment from supplied course-request bundles; room and time assumptions remain those of the reference.'
             ],
@@ -156,7 +159,7 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
     room_free = []
     for code, count in sorted(activity_demand.items()):
         for section in allocate_room_free_activity(activities[code], count):
-            section['enrollment_status'] = 'supplied_course_requests'
+            section['enrollment_status'] = SUPPLIED_COURSE_REQUESTS
             room_free.append(section)
     output.update(
         sections=list(seeds.values()) + room_free,
@@ -168,7 +171,7 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
                 course_codes=indexed[rid]['course_codes'],
                 section_ids=[seeds[key]['id'] for key in keys],
                 splittable=True,
-                status='supplied_course_requests',
+                status=SUPPLIED_COURSE_REQUESTS,
             )
             for rid, keys in bundles.items()
             if keys
@@ -179,7 +182,7 @@ def with_course_requests(reference: Data, requests: list[Record]) -> Data:
             dict(course_codes=list(pair), students=count) for pair, count in sorted(clash_weights.items())
         ],
         request_provenance={
-            'source': 'supplied_course_requests',
+            'source': SUPPLIED_COURSE_REQUESTS,
             'request_bundles': len(indexed),
             # Not a headcount: a student whose courses are split over several requests (the
             # student planner requests non-core courses one by one) is counted in each of them.

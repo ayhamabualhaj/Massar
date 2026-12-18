@@ -3,6 +3,7 @@
 from collections import defaultdict
 
 from college_optimizer.core.shared.sections import course_majors
+from college_optimizer.models.constants import SCHEDULED
 
 NOT_ACTIVE = 'غير مفعّلة'  # offered is false in massar_input/data/courses.json
 LOW_STUDENTS = 'عدد طلبة قليل'  # closed by minimum_course_fill_percent
@@ -21,9 +22,7 @@ def not_offered_rows(courses, data, result):
     """
     requested = defaultdict(int)
     for section in data['sections']:
-        if section.get('students') and (
-            section['status'] == 'scheduled' or section.get('room_free_activity')
-        ):
+        if section.get('students') and (section['status'] == SCHEDULED or section.get('room_free_activity')):
             requested[section['course_code']] += section['students']
     closed = defaultdict(int)
     for row in data.get('closed_courses', []):

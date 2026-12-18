@@ -25,6 +25,7 @@ from college_optimizer.core.shared.sections import (
     section_pool,
 )
 from college_optimizer.core.shared.validation import prepare
+from college_optimizer.models.constants import NO_MEETING_DAYS
 
 
 def _split_demand_groups(data):
@@ -459,7 +460,7 @@ def _section_plan(ctx, effective, solver, status):
         section_count_bound=solver.best_objective_bound,
         courses=[dict(course_code=code, **counts) for code, counts in sorted(courses.items())],
         unplanned_section_ids=[
-            sid for sid, section in ctx['sections'].items() if section['status'] == 'no_meeting_days'
+            sid for sid, section in ctx['sections'].items() if section['status'] == NO_MEETING_DAYS
         ],
         planning_seconds=solver.wall_time,
     )

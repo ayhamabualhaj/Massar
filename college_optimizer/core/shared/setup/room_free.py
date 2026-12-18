@@ -5,7 +5,8 @@ import copy
 from college_optimizer.core.shared.errors import need
 from college_optimizer.core.shared.sections import PROJECT_GROUP_SIZE, is_graduation_project
 from college_optimizer.core.shared.validation import prepare
-from college_optimizer.models.records import Data, Record
+from college_optimizer.models.constants import FIELD_TRAINING, GRADUATION_PROJECT, NO_MEETING_DAYS
+from college_optimizer.models.records import Data, Section
 
 
 def project_group_sizes(students: int) -> list[int]:
@@ -15,7 +16,7 @@ def project_group_sizes(students: int) -> list[int]:
     return [base + 1] * extra + [base] * (count - extra)
 
 
-def allocate_room_free_activity(section: Record, students: int) -> list[Record]:
+def allocate_room_free_activity(section: Section, students: int) -> list[Section]:
     """Open graduation project teams of at most five students each."""
     need(type(students) is int and students > 0, 'Room-free activity needs positive enrollment.')
     if not is_graduation_project(section):
@@ -44,7 +45,7 @@ def with_room_free_activities(
     need(isinstance(codes, list) and len(codes) == len(set(codes)), 'Invalid room-free course list.')
     for code in codes:
         need(
-            code in catalog and kinds.get(code) in ('graduation_project', 'field_training'),
+            code in catalog and kinds.get(code) in (GRADUATION_PROJECT, FIELD_TRAINING),
             f'{code}: room-free activity must be a project or field-training course.',
         )
     output['sections'] = [s for s in output['sections'] if s['course_code'] not in codes]
@@ -56,7 +57,7 @@ def with_room_free_activities(
                 course_code=code,
                 name_ar=row['course_name'],
                 section_number=1,
-                status='no_meeting_days',
+                status=NO_MEETING_DAYS,
                 students=None,
                 room_free_activity=True,
                 activity_type=kinds[code],

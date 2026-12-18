@@ -15,7 +15,8 @@ from college_optimizer.core.shared.sections import (
 )
 from college_optimizer.core.shared.validation import prepare
 from college_optimizer.core.shared.weekdays import saved_pair
-from college_optimizer.models.records import Context, Data, Record, Result
+from college_optimizer.models.constants import SCHEDULED
+from college_optimizer.models.records import Assignment, Context, Data, Result
 
 
 def _pool_demand(ctx):
@@ -169,7 +170,7 @@ def _measure_preferences(ctx, scheduled, metrics):
             )
 
 
-def inspect_solution(ctx: Context, assignments: list[Record]) -> dict:
+def inspect_solution(ctx: Context, assignments: list[Assignment]) -> dict:
     """Check assignments independently of the solver and calculate their score."""
     errors = []
     metrics = defaultdict(int)
@@ -277,8 +278,8 @@ def check_saved_timetable(data: Data, result: Result) -> dict:
     need(validation['valid'], 'Archived assignment failed validation: ' + ', '.join(validation['errors']))
     # Recount directly from the serialized source and allocated records. This also
     # catches a corrupt result whose checker context was built from altered sections.
-    source = [s for s in data['sections'] if s['status'] == 'scheduled']
-    assigned = [s for s in effective['sections'].values() if s['status'] == 'scheduled']
+    source = [s for s in data['sections'] if s['status'] == SCHEDULED]
+    assigned = [s for s in effective['sections'].values() if s['status'] == SCHEDULED]
 
     def enrollments(sections):
         counts = Counter()

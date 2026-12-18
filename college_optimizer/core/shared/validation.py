@@ -11,6 +11,7 @@ from college_optimizer.core.shared.sections import (
     section_pool,
 )
 from college_optimizer.core.shared.weekdays import sunday_input
+from college_optimizer.models.constants import GRADUATION_PROJECT, NO_MEETING_DAYS, SCHEDULED
 from college_optimizer.models.records import Context, Data, Record
 
 OBJECTIVE_KEYS = {
@@ -109,14 +110,14 @@ def _active_sections(sections, patterns, compatibility):
             f'{section_id}: missing course identity.',
         )
         need(
-            section.get('status') in ('scheduled', 'no_meeting_days'),
+            section.get('status') in (SCHEDULED, NO_MEETING_DAYS),
             f'{section_id}: unknown status.',
         )
         need(whole(section.get('section_number', 1), 1, 100000), f'{section_id}: invalid section_number.')
-        if section['status'] == 'scheduled':
+        if section['status'] == SCHEDULED:
             need('section_number' in section, f'{section_id}: missing section_number.')
-        if section['status'] == 'no_meeting_days':
-            if activity_type(section) == 'graduation_project' and section.get('students') is not None:
+        if section['status'] == NO_MEETING_DAYS:
+            if activity_type(section) == GRADUATION_PROJECT and section.get('students') is not None:
                 need(
                     whole(section['students'], 1, 5),
                     f'{section_id}: a graduation project team must have one to five students.',
@@ -413,7 +414,7 @@ def _check_supervision(data, teachers):
             'Invalid supervision assignment.',
         )
         ids.add(row['section_id'])
-    projects = {s['id'] for s in data['sections'] if activity_type(s) == 'graduation_project'}
+    projects = {s['id'] for s in data['sections'] if activity_type(s) == GRADUATION_PROJECT}
     teams = defaultdict(int)
     for row in supervision:
         teams[row['teacher_id']] += row['section_id'] in projects

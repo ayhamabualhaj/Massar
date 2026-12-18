@@ -25,10 +25,10 @@ from college_optimizer.core.shared.sections import (
     with_result_supervision,
 )
 from college_optimizer.core.shared.validation import prepare
-from college_optimizer.models.records import Data, Record, Result
+from college_optimizer.models.records import Data, Result, Section
 
 
-def project_teams(data: Data) -> list[Record]:
+def project_teams(data: Data) -> list[Section]:
     return [s for s in data['sections'] if is_graduation_project(s) and s.get('students')]
 
 

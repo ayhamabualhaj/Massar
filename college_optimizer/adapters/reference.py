@@ -12,6 +12,7 @@ from college_optimizer.core.shared.sections import SCHEDULED_CATEGORIES
 from college_optimizer.core.shared.setup.estimated_meetings import with_estimated_meetings
 from college_optimizer.core.shared.setup.room_free import with_room_free_activities
 from college_optimizer.core.shared.weekdays import sunday_input
+from college_optimizer.models.constants import FIELD_TRAINING, GRADUATION_PROJECT
 
 
 def settings() -> dict:
@@ -23,9 +24,9 @@ def settings() -> dict:
     kinds = inputs.course_kinds()
     return dict(
         project_data.scheduling(),
-        field_training_course_codes=sorted(c for c, kind in kinds.items() if kind == 'field_training'),
+        field_training_course_codes=sorted(c for c, kind in kinds.items() if kind == FIELD_TRAINING),
         room_free_course_codes=sorted(
-            c for c, kind in kinds.items() if kind in ('field_training', 'graduation_project')
+            c for c, kind in kinds.items() if kind in (FIELD_TRAINING, GRADUATION_PROJECT)
         ),
         enabled_course_codes=enabled_course_codes(),
     )

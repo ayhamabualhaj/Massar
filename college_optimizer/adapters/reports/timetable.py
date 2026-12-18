@@ -11,6 +11,7 @@ from college_optimizer.core.shared.sections import (
 )
 from college_optimizer.core.shared.validation import prepare
 from college_optimizer.core.shared.weekdays import DAY_NAMES, saved_pair
+from college_optimizer.models.constants import FIELD_TRAINING, GRADUATION_PROJECT
 from college_optimizer.models.records import Data, Record, Result
 
 TABLE_COLUMNS = [
@@ -73,7 +74,7 @@ def teacher_views(data, rows, result=None):
 def _training_supervisor(section):
     """The supervisor of a field training: each major's training has one, named in massar_input/data/teachers.json."""
     teachers = section.get('teacher_ids') or []
-    if activity_type(section) == 'field_training' and len(teachers) == 1:
+    if activity_type(section) == FIELD_TRAINING and len(teachers) == 1:
         return teachers[0]
     return None
 
@@ -91,7 +92,7 @@ def _room_free_rows(data, majors=None):
             'عدد الطلبة': s['students'],
             # A project team can grow to the team limit, not only to its current size.
             'الحد الأقصى للطلبة': PROJECT_GROUP_SIZE
-            if activity_type(s) == 'graduation_project'
+            if activity_type(s) == GRADUATION_PROJECT
             else 'لا يتطلب قاعة',
             'من': '—',
             'إلى': '—',

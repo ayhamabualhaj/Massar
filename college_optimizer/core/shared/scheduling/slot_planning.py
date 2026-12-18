@@ -27,6 +27,7 @@ from college_optimizer.core.shared.sections import (
     section_pool,
 )
 from college_optimizer.core.shared.validation import prepare
+from college_optimizer.models.constants import NO_MEETING_DAYS, SCHEDULED
 from college_optimizer.models.records import Data, Result
 
 
@@ -598,8 +599,8 @@ def _first_plan(data, route_limit, seconds, workers):
     solver.parameters.max_time_in_seconds = max(0.001, seconds)
     solver.parameters.num_workers = workers
     solver.parameters.random_seed = 0
-    if solver.solve(model) not in (cp_model.FEASIBLE, cp_model.OPTIMAL):
     configure_search(solver)
+    if solver.solve(model) not in (cp_model.FEASIBLE, cp_model.OPTIMAL):
         return None
     return {
         v.name: solver.value(model.get_int_var_from_proto_index(i))
@@ -720,7 +721,7 @@ def section_summary(ctx, effective, lower, bound, seconds):
         section_count_bound=lower,
         restricted_search_bound=bound,
         courses=[dict(course_code=code, **counts) for code, counts in sorted(courses.items())],
-        unplanned_section_ids=[s['id'] for s in ctx['data']['sections'] if s['status'] == 'no_meeting_days'],
+        unplanned_section_ids=[s['id'] for s in ctx['data']['sections'] if s['status'] == NO_MEETING_DAYS],
         planning_seconds=seconds,
     )
 
@@ -731,9 +732,7 @@ def current_hint(ctx, hint):
         return None
     try:
         sources = {
-            section_pool(s, ctx['patterns']): s
-            for s in ctx['sections'].values()
-            if s['status'] == 'scheduled'
+            section_pool(s, ctx['patterns']): s for s in ctx['sections'].values() if s['status'] == SCHEDULED
         }
         sections = []
         for old in hint['planned_sections']:

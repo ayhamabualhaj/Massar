@@ -6,6 +6,7 @@ from college_optimizer.core.shared.errors import need
 from college_optimizer.core.shared.sections import SCHEDULED_CATEGORIES
 from college_optimizer.core.shared.validation import prepare
 from college_optimizer.core.shared.weekdays import sunday_input
+from college_optimizer.models.constants import NO_MEETING_DAYS, SCHEDULED
 from college_optimizer.models.records import Data
 
 
@@ -29,7 +30,7 @@ def with_estimated_meetings(
     )
     approved = set(course_codes)
     need(approved <= index.keys(), 'Estimated meetings require exact IT degree-plan codes.')
-    existing = {s['course_code'] for s in reference['sections'] if s['status'] == 'scheduled'}
+    existing = {s['course_code'] for s in reference['sections'] if s['status'] == SCHEDULED}
     estimates = [
         copy.deepcopy(r)
         for r in reference.get('estimated_meeting_patterns', [])
@@ -40,7 +41,7 @@ def with_estimated_meetings(
     output['sections'] = [
         s
         for s in output['sections']
-        if not (s['course_code'] in approved - existing and s['status'] == 'no_meeting_days')
+        if not (s['course_code'] in approved - existing and s['status'] == NO_MEETING_DAYS)
     ]
     for code in sorted(approved - existing):
         row = index[code]
@@ -73,7 +74,7 @@ def with_estimated_meetings(
                     course_code=code,
                     name_ar=row['course_name'],
                     section_number=number,
-                    status='scheduled',
+                    status=SCHEDULED,
                     pattern_id=pid,
                     delivery='in_person',
                     room_requirement=requirement,

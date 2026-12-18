@@ -15,6 +15,7 @@ from college_optimizer.core.shared.errors import need
 from college_optimizer.core.shared.sections import section_pool
 from college_optimizer.core.shared.setup.room_free import allocate_room_free_activity
 from college_optimizer.core.shared.validation import prepare
+from college_optimizer.models.constants import NO_MEETING_DAYS, SCHEDULED
 from college_optimizer.models.records import Data, Record
 
 FRESHMAN_METHOD = 'balanced_prerequisites_v3'
@@ -790,7 +791,7 @@ def _room_free_and_unscheduled(reference, allowed_codes, all_demand):
     """Projects and training get estimated teams; other unscheduled sections are kept as they are."""
     activities = []
     for section in reference['sections']:
-        if section['status'] != 'no_meeting_days' or section['course_code'] not in allowed_codes:
+        if section['status'] != NO_MEETING_DAYS or section['course_code'] not in allowed_codes:
             continue
         if section.get('room_free_activity'):
             if not all_demand[section['course_code']]:
@@ -908,7 +909,7 @@ def with_intake_enrollments(
     indexes = {p: {r['course_code']: r for r in rows} for p, rows in programs.items()}
     offered = defaultdict(list)
     for section in reference['sections']:
-        if section['status'] == 'scheduled':
+        if section['status'] == SCHEDULED:
             offered[section['course_code']].append(section)
     matched = {row['course_code'] for row in records} & offered.keys()
     eligible_category, eligible = _eligibility(config, records)

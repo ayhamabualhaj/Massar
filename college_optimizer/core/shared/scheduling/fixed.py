@@ -15,7 +15,7 @@ from college_optimizer.core.shared.scheduling.constraints import (
 from college_optimizer.core.shared.scheduling.memory import DEFAULT_MEMORY_MB, solve_with_memory_limit
 from college_optimizer.core.shared.scheduling.staffing import NO_TEACHER_WEIGHT, add_teacher_constraints
 from college_optimizer.core.shared.validation import prepare
-from college_optimizer.models.records import Context, Data, Record, Result
+from college_optimizer.models.records import Assignment, Context, Data, Result
 
 
 def _find_input_problems(ctx):
@@ -112,7 +112,7 @@ def solve_fixed(
     data: Data,
     optimize: bool = True,
     seconds: float = 30,
-    hints: list[Record] | None = None,
+    hints: list[Assignment] | None = None,
     workers: int = 1,
     keep_apart: bool = True,
 ) -> Result:

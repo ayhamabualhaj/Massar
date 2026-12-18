@@ -9,7 +9,7 @@ the section templates, meeting patterns and shared settings stay in ``college_op
 
 import massar_input
 from college_optimizer.core.shared.errors import InputError
-from college_optimizer.models.records import Record
+from college_optimizer.models.records import Room
 from massar_input.core import views
 
 # Department rule: base teaching load (نصاب) by rank, plus at most six extra hours.
@@ -60,7 +60,7 @@ def course_rooms() -> dict[str, str]:
     return {course.code: course.room for course in college_courses() if course.room}
 
 
-def room_inventory() -> dict[str, Record]:
+def room_inventory() -> dict[str, Room]:
     """Every IT room with its name, type, capacity and capacity status."""
     rooms = {}
     for room in _input().rooms:

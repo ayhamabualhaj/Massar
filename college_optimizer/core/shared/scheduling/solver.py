@@ -5,7 +5,7 @@ from college_optimizer.core.shared.errors import need
 from college_optimizer.core.shared.scheduling import fixed
 from college_optimizer.core.shared.scheduling.planning import solve_sections
 from college_optimizer.core.shared.weekdays import SUNDAY_FIRST, sunday_input
-from college_optimizer.models.records import Data, Record, Result
+from college_optimizer.models.records import Assignment, Data, Result
 
 
 def solve(
@@ -13,7 +13,7 @@ def solve(
     optimize: bool = True,
     seconds: float = 30,
     plan_sections: bool = True,
-    hints: Result | list[Record] | None = None,
+    hints: Result | list[Assignment] | None = None,
 ) -> Result:
     """Minimize required sections, then improve their timetable preferences.
 

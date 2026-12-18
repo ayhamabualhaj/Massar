@@ -26,6 +26,7 @@ from college_optimizer.core.shared.errors import need
 from college_optimizer.core.shared.not_offered import COLUMNS as NOT_OFFERED_COLUMNS
 from college_optimizer.core.shared.scheduling.checker import check_saved_timetable
 from college_optimizer.core.shared.sections import with_result_supervision
+from college_optimizer.models.constants import INTAKE_FORECAST, SECTION_COUNTS
 from college_optimizer.models.records import Result
 
 # The courses the college schedules (massar_input/data/courses.json) that the timetable does not offer, and why.
@@ -87,7 +88,7 @@ def write_outputs(scenario, result: Result, run_dir: Path) -> Result:
     data = scenario.data
     run_dir = Path(run_dir)
     information = run_dir / 'reports'
-    demand_run = scenario.demand_source != 'section_counts'
+    demand_run = scenario.demand_source != SECTION_COUNTS
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / 'input_snapshot.json').write_text(
         json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8'
@@ -126,7 +127,7 @@ def write_outputs(scenario, result: Result, run_dir: Path) -> Result:
             _write_csv(teacher_rows, by_teacher / f'{_filename(name)}.csv', TABLE_COLUMNS)
     if not result['has_solution'] and not demand_run:
         print('No feasible timetable. timetable.csv contains headers only; see result.json for diagnostics.')
-    if scenario.demand_source == 'intake_forecast':  # Forecast mode only (adapters/forecast_*.py).
+    if scenario.demand_source == INTAKE_FORECAST:  # Forecast mode only (adapters/forecast_*.py).
         write_group_reports(data, result, information / 'student_groups', allow_unscheduled=True)
         write_enrollment_reports(data, result, scenario.curriculum, information / 'student_numbers')
     if demand_run:

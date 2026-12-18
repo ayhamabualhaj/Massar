@@ -4,24 +4,25 @@ import math
 from collections import defaultdict
 
 from college_optimizer.core.shared.errors import need
-from college_optimizer.models.records import Data, Record, Result
+from college_optimizer.models.constants import FIELD_TRAINING, GRADUATION_PROJECT, SCHEDULED
+from college_optimizer.models.records import Data, Pattern, Result, Section, Supervision
 
 # The degree-plan categories the college schedules sections for.
 SCHEDULED_CATEGORIES = ('كلية إجباري', 'تخصص إجباري', 'تخصص اختياري')
 
 
-def activity_type(section: Record) -> str | None:
+def activity_type(section: Section) -> str | None:
     if not section.get('room_free_activity'):
         return None
     if section.get('activity_type'):
         return section['activity_type']
     # Older standalone inputs had no activity_type.
-    return 'graduation_project' if 'مشروع تخرج' in section['name_ar'] else 'field_training'
+    return GRADUATION_PROJECT if 'مشروع تخرج' in section['name_ar'] else FIELD_TRAINING
 
 
-def is_graduation_project(section: Record) -> bool:
+def is_graduation_project(section: Section) -> bool:
     """Identify project sections that need small student groups but no classroom."""
-    return activity_type(section) == 'graduation_project'
+    return activity_type(section) == GRADUATION_PROJECT
 
 
 # Department rule: a team has at most five students. Supervising one team counts as one
@@ -31,7 +32,7 @@ PROJECT_SUPERVISION_MINUTES = 60
 PROJECT_TEAMS_PER_TEACHER = 3
 
 
-def section_pool(section: Record, patterns: dict) -> tuple:
+def section_pool(section: Section, patterns: dict[str, Pattern]) -> tuple:
     """Identify interchangeable sections with the same course, delivery, room type and weekly minutes."""
     pattern = patterns[section['pattern_id']]
     return (
@@ -106,13 +107,13 @@ def with_course_rooms(data: Data, rooms: dict) -> Data:
         choice = rooms.get(section['course_code'])
         if choice == 'no_room':
             need(
-                section.get('room_free_activity') or section['status'] != 'scheduled',
+                section.get('room_free_activity') or section['status'] != SCHEDULED,
                 f'massar_input/data/courses.json: {section["course_code"]} is marked no_room, but it has class meetings; '
                 'no_room is for graduation projects and field training.',
             )
             sections.append(section)
             continue
-        if choice and section['status'] == 'scheduled' and section.get('delivery') in ('in_person', 'online'):
+        if choice and section['status'] == SCHEDULED and section.get('delivery') in ('in_person', 'online'):
             section = dict(
                 section,
                 delivery='online' if choice == 'online' else 'in_person',
@@ -137,7 +138,7 @@ def close_small_courses(data: Data, fill: float) -> Data:
         return data
     demand = {}
     for section in data['sections']:
-        if section['status'] == 'scheduled' and section['delivery'] != 'online':
+        if section['status'] == SCHEDULED and section['delivery'] != 'online':
             key = section_pool(section, data['patterns'])
             demand[key] = demand.get(key, 0) + section['students']
     closed, smallest = {}, {}
@@ -150,7 +151,7 @@ def close_small_courses(data: Data, fill: float) -> Data:
     removed = {
         s['id']
         for s in data['sections']
-        if s['status'] == 'scheduled'
+        if s['status'] == SCHEDULED
         and s['delivery'] != 'online'
         and section_pool(s, data['patterns']) in closed
     }
@@ -186,7 +187,7 @@ def close_small_courses(data: Data, fill: float) -> Data:
     )
 
 
-def all_supervision(data: Data, result: Result | None = None) -> list[Record]:
+def all_supervision(data: Data, result: Result | None = None) -> list[Supervision]:
     """Hand-written rows from the input plus the rows chosen for this run."""
     return list(data.get('supervision', [])) + list((result or {}).get('supervision', []))
 

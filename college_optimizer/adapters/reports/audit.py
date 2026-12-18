@@ -7,6 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from college_optimizer.core.shared.sections import section_pool
+from college_optimizer.models.constants import SCHEDULED
 
 
 def data_quality(data):
@@ -34,7 +35,7 @@ def data_quality(data):
         sum(
             any('Room requirement inferred' in a for a in s.get('assumptions', []))
             for s in data['sections']
-            if s['status'] == 'scheduled' and s.get('room_requirement_status') != 'user_confirmed'
+            if s['status'] == SCHEDULED and s.get('room_requirement_status') != 'user_confirmed'
         ),
         'Equipment requirements inferred from historical room placement need verification; a past lab placement does not prove a mandatory lab requirement.',
     )
@@ -132,16 +133,16 @@ def write_audit_reports(data, reference, result, directory):
                 s.get('room_requirement_evidence', '; '.join(s.get('assumptions', []))),
             ]
             for s in data['sections']
-            if s['status'] == 'scheduled'
+            if s['status'] == SCHEDULED
         ],
     )
     real = defaultdict(list)
     demand = defaultdict(int)
     for s in reference['sections']:
-        if s['status'] == 'scheduled' and s.get('meeting_pattern_status') != 'estimated_user_approved':
+        if s['status'] == SCHEDULED and s.get('meeting_pattern_status') != 'estimated_user_approved':
             real[section_pool(s, reference['patterns'])].append(s)
     for s in data['sections']:
-        if s['status'] == 'scheduled':
+        if s['status'] == SCHEDULED:
             demand[section_pool(s, data['patterns'])] += s['students']
     known = {
         r['course_code']: r['students']

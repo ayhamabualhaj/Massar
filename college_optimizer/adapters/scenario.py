@@ -22,6 +22,7 @@ from college_optimizer.core.shared.sections import close_small_courses, with_cou
 from college_optimizer.core.shared.setup.teachers import with_teachers
 from college_optimizer.core.shared.weekdays import sunday_input
 from college_optimizer.core.students.requests import with_course_requests
+from college_optimizer.models.constants import INTAKE_FORECAST, SECTION_COUNTS, SUPPLIED_COURSE_REQUESTS
 
 
 @dataclass
@@ -133,17 +134,17 @@ def prepare_scenario(
         teaching = saved
 
     if requests_path:
-        source = 'supplied_course_requests'
+        source = SUPPLIED_COURSE_REQUESTS
         data = _student_demand(teaching, requests_path)
     elif fresh:
-        source = 'intake_forecast'
+        source = INTAKE_FORECAST
         if projected_again:
             policy, cached = shared, saved.get('enrollment_projection')
         else:
             policy, cached = forecast.policy(shared, rules), forecast.study_plans()
         data, teaching = forecast.forecast_demand(teaching, curriculum, policy, cached)
     else:
-        source, data = 'section_counts', saved
+        source, data = SECTION_COUNTS, saved
 
     # The search settings (data/scheduling.json, or those saved with the input) apply in every
     # mode, unless the input brings its own.
@@ -152,7 +153,7 @@ def prepare_scenario(
             data.setdefault(key, shared[key])
 
     # Planning rules and teachers apply to generated demand (forecast or course requests).
-    if source != 'section_counts':
+    if source != SECTION_COUNTS:
         data = _with_college_rules(data, college_rules)
         if fresh or not data['teachers_enabled']:
             data = _with_department_staff(data)
