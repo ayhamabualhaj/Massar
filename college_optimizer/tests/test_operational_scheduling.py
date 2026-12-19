@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from test_planning import fixture
 
-from college_optimizer.cli.main import main
+from college_optimizer.cli.main import _requests_from_students, main
 from college_optimizer.core.shared.errors import InputError
 from college_optimizer.core.shared.scheduling.checker import check_saved_timetable
 from college_optimizer.core.shared.scheduling.solver import solve
@@ -14,6 +14,8 @@ from college_optimizer.core.shared.scheduling.supervision import assign_project_
 from college_optimizer.core.shared.validation import prepare
 from college_optimizer.core.students.requests import with_course_requests
 from massar_input.testing import copy_input, using_input
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def with_rules(**rules):
@@ -53,6 +55,17 @@ class DepartmentTests(unittest.TestCase):
                 self.assertEqual(main(['--output', str(root / 'out')]), 2)
                 error = next((root / 'state').glob('*/runs/*/error.json'))
                 self.assertIn('student records program was not found', json.loads(error.read_text())['error'])
+
+    def test_students_demand_source_runs_the_student_demand_command(self):
+        # In this checkout the student program is found and its demand command is run there.
+        student = ROOT.parent / 'student_optimizer'
+        with patch('college_optimizer.cli.main.subprocess.run') as run:
+            run.return_value.returncode = 0
+            requests = _requests_from_students(ROOT)
+        command = run.call_args.args[0]
+        self.assertEqual(command[1:3], ['-m', 'student_optimizer.cli.demand'])
+        self.assertEqual(run.call_args.kwargs['cwd'], student)
+        self.assertEqual(requests, student / 'output' / 'course_requests.json')
 
     def test_shared_headcount_cannot_hide_overbooking(self):
         data = fixture((20, 20), capacity=10)
