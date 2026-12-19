@@ -1,18 +1,16 @@
-"""Untimed activities, duration wording and default discovery."""
-import hashlib
+"""Untimed activities and duration wording."""
 import json
-import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
-from test_io import published_run, write
+from test_io import college_row, reference_table, write_college
 from test_planner import request, section, timetable
 
 from massar_data.testing import using_input, write_input
-from student_optimizer import load_timetable, parse_request, plan
-from student_optimizer.adapters.loader import default_run, untimed_section
+from student_optimizer import load_university_timetable, parse_request, plan
+from student_optimizer.adapters.catalog import untimed_section
+from student_optimizer.adapters.university import NONE, write_university_timetable
 from student_optimizer.core.explanations import days_count, duration
 
 
@@ -62,13 +60,14 @@ class UntimedActivities(unittest.TestCase):
         kinds = {gp: "graduation_project", ft: "field_training", off: "graduation_project"}
         courses = [dict(code=c, name=f"مادة {c}", credit_hours=3, kind=k, scheduled_by_college=True,
                         offered=True) for c, k in kinds.items()]
+        untimed = {"من": NONE, "إلى": NONE, "الأيام": NONE, "القاعة": "لا يتطلب قاعة"}
         with tempfile.TemporaryDirectory() as temporary:
-            college = Path(temporary)
-            write(college / "result.json", dict(
-                validation={"valid": True}, planned_sections=[], assignments=[],
-                section_plan={"unplanned_section_ids": [f"{gp}_room_free_1", f"{ft}_room_free"]}))
-            with using_input(write_input(college / "input", courses=courses)):
-                table = load_timetable(college / "result.json")
+            work = Path(temporary)
+            # The college published the two activities as rows with no time; "off" has no row.
+            write_college(work / "timetable.csv", [college_row(**{"رقم المادة": c, **untimed}) for c in (gp, ft)])
+            with using_input(write_input(work / "input", courses=courses)):
+                table = load_university_timetable(write_university_timetable(
+                    work / "university.csv", college_timetable=work / "timetable.csv"))
         self.assertEqual(sorted(table.activities), [gp, ft])
         self.assertEqual(table.activities[gp].meetings, ())
         offered = plan(table, request([gp]))
@@ -116,26 +115,9 @@ class Wording(unittest.TestCase):
         self.assertNotIn("05:00", title)
 
 
-class DefaultRun(unittest.TestCase):
-    def test_finds_massar_state_for_the_college_path(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            state, college = Path(temporary) / "state", Path(temporary) / "college"
-            college.mkdir()
-            key = hashlib.sha256(os.fsencode(college.resolve())).hexdigest()[:16]
-            published = state / "massar" / key / "college_output"
-            env = {k: v for k, v in os.environ.items()
-                   if k not in {"MASSAR_STUDENT_RUN", "MASSAR_STATE_DIR"}}
-            with patch.dict(os.environ, dict(env, XDG_STATE_HOME=str(state)), clear=True):
-                with self.assertRaisesRegex(ValueError, "college_optimizer/main.py"):
-                    default_run(college)
-                published.mkdir(parents=True)
-                (published / "PUBLISHED_RUN.txt").write_text("one\n")
-                self.assertEqual(default_run(college), published.resolve())
-
-
 class RealGraduationProject(unittest.TestCase):
     def test_real_run_accepts_a_graduation_project(self):
-        table = load_timetable(published_run())
+        table = reference_table()
         projects = [c for c, s in table.activities.items() if s.kind == "graduation_project"]
         if not projects:
             self.skipTest("This published run offers no graduation project.")

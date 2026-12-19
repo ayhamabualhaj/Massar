@@ -19,12 +19,7 @@ from pathlib import Path
 
 from massar_data import OUTPUT_FOLDER, input_folder, load_input, output_folder
 from massar_data.core import views
-from student_optimizer.adapters.loader import (
-    _catalog,
-    classify,
-    input_facts,
-    untimed_section,
-)
+from student_optimizer.adapters.catalog import catalog, classify, input_facts, untimed_section
 from student_optimizer.models.timetable import UNTIMED_KINDS, Meeting, Section, Timetable
 
 COLLEGE_TIMETABLE = output_folder("college") / "timetable.csv"
@@ -146,7 +141,7 @@ def _count(text):
 
 def load_university_timetable(path=UNIVERSITY_TIMETABLE):
     """Read the combined CSV into the planner's timetable model."""
-    names, credits, programs, scope = _catalog()
+    names, credits, programs, scope = catalog()
     facts = input_facts()
     kinds, external = facts["kinds"], facts["external"]
 
@@ -164,6 +159,8 @@ def load_university_timetable(path=UNIVERSITY_TIMETABLE):
             continue
         number = int(row["الشعبة"])
         start, end = _minutes(row["من"]), _minutes(row["إلى"])
+        if not 0 <= start < end <= 24 * 60:
+            raise ValueError(f"وقت غير صالح للشعبة {number} للمادة {code}.")
         for day in _days(row["الأيام"]):
             meetings[code, number].append(Meeting(day, start, end))
         details[code, number] = row
@@ -196,9 +193,8 @@ def load_university_timetable(path=UNIVERSITY_TIMETABLE):
 def seats_by_course(timetable_csv):
     """Each course's seats: the sum of its sections' maximum (الحد الأقصى للطلبة)."""
     seats = Counter()
-    with Path(timetable_csv).open(encoding="utf-8-sig", newline="") as stream:
-        for row in csv.DictReader(stream):
-            limit = row["الحد الأقصى للطلبة"].strip()
-            if limit.isdigit():
-                seats[row["رقم المادة"].strip()] += int(limit)
+    for row in _read(timetable_csv):
+        limit = row["الحد الأقصى للطلبة"].strip()
+        if limit.isdigit():
+            seats[row["رقم المادة"].strip()] += int(limit)
     return seats

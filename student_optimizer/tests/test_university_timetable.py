@@ -6,13 +6,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from test_io import REFERENCE_TIMETABLE
+
 from massar_data import load_input
 from massar_data.adapters.loader import InputError
 from massar_data.testing import using_input, write_input
 from student_optimizer import parse_request, plan
 from student_optimizer.adapters.table import write_table
 from student_optimizer.adapters.university import (
-    COLLEGE_TIMETABLE,
     NONE,
     UNIVERSITY_ROWS,
     _outside_rows,
@@ -27,7 +28,8 @@ class UniversityTimetable(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.work = tempfile.TemporaryDirectory()
-        cls.path = write_university_timetable(Path(cls.work.name) / "university.csv")
+        cls.path = write_university_timetable(Path(cls.work.name) / "university.csv",
+                                              college_timetable=REFERENCE_TIMETABLE)
         cls.table = load_university_timetable(cls.path)
 
     @classmethod
@@ -37,7 +39,7 @@ class UniversityTimetable(unittest.TestCase):
     def test_rows_cover_inside_outside_and_university(self):
         with self.path.open(encoding="utf-8-sig") as stream:
             rows = list(csv.DictReader(stream))
-        with COLLEGE_TIMETABLE.open(encoding="utf-8-sig") as stream:
+        with REFERENCE_TIMETABLE.open(encoding="utf-8-sig") as stream:
             college = list(csv.DictReader(stream))
         # The college's own rows come first, in the published order.
         self.assertEqual([r["رقم المادة"] for r in rows[:len(college)]],
@@ -78,7 +80,7 @@ class UniversityTimetable(unittest.TestCase):
             *rows, first, second, total = csv.DictReader(stream)
         # 6 university hours are two 3-hour courses, one row each.
         for university in (first, second):
-            self.assertEqual((university["رقم المادة"], university["الايام"]), ("-", "-"))
+            self.assertEqual((university["رقم المادة"], university["الايام"]), (NONE, NONE))
             self.assertEqual(university["المادة"], "متطلب جامعة (3 ساعات)")
         self.assertIn("مجموع ساعات الفصل: 12", total["المادة"])
         # Each two-day section is one row with both days, as in the university schedule.
@@ -98,7 +100,7 @@ class BuiltOnceForEveryStudent(unittest.TestCase):
         self.work = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.work)
         self.college = self.work / "timetable.csv"
-        shutil.copy(COLLEGE_TIMETABLE, self.college)
+        shutil.copy(REFERENCE_TIMETABLE, self.college)
         self.path = self.work / "university_timetable.csv"
 
     def _age(self, path, seconds):

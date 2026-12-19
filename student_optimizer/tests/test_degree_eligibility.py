@@ -1,11 +1,12 @@
 """Registration decisions against the actual five degree plans."""
 import json
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
-from test_io import published_run
+from test_io import reference_table
 
-from student_optimizer import load_timetable, parse_request, plan
+from student_optimizer import parse_request, plan
 from student_optimizer.core.checker import verify
 from student_optimizer.core.eligibility import assess
 
@@ -18,7 +19,7 @@ def record(program="CS", passed=(), **fields):
 class DegreeEligibility(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.table = load_timetable(published_run())
+        cls.table = reference_table()
 
     def test_program_specific_rules_for_shared_lab(self):
         for major in ("CS", "AI", "CYBER", "CIS", "SE"):
@@ -37,12 +38,12 @@ class DegreeEligibility(unittest.TestCase):
         self.assertEqual(info.completed_hours, 3)
         self.assertNotIn("0612112", info.eligible)
         self.assertIn("0612117", info.eligible)
-        # Zero-credit university prerequisite passed; English for IT is taught outside IT.
-        self.assertEqual(info.outside.get("0202100"), "related")
+        # Zero-credit university prerequisite passed; English for IT has sections outside IT.
+        self.assertIn("0202100", info.offered)
         self.assertNotIn("0612102", info.eligible)
         self.assertNotIn("0302131", info.eligible)
         self.assertNotIn("0302131", info.outside)
-        self.assertEqual(info.outside.get("0303106"), "related")  # Failed: retake.
+        self.assertIn("0303106", info.offered)  # Failed: retake.
 
     def test_three_course_types(self):
         types = self.table.course_types
@@ -53,10 +54,16 @@ class DegreeEligibility(unittest.TestCase):
         for code in ("0201101", "0250100", "0100106"):
             self.assertEqual(types[code], "university", code)
         info = assess(self.table, record())
-        # The publication has no related sections, so related courses register outside.
+        # Calculus has sections in the university timetable, so it is offered here.
+        self.assertFalse(set(info.outside) & set(info.offered))
+        self.assertIn("0302106", info.offered)
+        self.assertEqual(info.outside["0250100"], "university")
+        # Without sections, a related course is listed to register with its own department.
+        college_only = replace(self.table, sections={
+            c: s for c, s in self.table.sections.items() if types[c] != "related"})
+        info = assess(college_only, record())
         self.assertFalse(set(info.outside) & set(info.offered))
         self.assertEqual(info.outside["0302106"], "related")
-        self.assertEqual(info.outside["0250100"], "university")
 
     def test_credit_threshold_uses_earned_hours_before_term(self):
         for hours in (89, 90):
@@ -77,7 +84,6 @@ class DegreeEligibility(unittest.TestCase):
         self.assertEqual([s["code"] for s in result["options"][0]["sections"]], ["0612118"])
 
     def test_unoffered_concurrent_course_and_missing_strict_prerequisite(self):
-        from dataclasses import replace
         sections = dict(self.table.sections)
         sections.pop("0612117")
         table = replace(self.table, sections=sections)
@@ -98,7 +104,7 @@ class DegreeEligibility(unittest.TestCase):
         self.assertLessEqual(result["total_credits"], 9)
         self.assertEqual(rule["university_hours"], 12 - result["total_credits"])
         related = {c["code"] for c in result["enrollment"]["outside_eligible_courses"]}
-        self.assertIn("0302106", related)
+        self.assertIn("0302106", result["enrollment"]["offered_eligible_courses"])
         self.assertNotIn("0250100", related)  # University courses are counted, not named.
         self.assertGreater(result["enrollment"]["university_hours_available"], 0)
         self.assertNotIn("0612117", result["enrollment"]["eligible_courses"])
@@ -123,7 +129,7 @@ class RetakePriority(unittest.TestCase):
         self.assertEqual(req.retake_courses, {"B", "D"})
 
     def test_every_offered_retake_is_scheduled(self):
-        table = load_timetable(published_run())
+        table = reference_table()
         # Before retakes came first, this profile left three offered failed courses out.
         profile = Path(__file__).parents[1] / "examples" / "07_CYBER_struggling.json"
         req = parse_request(json.loads(profile.read_text()))

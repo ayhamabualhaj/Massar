@@ -3,7 +3,7 @@ from pathlib import Path
 
 from massar_data import load_input
 from massar_data.core import views
-from student_optimizer.adapters.loader import _catalog, classify, input_facts, read_json
+from student_optimizer.adapters.catalog import catalog, classify, input_facts, read_json
 from student_optimizer.core.request import parse_request
 from student_optimizer.models.catalog import Catalog
 from student_optimizer.models.timetable import Timetable
@@ -12,7 +12,7 @@ from student_optimizer.models.timetable import Timetable
 def load_catalog():
     """Read the plans with their elective hours, the course kinds, outside courses and offered
     courses, all from ``massar_data/input/``."""
-    names, credits, programs, scope = _catalog()
+    names, credits, programs, scope = catalog()
     facts = input_facts()
     data = load_input()
     electives = views.elective_credits(data)

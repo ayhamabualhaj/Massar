@@ -92,8 +92,6 @@ the full path. Both the command line and the PyCharm run configuration use this 
 | `--request FILE` | A student profile stored somewhere else |
 | `--settings FILE` | Use a different settings file for this run |
 | `--difficulty LEVEL` | Override the level for this run, e.g. `--difficulty easy` |
-| `--run PATH` | Plan from a college publication (directory, archived `runs/<id>/` or `result.json`) instead; it has college courses only |
-| `--college PATH` | Degree plans and settings matching that run (default: `../college_optimizer`) |
 | `--output FILE` | Export to another CSV, or use a `.json` filename for full option details |
 
 `python -m student_optimizer` is equivalent to `main.py`.
@@ -173,7 +171,7 @@ All student settings, requests and results use the following weekday numbers.
 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 
 When reusing a personal settings or request file saved with Monday first, update its numeric
-day preferences to this table. The loader converts older college publications automatically.
+day preferences to this table.
 Times accept `"09:00"` or minutes after midnight (540).
 The available preference objects are listed below.
 
@@ -285,15 +283,15 @@ The root `main.py` runs them when `demand_source` is `students` in
 ## Library and tests
 
 ```python
-from student_optimizer import load_timetable, parse_request, plan
+from student_optimizer import load_university_timetable, parse_request, plan, university_timetable
 
-result = plan(load_timetable(run_path), parse_request(request_dict))
+result = plan(load_university_timetable(university_timetable()), parse_request(request_dict))
 ```
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The real-data smoke test uses `MASSAR_STUDENT_RUN` if set, then a unique active publication
-under the local state directory, then the bundled historical result. The other tests generate
-their data locally.
+The real-data tests build the university timetable from the reference run's timetable
+(`college_optimizer/extra information/college_output/timetable.csv`), so a new college run does
+not change them. The other tests generate their data locally.

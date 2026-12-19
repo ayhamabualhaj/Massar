@@ -10,7 +10,7 @@ COLUMNS = ("رقم المادة", "المادة", "الشعبة", "المدرس"
            "نوع المتطلب")
 # Short weekday names as the university schedule writes them, Sunday = 1.
 SHORT_DAYS = ("", "أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت")
-NONE = "-"
+NONE = "—"  # The same empty-cell mark as the university timetable.
 
 
 def _times(section):

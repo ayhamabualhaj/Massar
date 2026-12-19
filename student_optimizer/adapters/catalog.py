@@ -1,0 +1,53 @@
+"""What every reader needs from ``massar_data/input/``: the plans and the facts about courses."""
+import json
+
+from massar_data import load_input
+from massar_data.core import views
+from student_optimizer.models.timetable import Section, integer
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def input_facts():
+    """Each course's kind and the courses taught outside the college, from ``massar_data/input/``."""
+    data = load_input()
+    return dict(kinds=views.course_kinds(data), external=views.outside_courses(data))
+
+
+def catalog():
+    """Course names, credit hours, each program's plan (code -> record) and the scheduling scope."""
+    curriculum = views.curriculum(load_input())
+    names, credits, programs = {}, {}, {}
+    for row in curriculum["records"]:
+        code, hours = row["course_code"], row["credit_hours"]
+        if not integer(hours, 0) or credits.get(code, hours) != hours:
+            raise ValueError("الساعات المعتمدة غير متسقة في الخطة.")
+        names[code], credits[code] = row["course_name"], hours
+        if "program_id" in row:
+            program = programs.setdefault(row["program_id"], {})
+            if code in program:
+                raise ValueError(f"تكررت المادة {code} في خطة التخصص.")
+            program[code] = row
+    return names, credits, programs, tuple(curriculum.get("scheduling_scope", ()))
+
+
+def classify(programs, scope, external):
+    """Type each plan course: university category, outside department, or college."""
+    types = {}
+    for program in programs.values():
+        for code, row in program.items():
+            if row["category"] not in scope:
+                types[code] = "university"
+            elif code in external:
+                types[code] = "related"
+            else:
+                types[code] = "college"
+    return types
+
+
+def untimed_section(code, name, kind):
+    """A placeholder section with no meetings, room or campus day."""
+    return Section(f"{code}_activity", code, name, 1, kind, "untimed", (), None,
+                   None, None, None, None, 0)

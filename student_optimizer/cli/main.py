@@ -9,13 +9,14 @@ from pathlib import Path
 
 from massar_data import input_folder, load_input, output_folder
 from massar_data.core import views
-from student_optimizer import load_timetable, parse_request, plan
-from student_optimizer.adapters.loader import DEFAULT_COLLEGE, read_json
+from student_optimizer import parse_request, plan
+from student_optimizer.adapters.catalog import read_json
 from student_optimizer.adapters.table import write_eligible_courses, write_table
 from student_optimizer.adapters.university import load_university_timetable, university_timetable
 from student_optimizer.core.request import LEVEL_NAMES
 
 STUDENT_DIR = Path(__file__).resolve().parents[1]
+COLLEGE_DIR = STUDENT_DIR.parent / "college_optimizer"
 DEFAULT_SETTINGS = STUDENT_DIR / "settings.json"
 # The chosen student's schedule and eligible courses are published in
 # massar_data/output/student/, next to the demand and the timetable check.
@@ -108,8 +109,6 @@ def _summary(result):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="خطّط أسبوعك من جدول الكلية المنشور.")
-    parser.add_argument("--run", type=Path,
-                        help="جدول الكلية المنشور فقط (result.json) بدلاً من الجدول الجامعي")
     parser.add_argument("--student",
                         help="اسم ملف طالب من مجلد examples أو رقمه في massar_data/input/students.json "
                              "(افتراضياً: student في settings.json)")
@@ -118,7 +117,6 @@ def main(argv=None):
                         help="ملف إعدادات الجدول والتفضيلات")
     parser.add_argument("--difficulty", choices=LEVEL_NAMES,
                         help="مستوى الجدول لهذه المرة: سهل، متوسط أو مكثف")
-    parser.add_argument("--college", type=Path, default=DEFAULT_COLLEGE, help="مجلد بيانات الكلية")
     default_output = STUDENT_OUTPUT / "schedule.csv"
     parser.add_argument("--output", type=Path, default=default_output,
                         help="مسار ملف CSV أو JSON (افتراضياً: massar_data/output/student/schedule.csv)")
@@ -149,9 +147,9 @@ def main(argv=None):
     eligibility_path = STUDENT_OUTPUT / "eligible_courses.csv"
     if output == default_output.resolve():
         destinations.append(eligibility_path.resolve())
-    inputs = {p.resolve() for p in (args.request, args.run, args.settings) if p is not None}
+    inputs = {p.resolve() for p in (args.request, args.settings) if p is not None}
     inside_college = any(path.is_relative_to(p.resolve()) for path in destinations
-                         for p in (args.college, DEFAULT_COLLEGE, input_folder()))
+                         for p in (COLLEGE_DIR, input_folder()))
     collision = inputs.intersection(destinations) or len(set(destinations)) < len(destinations)
     if inside_college or collision:
         print("اختر مجلد إخراج مستقلاً عن ملفات الكلية والطلب وبيانات الإدخال.", file=sys.stderr)
@@ -160,14 +158,11 @@ def main(argv=None):
     try:
         request = parse_request(record if record is not None else read_json(args.request), settings,
                                 difficulty=args.difficulty)
-        if args.run is None:
-            # Default: the shared university timetable in massar_data/output/ (the published
-            # college timetable + the outside-college sections), rebuilt if out of date.
-            university = university_timetable()
-            print(f"الجدول الجامعي: {university}", file=sys.stderr)
-            table = load_university_timetable(university)
-        else:
-            table = load_timetable(args.run)
+        # The shared university timetable in massar_data/output/ (the published college
+        # timetable + the outside-college sections), rebuilt if out of date.
+        university = university_timetable()
+        print(f"الجدول الجامعي: {university}", file=sys.stderr)
+        table = load_university_timetable(university)
         result = plan(table, request)
     except (OSError, KeyError, TypeError, AttributeError, json.JSONDecodeError, UnicodeError):
         result = dict(status="invalid", options=[], message="تعذّرت قراءة بيانات الطلب أو الكلية.")

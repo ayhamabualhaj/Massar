@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 REFERENCE = ROOT / 'extra information' / 'college_output'
 TIMETABLE = DEFAULT_OUTPUT / 'timetable.csv'
-COPIED_FILES = ('result.json', 'input_snapshot.json')
+COPIED_FILES = ('result.json', 'input_snapshot.json', 'timetable.csv')
 COPIED_FOLDERS = ('by_major', 'by_teacher')
 
 

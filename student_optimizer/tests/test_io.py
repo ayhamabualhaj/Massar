@@ -1,11 +1,8 @@
-"""Exercise reference-file joins, private CLI output, and a real published run."""
+"""Exercise the timetable CSV, private CLI output, and the reference run's real timetable."""
 import csv
 import io
 import json
-import os
 import stat
-import subprocess
-import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -14,12 +11,21 @@ from pathlib import Path
 from unittest.mock import patch
 
 from massar_data.testing import using_input, write_input
-from student_optimizer import load_timetable, parse_request, plan
-from student_optimizer.adapters.loader import DEFAULT_COLLEGE, default_run
+from student_optimizer import load_university_timetable, parse_request, plan
+from student_optimizer.adapters.university import (
+    COLUMNS,
+    DAY_NAMES,
+    IT_LOCATION,
+    NONE,
+    write_university_timetable,
+)
 from student_optimizer.cli.main import main
 from student_optimizer.core.checker import verify
 
 PROJECT = Path(__file__).resolve().parents[1]
+# The reference run's college timetable: tests read it, not the live publication, so a new
+# college run does not change them.
+REFERENCE_TIMETABLE = PROJECT.parent / "college_optimizer/extra information/college_output/timetable.csv"
 LAB = dict(code="0000001", name="مختبر", credit_hours=1, kind="lab", scheduled_by_college=True, offered=True)
 ROOM = dict(room_id="r1", name="مختبر الحاسوب", type="computer_lab", capacity=30)
 TEACHER = dict(teacher_id="t1", name="مدرس تجريبي", active=True, rank="مدرس")
@@ -29,13 +35,31 @@ def write(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
 
 
-def published_run():
-    if configured := os.environ.get("MASSAR_STUDENT_RUN"):
-        return Path(configured)
-    try:
-        return default_run()
-    except ValueError:
-        return DEFAULT_COLLEGE / "extra information/college_output/result.json"
+def reference_table():
+    """The planner's timetable built from the reference run with the real outside sections."""
+    with tempfile.TemporaryDirectory() as folder:
+        built = write_university_timetable(Path(folder) / "university.csv",
+                                           college_timetable=REFERENCE_TIMETABLE)
+        return load_university_timetable(built)
+
+
+def clock(minutes):
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def college_row(**fields):
+    """One row of a college timetable.csv: the lab, section 1, Monday 08:20-09:20 by default."""
+    return {"رقم المادة": "0000001", "اسم المادة": "مختبر", "المدرس": "مدرس تجريبي", "الشعبة": "1",
+            "عدد الطلبة": "12", "الحد الأقصى للطلبة": "30", "من": "08:20", "إلى": "09:20",
+            "الأيام": DAY_NAMES[2], "القاعة": "مختبر الحاسوب", "مكان التدريس": IT_LOCATION,
+            "ملاحظات": "", "الفئة": "all", **fields}
+
+
+def write_college(path, rows):
+    with path.open("w", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.DictWriter(stream, COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 class InputAndOutput(unittest.TestCase):
@@ -43,93 +67,80 @@ class InputAndOutput(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.work = Path(temporary.name)
-        self.college = self.work / "college"
-        self.settings = self.college / "settings"
-        self.settings.mkdir(parents=True)
         self.input = self.work / "input"
         self.write_input([LAB])
         self.enterContext(using_input(self.input))
-        self.public = self.work / "published"
-        self.run = self.public / "runs" / "one"
-        self.run.mkdir(parents=True)
-        (self.public / "PUBLISHED_RUN.txt").write_text("one\n")
-        self.event = dict(event_id="s1", room_id="r1", teacher_id="t1",
-                          meetings=[dict(day=1, start=500, end=560)])
-        self.section = dict(id="s1", name_ar="مختبر", status="scheduled", delivery="in_person",
-                            course_code="0000001", students=12, section_number=1)
-        self.result = dict(validation={"valid": True}, planned_sections=[self.section],
-                           assignments=[self.event])
-        write(self.run / "result.json", self.result)
+        self.college_csv = self.work / "timetable.csv"
+        self.university = self.work / "university_timetable.csv"
+        self.rows = [college_row()]
+        self.save()
+        # The planner reads the university timetable built from this test's college timetable.
+        self.enterContext(patch("student_optimizer.cli.main.university_timetable", self.build))
         self.row = dict(courses=["0000001"], credit_limits={"min": 0, "max": 2},
                         preferences=[{"kind": "fewest_campus_days"}, {"kind": "short_gaps"}])
+
+    def save(self, rows=None):
+        write_college(self.college_csv, self.rows if rows is None else rows)
+
+    def build(self):
+        return write_university_timetable(self.university, college_timetable=self.college_csv)
+
+    def load(self):
+        return load_university_timetable(self.build())
 
     def write_input(self, courses, programs=None):
         """The university data of this test: the courses, one room and one teacher."""
         write_input(self.input, courses=courses, programs=programs, rooms=[ROOM], teachers=[TEACHER])
 
-    def test_publication_resolution_and_join(self):
-        for path in [self.public, self.run, self.run / "result.json"]:
-            table = load_timetable(path)
-            s, = table.sections["0000001"]
-            self.assertEqual((s.building, s.planned_size, s.kind), ("it_college", 12, "lab"))
-            self.assertEqual((s.teacher_name, s.room_name), ("مدرس تجريبي", "مختبر الحاسوب"))
-        (self.public / "PUBLISHED_RUN.txt").write_text("../one")
-        with self.assertRaises(ValueError):
-            load_timetable(self.public)
+    def test_row_becomes_a_section(self):
+        s, = self.load().sections["0000001"]
+        self.assertEqual((s.building, s.planned_size, s.kind), ("it_college", 12, "lab"))
+        self.assertEqual((s.teacher_name, s.room_name), ("مدرس تجريبي", "مختبر الحاسوب"))
+        self.assertEqual([(m.day, m.start, m.end) for m in s.meetings], [(2, 500, 560)])
 
     def test_external_building_and_online_contract(self):
-        self.event["room_id"] = "ExternalRoom"
-        self.section["teaching_location"] = "outside_it"
-        for expected in ["outside_it", None]:
-            if expected is None:
-                self.section["delivery"] = "online"
-                self.event["room_id"] = None
-            write(self.run / "result.json", self.result)
-            s, = load_timetable(self.run).sections["0000001"]
-            self.assertEqual(s.building, expected)
+        for fields, building, delivery in [
+                (dict(القاعة="ExternalRoom", **{"مكان التدريس": "outside_it"}), "outside_it", "in_person"),
+                (dict(القاعة="Online"), None, "online")]:
+            self.save([college_row(**fields)])
+            s, = self.load().sections["0000001"]
+            self.assertEqual((s.building, s.delivery), (building, delivery))
             self.assertEqual(len(s.meetings), 1)
 
-    def test_all_seven_weekdays_across_publications_preferences_and_exports(self):
+    def test_all_seven_weekdays_in_preferences_and_exports(self):
         from student_optimizer.adapters.table import write_table
 
         expected = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"]
         request = parse_request(dict(self.row, preferences=[{"kind": "days_off", "days": [1]}]))
-        for numbering, source_days in [(None, [7, 1, 2, 3, 4, 5, 6]),
-                                       ("sunday_first", range(1, 8))]:
-            # Distinct times identify the real weekday even when labels and sort order change.
-            self.event["meetings"] = [dict(day=day, start=480 + i * 60, end=540 + i * 60)
-                                      for i, day in enumerate(source_days)]
-            source = self.result if numbering is None else dict(self.result, day_numbering=numbering)
-            write(self.run / "result.json", source)
-            result = plan(load_timetable(self.run), request)
-            schedule, = result["options"]
-            week = schedule["week"]
-            self.assertEqual(schedule["campus_days"], list(range(1, 8)))
-            self.assertEqual([(m["day"], m["start"]) for m in week],
-                             [(d, 480 + (d - 1) * 60) for d in range(1, 8)])
-            self.assertEqual(list(schedule["sections"][0]["meetings"]), [
-                {"day": m["day"], "start": m["start"], "end": m["end"]} for m in week])
-            self.assertIn("الأحد", schedule["preferences"][0]["explanation"])
-            stream = io.StringIO()
-            write_table(stream, result)
-            stream.seek(0)
-            *rows, total = csv.DictReader(stream)
-            # One section meeting at seven different times: one row per time.
-            self.assertEqual([r["الايام"] for r in rows], expected)
-            self.assertIn("مجموع ساعات الفصل", total["المادة"])
+        # One section meeting every weekday, each at its own time.
+        self.save([college_row(من=clock(420 + d * 60), إلى=clock(480 + d * 60), الأيام=DAY_NAMES[d])
+                   for d in range(1, 8)])
+        result = plan(self.load(), request)
+        schedule, = result["options"]
+        week = schedule["week"]
+        self.assertEqual(schedule["campus_days"], list(range(1, 8)))
+        self.assertEqual([(m["day"], m["start"]) for m in week],
+                         [(d, 480 + (d - 1) * 60) for d in range(1, 8)])
+        self.assertEqual(list(schedule["sections"][0]["meetings"]), [
+            {"day": m["day"], "start": m["start"], "end": m["end"]} for m in week])
+        self.assertIn("الأحد", schedule["preferences"][0]["explanation"])
+        stream = io.StringIO()
+        write_table(stream, result)
+        stream.seek(0)
+        *rows, total = csv.DictReader(stream)
+        # One section meeting at seven different times: one row per time.
+        self.assertEqual([r["الايام"] for r in rows], expected)
+        self.assertIn("مجموع ساعات الفصل", total["المادة"])
 
-    def test_refuse_invalid_validation_missing_assignments_or_malformed_meetings(self):
-        for valid in [False, "true", 1]:
-            write(self.run / "result.json", dict(self.result, validation={"valid": valid}))
-            with self.assertRaises(ValueError):
-                load_timetable(self.run)
-        write(self.run / "result.json", dict(self.result, assignments=[]))
-        with self.assertRaises(ValueError):
-            load_timetable(self.run)
-        self.event["meetings"][0]["end"] = 490
-        write(self.run / "result.json", self.result)
-        with self.assertRaises(ValueError):
-            load_timetable(self.run)
+    def test_refuse_malformed_meetings_or_unknown_courses(self):
+        for rows in [[college_row(إلى="08:00")],                                # ends before it starts
+                     [college_row(من="8h")],                                    # not a time
+                     [college_row(الأيام="يوم")],                               # not a weekday
+                     [college_row(), college_row(من="09:00", إلى="10:00")],     # overlaps itself
+                     [college_row(**{"رقم المادة": "0000009"})]]:               # in no study plan
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                self.save(rows)
+                self.load()
 
     def test_invalid_requests(self):
         for changes in [dict(courses=[1]), dict(courses=["0000001", "0000001"]),
@@ -140,39 +151,42 @@ class InputAndOutput(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 parse_request(dict(self.row, **changes))
 
+    def run_main(self, args):
+        """Run the command; returns (exit code, what it printed)."""
+        printed = io.StringIO()
+        with redirect_stdout(printed), redirect_stderr(io.StringIO()):
+            code = main(args)
+        return code, printed.getvalue()
+
     def test_cli_outputs_and_permissions(self):
-        args = [sys.executable, "-m", "student_optimizer", "--run", str(self.public),
-                "--college", str(self.college), "--request", "request.json",
-                "--output", "options.json"]
-        env = dict(os.environ, PYTHONPATH=str(PROJECT))
+        output = self.work / "options.json"
+        args = ["--request", str(self.work / "request.json"), "--output", str(output)]
         for row, status, code in [(self.row, "ok", 0), ({}, "invalid", 2)]:
             write(self.work / "request.json", row)
-            proc = subprocess.run(args, cwd=self.work, env=env, text=True, capture_output=True)
-            self.assertEqual(proc.returncode, code, proc.stderr)
-            output = self.work / "options.json"
+            returned, printed = self.run_main(args)
+            self.assertEqual(returned, code)
             self.assertEqual(json.loads(output.read_text())["status"], status)
             self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o600)
             if code == 0:
-                self.assertIn("جدولك", proc.stdout)
-        self.result["planned_sections"] = []
-        write(self.run / "result.json", self.result)
+                self.assertIn("جدولك", printed)
+        self.save([])  # The college published no section of the course.
         write(self.work / "request.json", self.row)
-        proc = subprocess.run(args, cwd=self.work, env=env, text=True, capture_output=True)
-        self.assertEqual(proc.returncode, 1)
-        self.assertIn("مختبر", proc.stdout)
+        returned, printed = self.run_main(args)
+        self.assertEqual(returned, 1)
+        self.assertIn("مختبر", printed)
 
     def test_default_csv_table_and_failed_request(self):
         self.write_input([LAB, dict(code="0000002", name="مشروع", credit_hours=1, kind="graduation_project",
                                     scheduled_by_college=True, offered=True)])
-        self.result["section_plan"] = {"unplanned_section_ids": ["0000002_room_free_1"]}
-        later = dict(self.section, id="s2", section_number=2, delivery="online")
-        self.result["planned_sections"].append(later)
-        self.result["assignments"].append(dict(self.event, event_id="s2", room_id=None,
-                                              meetings=[dict(day=7, start=600, end=660)]))
-        write(self.run / "result.json", self.result)
+        self.rows += [college_row(الشعبة="2", القاعة="Online", الأيام=DAY_NAMES[1],
+                                  من="10:00", إلى="11:00"),
+                      # The graduation project: a room-free activity with no time.
+                      college_row(**{"رقم المادة": "0000002", "اسم المادة": "مشروع", "من": NONE,
+                                     "إلى": NONE, "الأيام": NONE, "القاعة": "لا يتطلب قاعة"})]
+        self.save()
         row = dict(self.row, courses=["0000001", "0000002"])
         source = self.work / "request.json"
-        args = ["--run", str(self.public), "--request", str(source), "--college", str(self.college)]
+        args = ["--request", str(source)]
         path = self.work / "student_output/schedule.csv"
         path.parent.mkdir(parents=True)
         # The demand and the check share this folder: a planner run must leave them alone.
@@ -180,7 +194,7 @@ class InputAndOutput(unittest.TestCase):
         (path.parent / "timetable_check.csv").write_text("x")
         for request, expected in [(row, 0), ({}, 2), (row, 1)]:
             if expected == 1:
-                write(self.run / "result.json", dict(self.result, planned_sections=[]))
+                self.save([])
             write(source, request)
             with patch("student_optimizer.cli.main.STUDENT_DIR", self.work), \
                     patch("student_optimizer.cli.main.STUDENT_OUTPUT", path.parent), redirect_stdout(io.StringIO()):
@@ -202,7 +216,7 @@ class InputAndOutput(unittest.TestCase):
             self.assertEqual([r["رقم المادة"] for r in rows], ["0000001", "0000002"])
             self.assertEqual((rows[0]["الايام"], rows[0]["القاعة"]), ("أحد", "Online"))
             self.assertEqual((rows[0]["من"], rows[0]["الى"]), ("10:00", "11:00"))
-            self.assertEqual((rows[1]["الايام"], rows[1]["من"]), ("-", "-"))
+            self.assertEqual((rows[1]["الايام"], rows[1]["من"]), (NONE, NONE))
 
     def test_eligibility_csv_with_and_without_a_feasible_schedule(self):
         courses = [dict(code=c, name=n, credit_hours=1, scheduled_by_college=True, offered=True) for c, n in
@@ -211,11 +225,10 @@ class InputAndOutput(unittest.TestCase):
         plan[0]["prerequisites"] = [dict(code="0000002", concurrent_allowed=True)]
         self.write_input(courses, [dict(program_id="CS", name="علم الحاسوب", plan_year=2026,
                                           major_elective_credits=9, university_elective_credits=9, courses=plan)])
-        self.result["planned_sections"].append(dict(self.section, id="s2", course_code="0000002"))
-        self.result["assignments"].append(dict(self.event, event_id="s2"))
-        write(self.run / "result.json", self.result)
+        self.rows.append(college_row(**{"رقم المادة": "0000002", "اسم المادة": "محاضرة"}))
+        self.save()
         source = self.work / "request.json"
-        args = ["--run", str(self.public), "--college", str(self.college), "--request", str(source)]
+        args = ["--request", str(source)]
         profile = dict(program_id="CS", previously_enrolled=[], credit_limits={"min": 1, "max": 1})
         path = self.work / "student_output/eligible_courses.csv"
         for row, status in [(profile, 0), (dict(profile, requested_courses=["0000001"]), 1), ({}, 2)]:
@@ -245,8 +258,7 @@ class InputAndOutput(unittest.TestCase):
         write(settings, {"difficulty": "hard", "credit_limits": {"min": 0, "max": 3},
                          "preferences": [{"kind": "time_window", "start": "08:00"},
                                          {"kind": "days_off", "days": [2]}]})
-        args = ["--run", str(self.public), "--college", str(self.college), "--request", str(source),
-                "--settings", str(settings), "--output", str(output)]
+        args = ["--request", str(source), "--settings", str(settings), "--output", str(output)]
         for extra, level in [([], "hard"), (["--difficulty", "easy"], "easy")]:
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                 self.assertEqual(main(args + extra), 0)
@@ -267,7 +279,7 @@ class InputAndOutput(unittest.TestCase):
 
 class PublishedTimetable(unittest.TestCase):
     def test_real_published_schedule_end_to_end(self):
-        table = load_timetable(published_run())
+        table = reference_table()
         multiples = [c for c, ss in table.sections.items() if len(ss) > 1]
         self.assertTrue(multiples)
         self.assertTrue(any(s.kind == "lab" for ss in table.sections.values() for s in ss))
