@@ -1,16 +1,21 @@
-"""Read private inputs and atomically write owner-only planner output."""
+"""Plan one student's week from the university timetable.
+
+    python -m student_optimizer --student 04_CS_year3
+
+The student comes from --request, else --student, else "student" in settings.json. The week
+goes to massar_data/output/student/schedule.csv (with eligible_courses.csv next to it), and a
+summary in Arabic is printed.
+"""
 import argparse
 import json
-import os
 import sys
-import tempfile
-from contextlib import contextmanager
 from pathlib import Path
 
 from massar_data import input_folder, load_input, output_folder
 from massar_data.core import views
 from student_optimizer import parse_request, plan
 from student_optimizer.adapters.catalog import read_json
+from student_optimizer.adapters.files import replace_safely
 from student_optimizer.adapters.table import write_eligible_courses, write_table
 from student_optimizer.adapters.university import load_university_timetable, university_timetable
 from student_optimizer.core.request import LEVEL_NAMES
@@ -36,23 +41,6 @@ def _student(name):
     available = "، ".join(sorted(p.stem for p in EXAMPLES.glob("*.json"))) or "لا يوجد"
     raise ValueError(f"لا يوجد طالب باسم {name} في examples/ ولا في massar_data/input/students.json. "
                      f"أمثلة متاحة: {available}")
-
-
-@contextmanager
-def _output_file(path):
-    """Replace the destination only after the private temporary file is complete."""
-    as_csv = path.suffix.lower() == ".csv"
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    stream = tempfile.NamedTemporaryFile(dir=path.parent, prefix=".student-options-",
-                                         mode="w", encoding="utf-8-sig" if as_csv else "utf-8",
-                                         newline="", delete=False)
-    temporary = Path(stream.name)
-    try:
-        with stream:
-            yield stream
-        os.replace(temporary, path)
-    finally:
-        temporary.unlink(missing_ok=True)
 
 
 def _summary(result):
@@ -108,7 +96,7 @@ def _summary(result):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="خطّط أسبوعك من جدول الكلية المنشور.")
+    parser = argparse.ArgumentParser(description="خطّط أسبوعك من الجدول الجامعي.")
     parser.add_argument("--student",
                         help="اسم ملف طالب من مجلد examples أو رقمه في massar_data/input/students.json "
                              "(افتراضياً: student في settings.json)")
@@ -154,7 +142,7 @@ def main(argv=None):
     if inside_college or collision:
         print("اختر مجلد إخراج مستقلاً عن ملفات الكلية والطلب وبيانات الإدخال.", file=sys.stderr)
         return 2
-    table = None
+    table, result = None, None
     try:
         request = parse_request(record if record is not None else read_json(args.request), settings,
                                 difficulty=args.difficulty)
@@ -163,20 +151,26 @@ def main(argv=None):
         university = university_timetable()
         print(f"الجدول الجامعي: {university}", file=sys.stderr)
         table = load_university_timetable(university)
-        result = plan(table, request)
     except (OSError, KeyError, TypeError, AttributeError, json.JSONDecodeError, UnicodeError):
         result = dict(status="invalid", options=[], message="تعذّرت قراءة بيانات الطلب أو الكلية.")
-    except (ValueError, RuntimeError) as error:
+    except ValueError as error:
         result = dict(status="invalid", options=[], message=str(error))
+    if result is None:
+        # Only the planner's own refusals are caught here; a bug in it stops with its traceback.
+        try:
+            result = plan(table, request)
+        except (ValueError, RuntimeError) as error:
+            result = dict(status="invalid", options=[], message=str(error))
+    encoding = "utf-8-sig" if output.suffix.lower() == ".csv" else "utf-8"
     try:
-        with _output_file(output) as stream:
+        with replace_safely(output, encoding) as stream:
             if output.suffix.lower() == ".csv":
                 write_table(stream, result)
             else:
                 json.dump(result, stream, ensure_ascii=False, indent=2)
                 stream.write("\n")
         if len(destinations) == 2:
-            with _output_file(eligibility_path) as stream:
+            with replace_safely(eligibility_path, "utf-8-sig") as stream:
                 write_eligible_courses(stream, result, table)
             print(f"ملف المواد المؤهلة: {eligibility_path}", file=sys.stderr)
     except OSError:

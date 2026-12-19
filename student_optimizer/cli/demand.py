@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 from massar_data import output_folder
+from student_optimizer.adapters.files import replace_safely
 from student_optimizer.adapters.students import load_catalog, read_students
 from student_optimizer.core.demand import course_requests
 
@@ -33,9 +34,8 @@ def main(argv=None):
     except (OSError, ValueError, KeyError) as error:
         print(f"Course requests: {error}", file=sys.stderr)
         return 2
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(requests, ensure_ascii=False, indent=1) + "\n",
-                           encoding="utf-8")
+    with replace_safely(args.output) as stream:
+        stream.write(json.dumps(requests, ensure_ascii=False, indent=1) + "\n")
     with_courses = sum(1 for *_, timetable in choices.values() if timetable)
     seats = sum(r["students"] * len(r["course_codes"]) for r in requests)
     print(f"Students: {len(choices)}; with timetable courses: {with_courses}; "

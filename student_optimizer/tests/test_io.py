@@ -166,7 +166,7 @@ class InputAndOutput(unittest.TestCase):
             returned, printed = self.run_main(args)
             self.assertEqual(returned, code)
             self.assertEqual(json.loads(output.read_text())["status"], status)
-            self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o644)
             if code == 0:
                 self.assertIn("جدولك", printed)
         self.save([])  # The college published no section of the course.
@@ -200,7 +200,7 @@ class InputAndOutput(unittest.TestCase):
                     patch("student_optimizer.cli.main.STUDENT_OUTPUT", path.parent), redirect_stdout(io.StringIO()):
                 with redirect_stderr(io.StringIO()):
                     self.assertEqual(main(args), expected)
-            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
             self.assertFalse((self.work / "output").exists())  # Nothing is written into the code folder.
             self.assertEqual(sorted(p.name for p in path.parent.iterdir()),
                              ["course_requests.json", "eligible_courses.csv", "schedule.csv",
@@ -238,7 +238,7 @@ class InputAndOutput(unittest.TestCase):
                     redirect_stdout(io.StringIO()):
                 with redirect_stderr(io.StringIO()):
                     self.assertEqual(main(args), status)
-            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
             with path.open(encoding="utf-8-sig", newline="") as stream:
                 rows = list(csv.DictReader(stream))
             if status == 2:

@@ -5,9 +5,10 @@ For each student this takes the course list the timetable was built for (the sam
 sections. The report says how many students get their full list and, for the rest, which
 courses stop them. A student who cannot get the exact list is tried again with swaps, as at
 real registration: the courses that stop them are dropped one at a time and the planner fills
-the term from the student's other eligible offered courses ("full with swaps"). Seats are compared per course (students who want it against the seats in
-its sections), because in this check each student picks sections on their own; real
-registration fills sections one student after another.
+the term from the student's other eligible offered courses ("full with swaps"). Seats are
+compared per course (students who want it against the seats in its sections), because in this
+check each student picks sections on their own; real registration fills sections one student
+after another.
 
     python -m student_optimizer.cli.check
 
@@ -25,6 +26,7 @@ from collections import Counter
 from pathlib import Path
 
 from massar_data import output_folder
+from student_optimizer.adapters.files import replace_safely
 from student_optimizer.adapters.students import load_catalog, read_students
 from student_optimizer.adapters.university import (
     COLLEGE_TIMETABLE,
@@ -78,7 +80,6 @@ def main(argv=None):
     try:
         catalog = load_catalog()
         _, choices = course_requests(catalog, read_students(args.students))
-        args.output.parent.mkdir(parents=True, exist_ok=True)
         table, seats = _university_timetable(args.timetable)
     except (OSError, ValueError, KeyError) as error:
         print(f"Timetable check: {error}", file=sys.stderr)
@@ -101,7 +102,7 @@ def main(argv=None):
                      "; ".join(dropped), "; ".join(added)])
     short = seat_shortages(seats,
                            [choice.courses for _, _, choice, _ in choices.values()])
-    with args.output.open("w", encoding="utf-8-sig", newline="") as stream:
+    with replace_safely(args.output, "utf-8-sig") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(["student", "program", "status", "wanted_courses", "problem_courses",
                          "reason", "full_with_swaps", "dropped_courses", "added_courses"])
@@ -125,8 +126,8 @@ def main(argv=None):
             print(f"  {code} {table.names.get(code, '')}: {count} students")
     if short:
         print("Courses with fewer seats than students who want them:")
-        for code, (count, seats) in sorted(short.items(), key=lambda item: item[1][1] - item[1][0]):
-            print(f"  {code} {table.names.get(code, '')}: {count} students, {seats} seats")
+        for code, (count, available) in sorted(short.items(), key=lambda item: item[1][1] - item[1][0]):
+            print(f"  {code} {table.names.get(code, '')}: {count} students, {available} seats")
     print(f"Per student: {args.output}")
     return 0 if statuses[FULL] + statuses[NOTHING] == total else 1
 

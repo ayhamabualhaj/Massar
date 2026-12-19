@@ -12,14 +12,13 @@ student is planned from that file. ``university_timetable()`` rebuilds it first 
 missing or older than one of its sources, so a student is never planned on an old copy.
 """
 import csv
-import os
-import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
 from massar_data import OUTPUT_FOLDER, input_folder, load_input, output_folder
 from massar_data.core import views
 from student_optimizer.adapters.catalog import catalog, classify, input_facts, untimed_section
+from student_optimizer.adapters.files import replace_safely
 from student_optimizer.models.timetable import UNTIMED_KINDS, Meeting, Section, Timetable
 
 COLLEGE_TIMETABLE = output_folder("college") / "timetable.csv"
@@ -74,25 +73,13 @@ def build_rows(college_timetable=COLLEGE_TIMETABLE):
 
 
 def write_university_timetable(path=UNIVERSITY_TIMETABLE, **sources):
-    """Write the combined timetable atomically and return its path.
-
-    Each writer uses its own temporary file, so two processes (two website requests) that
-    rebuild at the same time never mix their rows; the last complete file wins.
-    """
+    """Write the combined timetable safely (see ``replace_safely``) and return its path."""
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
     rows = build_rows(**sources)
-    stream = tempfile.NamedTemporaryFile("w", dir=path.parent, prefix=f".{path.name}.",
-                                         encoding="utf-8-sig", newline="", delete=False)
-    try:
-        with stream:
-            writer = csv.DictWriter(stream, COLUMNS, extrasaction="ignore")
-            writer.writeheader()
-            writer.writerows(rows)
-        os.chmod(stream.name, 0o644)
-        os.replace(stream.name, path)
-    finally:
-        Path(stream.name).unlink(missing_ok=True)
+    with replace_safely(path, encoding="utf-8-sig") as stream:
+        writer = csv.DictWriter(stream, COLUMNS, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
     return path
 
 
