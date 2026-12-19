@@ -4,6 +4,7 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
+from massar_input.testing import copy_input, using_input
 from student_optimizer.adapters.university import load_university_timetable, write_university_timetable
 from student_optimizer.adapters.students import load_catalog, read_students
 from student_optimizer.core.demand import (
@@ -37,7 +38,7 @@ class CourseChoice(unittest.TestCase):
         cls.project = next(c for c in cls.cs if cls.catalog.kinds.get(c) == "graduation_project")
         electives, hours = [], 0
         for code in sorted(c for c, row in cls.cs.items() if row["category"] == ELECTIVE):
-            if hours >= cls.catalog.elective_credits:
+            if hours >= cls.catalog.elective_credits["CS"]:
                 break
             electives.append(code)
             hours += cls.cs[code]["credit_hours"]
@@ -177,3 +178,24 @@ class TimetableCheck(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ElectiveHoursFromPrograms(unittest.TestCase):
+    """The elective hours every degree needs come from massar_input/data/programs.json, per program."""
+
+    def test_each_program_has_its_own_elective_hours(self):
+        def edit(name, items):
+            if name == "programs.json":
+                for program in items:
+                    if program["program_id"] == "CS":
+                        program["major_elective_credits"] = 12
+            return items
+
+        before = load_catalog()
+        with tempfile.TemporaryDirectory() as folder, using_input(copy_input(folder, edit)):
+            after = load_catalog()
+        self.assertEqual(before.elective_credits["CS"], 9)
+        self.assertEqual(after.elective_credits["CS"], 12)
+        self.assertEqual(after.elective_credits["SE"], 9)
+        self.assertEqual(after.plan_hours["CS"], before.plan_hours["CS"] + 3)
+        self.assertEqual(after.plan_hours["SE"], before.plan_hours["SE"])

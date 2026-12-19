@@ -102,6 +102,12 @@ class Program(Record):
     program_id: Identifier
     name: Text
     plan_year: int = Field(ge=2000, le=2100)
+    major_elective_credits: int = Field(
+        ge=0, le=60, description='Credit hours of major electives (تخصص اختياري) a student must pass to graduate.'
+    )
+    university_elective_credits: int = Field(
+        ge=0, le=60, description='Credit hours of university electives (جامعة اختياري) a student must pass to graduate.'
+    )
     courses: list[PlanCourse]
 
 

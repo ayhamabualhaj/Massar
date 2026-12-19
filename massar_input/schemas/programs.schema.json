@@ -105,6 +105,20 @@
           "title": "Plan Year",
           "type": "integer"
         },
+        "major_elective_credits": {
+          "description": "Credit hours of major electives (تخصص اختياري) a student must pass to graduate.",
+          "maximum": 60,
+          "minimum": 0,
+          "title": "Major Elective Credits",
+          "type": "integer"
+        },
+        "university_elective_credits": {
+          "description": "Credit hours of university electives (جامعة اختياري) a student must pass to graduate.",
+          "maximum": 60,
+          "minimum": 0,
+          "title": "University Elective Credits",
+          "type": "integer"
+        },
         "courses": {
           "items": {
             "$ref": "#/$defs/PlanCourse"
@@ -117,6 +131,8 @@
         "program_id",
         "name",
         "plan_year",
+        "major_elective_credits",
+        "university_elective_credits",
         "courses"
       ],
       "title": "Program",

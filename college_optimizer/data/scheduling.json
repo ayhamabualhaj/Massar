@@ -61,7 +61,5 @@
     "0616491"
   ],
   "solver_workers": 8,
-  "solver_route_limit": 4,
-  "university_elective_credits": 9,
-  "major_elective_credits": 9
+  "solver_route_limit": 4
 }

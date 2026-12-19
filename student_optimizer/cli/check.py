@@ -19,7 +19,6 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from student_optimizer.adapters.loader import DEFAULT_COLLEGE
 from student_optimizer.adapters.students import load_catalog, read_students
 from student_optimizer.adapters.university import (
     COLLEGE_TIMETABLE,
@@ -48,13 +47,12 @@ def main(argv=None):
         description="Check a published timetable against every student record.")
     parser.add_argument("--students", type=Path, default=None,
                         help="a folder of student files instead of massar_input/data/students.json")
-    parser.add_argument("--college", type=Path, default=DEFAULT_COLLEGE)
     parser.add_argument("--timetable", type=Path, default=COLLEGE_TIMETABLE,
                         help="the college timetable.csv to check (default: the published one)")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args(argv)
     try:
-        catalog = load_catalog(args.college)
+        catalog = load_catalog()
         _, choices = course_requests(catalog, read_students(args.students))
         args.output.parent.mkdir(parents=True, exist_ok=True)
         combined = write_university_timetable(

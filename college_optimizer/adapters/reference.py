@@ -16,14 +16,16 @@ from college_optimizer.models.constants import FIELD_TRAINING, GRADUATION_PROJEC
 
 
 def settings() -> dict:
-    """The shared settings: ``data/scheduling.json`` plus the course kinds and switches.
+    """The shared settings: ``data/scheduling.json`` plus the elective hours, course kinds and switches.
 
-    ``field_training_course_codes`` and ``room_free_course_codes`` come from the course kinds,
-    ``enabled_course_codes`` from the course switches in ``massar_input/data/courses.json``.
+    The elective hours come from ``massar_input/data/programs.json``; ``field_training_course_codes``
+    and ``room_free_course_codes`` from the course kinds, ``enabled_course_codes`` from the course
+    switches in ``massar_input/data/courses.json``.
     """
     kinds = inputs.course_kinds()
     return dict(
         project_data.scheduling(),
+        **inputs.elective_credits(),
         field_training_course_codes=sorted(c for c, kind in kinds.items() if kind == FIELD_TRAINING),
         room_free_course_codes=sorted(
             c for c, kind in kinds.items() if kind in (FIELD_TRAINING, GRADUATION_PROJECT)

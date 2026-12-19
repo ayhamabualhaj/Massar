@@ -35,6 +35,23 @@ def curriculum() -> dict:
     return views.curriculum(_input())
 
 
+def elective_credits() -> dict[str, int]:
+    """The elective hours every degree needs (``programs.json``): ``major_elective_credits`` and
+    ``university_elective_credits``.
+
+    The forecast builds every major's study paths with one value of each, so every program
+    must give the same numbers.
+    """
+    per_program = views.elective_credits(_input())
+    values = {tuple(hours.items()) for hours in per_program.values()}
+    if len(values) != 1:
+        raise InputError(
+            'massar_input/data/programs.json: the college forecast needs the same major_elective_credits '
+            f'and university_elective_credits in every program, not {per_program}.'
+        )
+    return dict(values.pop())
+
+
 def catalog_codes() -> set[str]:
     """Every course code in the study plans."""
     return {course.code for course in _input().courses}

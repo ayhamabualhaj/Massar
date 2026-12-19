@@ -102,7 +102,7 @@ def choose_courses(catalog, request, elective_counts, target=None, outside=None)
     if target is not None and request.load_rule == "regular":
         request = replace(request, target_credits=target)
     passed = request.passed_courses
-    electives_needed = catalog.elective_credits - sum(
+    electives_needed = catalog.elective_credits[request.program_id] - sum(
         program[c]["credit_hours"] for c in passed
         if c in program and program[c]["category"] == MAJOR_ELECTIVE)
 

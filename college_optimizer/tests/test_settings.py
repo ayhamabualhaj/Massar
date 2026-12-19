@@ -98,3 +98,19 @@ class SettingsTests(unittest.TestCase):
                     with self.assertRaisesRegex(InputError, rf'(?s)rules\.json.*{field}'):
                         inputs.rules()
 
+
+class ElectiveHoursTests(unittest.TestCase):
+    """The elective hours come from massar_input/data/programs.json; the forecast needs one value."""
+
+    def test_read_from_programs(self):
+        self.assertEqual(inputs.elective_credits(), dict(major_elective_credits=9, university_elective_credits=9))
+
+    def test_programs_must_agree_for_the_forecast(self):
+        def edit(name, items):
+            if name == 'programs.json':
+                items[0]['university_elective_credits'] = 6
+            return items
+
+        with tempfile.TemporaryDirectory() as folder, using_input(copy_input(folder, edit)), \
+                self.assertRaisesRegex(InputError, 'same major_elective_credits'):
+            inputs.elective_credits()

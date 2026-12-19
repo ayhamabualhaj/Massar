@@ -89,6 +89,7 @@ requirements and electives are neither: students take them, but neither timetabl
 
 ```json
 {"program_id": "AI", "name": "علم البيانات والذكاء الاصطناعي", "plan_year": 2026,
+ "major_elective_credits": 9, "university_elective_credits": 9,
  "courses": [
    {"code": "0201101", "category": "جامعة إجباري", "prerequisites": [{"code": "0201099"}]},
    {"code": "0612118", "category": "تخصص إجباري",
@@ -102,6 +103,8 @@ requirements and electives are neither: students take them, but neither timetabl
 | `program_id` | yes | `SE`, `CS`, `AI`, `CYBER`, `CIS` |
 | `name` | yes | Arabic name of the major |
 | `plan_year` | yes | the plan's year |
+| `major_elective_credits` | yes | credit hours of major electives (`تخصص اختياري`) a student must pass to graduate, 0 to 60 |
+| `university_elective_credits` | yes | credit hours of university electives (`جامعة اختياري`) a student must pass to graduate, 0 to 60 |
 | `courses[].code` | yes | a course in `courses.json`, once per program |
 | `courses[].category` | yes | `جامعة إجباري`, `جامعة اختياري`, `كلية إجباري`, `تخصص إجباري` or `تخصص اختياري` |
 | `courses[].elective_basket` | no | the university elective group (`العلوم الإنسانية`, ...) |
@@ -109,7 +112,8 @@ requirements and electives are neither: students take them, but neither timetabl
 | `courses[].minimum_completed_hours` | no | credit hours a student must have passed first |
 
 The order of `courses` is the plan's order. The study-plan builder and the student course choice
-depend on it.
+depend on it. The college forecast builds every major's study paths with one value of each
+elective field, so for now every program must give the same two numbers (today 9 and 9).
 
 ## students.json
 

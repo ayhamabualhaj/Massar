@@ -11,7 +11,7 @@ class Catalog:
     table: Timetable
     kinds: dict[str, str]              # code -> lab, field_training or graduation_project
     timetable_courses: frozenset[str]  # courses the college timetable schedules
-    elective_credits: int              # major-elective hours every student needs
+    elective_credits: dict[str, int]   # program -> major-elective hours its students need
     plan_hours: dict[str, int]         # program -> hours needed to graduate
 
 

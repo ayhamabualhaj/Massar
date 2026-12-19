@@ -5,6 +5,8 @@
    "program_id": "AI",
    "name": "علم البيانات والذكاء الاصطناعي",
    "plan_year": 2026,
+   "major_elective_credits": 9,
+   "university_elective_credits": 9,
    "courses": [
     {
      "code": "0612098",
@@ -709,6 +711,8 @@
    "program_id": "CS",
    "name": "علم الحاسوب",
    "plan_year": 2026,
+   "major_elective_credits": 9,
+   "university_elective_credits": 9,
    "courses": [
     {
      "code": "0612098",
@@ -1451,6 +1455,8 @@
    "program_id": "CYBER",
    "name": "الأمن السيبراني والحوسبة السحابية",
    "plan_year": 2026,
+   "major_elective_credits": 9,
+   "university_elective_credits": 9,
    "courses": [
     {
      "code": "0612098",
@@ -2195,6 +2201,8 @@
    "program_id": "CIS",
    "name": "نظم المعلومات الحاسوبية",
    "plan_year": 2026,
+   "major_elective_credits": 9,
+   "university_elective_credits": 9,
    "courses": [
     {
      "code": "0612098",
@@ -2943,6 +2951,8 @@
    "program_id": "SE",
    "name": "هندسة البرمجيات",
    "plan_year": 2026,
+   "major_elective_credits": 9,
+   "university_elective_credits": 9,
    "courses": [
     {
      "code": "0612098",

@@ -2,7 +2,7 @@
 
 ``college_optimizer/data/`` holds the historical section templates, the weekly meeting
 patterns and ``scheduling.json`` (which templates to use, the courses with estimated meeting
-times, the search settings and the elective hours of every degree plan). The forecast's own files are in ``data/forecast/`` and are
+times and the search settings). The forecast's own files are in ``data/forecast/`` and are
 read by :mod:`college_optimizer.adapters.forecast`. The university's data comes through
 :mod:`college_optimizer.adapters.inputs` instead.
 """
@@ -27,9 +27,9 @@ def read_json(path: Path) -> Any:
 def scheduling() -> dict:
     """``data/scheduling.json``: the settings both demand modes use.
 
-    The section templates to use, courses with estimated meeting times, the search settings
-    (``solver_workers``, ``solver_route_limit``) and the elective hours every degree plan needs
-    (``major_elective_credits``, ``university_elective_credits``; the student planner reads them too).
+    The section templates to use, courses with estimated meeting times and the search settings
+    (``solver_workers``, ``solver_route_limit``). The elective hours every degree needs are in
+    ``massar_input/data/programs.json``.
     """
     return read_json(DATA / 'scheduling.json')
 

@@ -209,7 +209,8 @@ class InputAndOutput(unittest.TestCase):
                    [("0000001", "مختبر"), ("0000002", "محاضرة"), ("0000003", "مادة غير مطروحة")]]
         plan = [dict(code=c["code"], category="كلية إجباري") for c in courses]
         plan[0]["prerequisites"] = [dict(code="0000002", concurrent_allowed=True)]
-        self.write_input(courses, [dict(program_id="CS", name="علم الحاسوب", plan_year=2026, courses=plan)])
+        self.write_input(courses, [dict(program_id="CS", name="علم الحاسوب", plan_year=2026,
+                                          major_elective_credits=9, university_elective_credits=9, courses=plan)])
         self.result["planned_sections"].append(dict(self.section, id="s2", course_code="0000002"))
         self.result["assignments"].append(dict(self.event, event_id="s2"))
         write(self.run / "result.json", self.result)

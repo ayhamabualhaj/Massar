@@ -9,7 +9,6 @@ import json
 import sys
 from pathlib import Path
 
-from student_optimizer.adapters.loader import DEFAULT_COLLEGE
 from student_optimizer.adapters.students import load_catalog, read_students, write_choices
 from student_optimizer.core.demand import course_requests
 
@@ -22,12 +21,11 @@ def main(argv=None):
         description="Turn student records into course requests for the college timetable.")
     parser.add_argument("--students", type=Path, default=None,
                         help="a folder of student files instead of massar_input/data/students.json")
-    parser.add_argument("--college", type=Path, default=DEFAULT_COLLEGE)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT,
                         help="course requests JSON (default: output/course_requests.json)")
     args = parser.parse_args(argv)
     try:
-        catalog = load_catalog(args.college)
+        catalog = load_catalog()
         requests, choices = course_requests(catalog, read_students(args.students))
     except (OSError, ValueError, KeyError) as error:
         print(f"Course requests: {error}", file=sys.stderr)

@@ -35,7 +35,7 @@ def write_input(
 ) -> Path:
     """Write the eight files into ``folder`` and return it.
 
-    Left out: one program ``CS`` holding every course as a college requirement, no students,
+    Left out: one program ``CS`` holding every course as a college requirement (9 + 9 elective hours), no students,
     one active teacher with no courses, one 40-seat classroom, the default rules for term
     2026/1, 10 students in every program, and no outside sections.
     """
@@ -47,6 +47,8 @@ def write_input(
                 program_id='CS',
                 name='علم الحاسوب',
                 plan_year=2026,
+                major_elective_credits=9,
+                university_elective_credits=9,
                 courses=[dict(code=c['code'], category='كلية إجباري') for c in courses],
             )
         ]

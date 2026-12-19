@@ -50,6 +50,18 @@ def curriculum(data: InputData) -> dict:
     )
 
 
+def elective_credits(data: InputData) -> dict[str, dict[str, int]]:
+    """Program -> the elective hours its degree needs: ``major_elective_credits`` and
+    ``university_elective_credits``."""
+    return {
+        program.program_id: dict(
+            major_elective_credits=program.major_elective_credits,
+            university_elective_credits=program.university_elective_credits,
+        )
+        for program in data.programs
+    }
+
+
 def course_kinds(data: InputData) -> dict[str, str]:
     """Course code -> lab, field_training or graduation_project. Lectures are left out; by code."""
     return {

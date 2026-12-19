@@ -4,31 +4,33 @@ from pathlib import Path
 
 from massar_input import load_input
 from massar_input.core import views
-from student_optimizer.adapters.loader import DEFAULT_COLLEGE, _catalog, classify, input_facts, read_json
+from student_optimizer.adapters.loader import _catalog, classify, input_facts, read_json
 from student_optimizer.core.eligibility import assess
 from student_optimizer.core.request import parse_request
 from student_optimizer.models.catalog import Catalog
 from student_optimizer.models.timetable import Timetable
 
 
-def load_catalog(college=DEFAULT_COLLEGE):
-    """Read the plans, course kinds, outside courses and offered courses (``massar_input/data/``) and the
-    elective hours in the college's shared settings (``college_optimizer/data/scheduling.json``)."""
-    college = Path(college)
+def load_catalog():
+    """Read the plans with their elective hours, the course kinds, outside courses and offered
+    courses, all from ``massar_input/data/``."""
     names, credits, programs, scope = _catalog()
     facts = input_facts()
-    settings = read_json(college / "data/scheduling.json")
+    data = load_input()
+    electives = views.elective_credits(data)
     types = classify(programs, scope, facts["external"])
     table = Timetable({}, credits, names, programs=programs, scheduling_scope=scope,
                       course_types=types)
-    enabled = {course.code for course in views.college_courses(load_input()) if course.offered}
-    outside_plan = settings["major_elective_credits"] + settings["university_elective_credits"]
+    enabled = {course.code for course in views.college_courses(data) if course.offered}
     plan_hours = {program: sum(row["credit_hours"] for row in rows.values()
-                               if row["category"].endswith("إجباري")) + outside_plan
+                               if row["category"].endswith("إجباري"))
+                  + electives[program]["major_elective_credits"]
+                  + electives[program]["university_elective_credits"]
                   for program, rows in programs.items()}
     return Catalog(table, facts["kinds"],
                    frozenset(c for c in enabled if types.get(c, "college") == "college"),
-                   settings["major_elective_credits"], plan_hours)
+                   {program: hours["major_elective_credits"] for program, hours in electives.items()},
+                   plan_hours)
 
 
 def read_students(folder=None):
