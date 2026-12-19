@@ -27,6 +27,14 @@ from massar_data.models.contract import (
 DEFAULT_FOLDER = Path(__file__).resolve().parents[1] / 'input'
 """The data files, next to this package. ``MASSAR_INPUT`` points somewhere else."""
 
+OUTPUT_FOLDER = Path(__file__).resolve().parents[1] / 'output'
+"""What the optimizers publish: ``output/college/`` (the timetable) and ``output/student/`` (a student's schedule)."""
+
+
+def output_folder(name: str) -> Path:
+    """The folder one optimizer publishes into: ``output_folder('college')`` or ``output_folder('student')``."""
+    return OUTPUT_FOLDER / name
+
 
 class InputError(ValueError):
     """The input folder does not match the contract. The message names the file and the record."""

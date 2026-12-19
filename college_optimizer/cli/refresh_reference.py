@@ -2,7 +2,7 @@
 
 Runs are stored privately (~/.local/state/massar/...), so a fresh clone has none. Tests in a
 fresh clone fall back to ``extra information/college_output/``, which must therefore be the
-same run as ``college_output/timetable.csv``. Run this from ``college_optimizer/`` after
+same run as ``massar_data/output/college/timetable.csv``. Run this from ``college_optimizer/`` after
 publishing a timetable you intend to commit:
 
     ../.venv/bin/python -m college_optimizer.cli.refresh_reference
@@ -12,18 +12,18 @@ import shutil
 import sys
 from pathlib import Path
 
-from college_optimizer.adapters.runs import run_store, verify_run
+from college_optimizer.adapters.runs import DEFAULT_OUTPUT, run_store, verify_run
 
 ROOT = Path(__file__).resolve().parents[1]
 
 REFERENCE = ROOT / 'extra information' / 'college_output'
-TIMETABLE = ROOT / 'college_output' / 'timetable.csv'
+TIMETABLE = DEFAULT_OUTPUT / 'timetable.csv'
 COPIED_FILES = ('result.json', 'input_snapshot.json')
 COPIED_FOLDERS = ('by_major', 'by_teacher')
 
 
 def main() -> int:
-    store = run_store(ROOT, ROOT / 'college_output')
+    store = run_store(ROOT, DEFAULT_OUTPUT)
     marker = store / 'PUBLISHED_RUN.txt'
     if not marker.is_file():
         print(f'No published run in {store}. Run main.py first.', file=sys.stderr)
@@ -33,7 +33,7 @@ def main() -> int:
     verify_run(run)
     if (run / 'timetable.csv').read_bytes() != TIMETABLE.read_bytes():
         print(
-            f'Run {name} did not produce the current {TIMETABLE.relative_to(ROOT)}; nothing copied.',
+            f'Run {name} did not produce the current {TIMETABLE.relative_to(ROOT.parent)}; nothing copied.',
             file=sys.stderr,
         )
         return 1

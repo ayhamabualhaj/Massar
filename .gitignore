@@ -27,3 +27,6 @@ college_optimizer/extra information/college_output/**/*.publishing
 # Built by "pip install -e ." (massar_data)
 *.egg-info/
 .awb/
+
+# A student's schedule changes every run; only the college timetable in massar_data/output/college/ is tracked.
+massar_data/output/student/

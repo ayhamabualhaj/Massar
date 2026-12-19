@@ -8,7 +8,7 @@ It runs locally using the repository's Python 3.11+ environment and OR-Tools.
 ## Run
 
 Run the college optimizer first (`college_optimizer/main.py`) so
-`college_optimizer/college_output/timetable.csv` is published. Then, from this folder:
+`massar_data/output/college/timetable.csv` is published. Then, from this folder:
 
 ```bash
 ../.venv/bin/python main.py
@@ -83,12 +83,12 @@ All these choices are soft. Course inclusion, clashes and credit checks still ap
 
 By default, `main.py` rebuilds the [university timetable](#university-timetable) and plans from
 it. It saves the chosen student's Arabic timetable in
-`student_optimizer/output/student schedule/schedule.csv` and prints
+`massar_data/output/student/schedule.csv` and prints
 the full path. Both the command line and the PyCharm run configuration use this location.
 
 | Option | Purpose |
 |---|---|
-| `--student NAME` | An example from `students/` or a `student_id` from `massar_data/input/students.json`, overriding `"student"` in settings.json |
+| `--student NAME` | An example from `examples/` or a `student_id` from `massar_data/input/students.json`, overriding `"student"` in settings.json |
 | `--request FILE` | A student profile stored somewhere else |
 | `--settings FILE` | Use a different settings file for this run |
 | `--difficulty LEVEL` | Override the level for this run, e.g. `--difficulty easy` |
@@ -103,7 +103,7 @@ the full path. Both the command line and the PyCharm run configuration use this 
 [university_timetable/university_timetable.csv](university_timetable/university_timetable.csv)
 is the IT students' timetable for the whole university. Each Run rebuilds it from:
 
-1. **College courses**: every row of `college_optimizer/college_output/timetable.csv`.
+1. **College courses**: every row of `massar_data/output/college/timetable.csv`.
 2. **Related courses**: the sections in
    [massar_data/input/outside_sections.json](../massar_data/input/outside_sections.json)
    (see [its format](../massar_data/README.md#outside_sectionsjson)). Their times are
@@ -192,17 +192,17 @@ Only physical meetings count toward campus days. A section's building is its tea
 
 ## Results
 
-The default output folder holds one student only, the one chosen for the run:
+The default run keeps one student only, the one chosen for the run:
 
 ```
-output/
-├── student schedule/
-│   └── schedule.csv        the weekly schedule
+massar_data/output/student/
+└── schedule.csv            the weekly schedule (the planner's published result)
+student_optimizer/output/
 └── eligible_courses.csv    the student's eligible courses
 ```
 
 Each run replaces both files, so switching students never leaves another student's files
-behind. Open `output/student schedule/schedule.csv` in Excel or LibreOffice to see the selected
+behind. Open `massar_data/output/student/schedule.csv` in Excel or LibreOffice to see the selected
 schedule. `output/eligible_courses.csv` lists every academically eligible course offered
 this term, with its name, code, credits, course type, required concurrent courses and whether it appears
 in the proposed schedule. Related courses without sections and one nameless row for the remaining

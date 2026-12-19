@@ -7,7 +7,7 @@ This repository is one project in three folders:
 
 The student planner only reads the college optimizer's published output and settings. It never changes them.
 
-- **[massar_data/](massar_data/README.md)** is the university's data (courses, study plans, students, teachers, rooms) in `massar_data/input/`, and the code that defines and checks its format. Both optimizers read the data only through it. Its README and JSON Schemas are the contract with the university database: they say exactly what the database must send. Check the data with `.venv/bin/python -m massar_data check`.
+- **[massar_data/](massar_data/README.md)** holds what goes in and what comes out. `massar_data/input/` is the university's data (courses, study plans, students, teachers, rooms), with the code that defines and checks its format; both optimizers read the data only through it. `massar_data/output/` is what they publish: the college timetable in `output/college/` (`timetable.csv`, `courses_not_offered.csv`), which the student planner reads, and the chosen student's schedule in `output/student/schedule.csv`. Its README and JSON Schemas are the contract with the university database: they say exactly what the database must send. Check the data with `.venv/bin/python -m massar_data check`.
 
 Both projects use the virtual environment at `.venv/` in this folder. Each has a `main.py`. Run either one from this folder:
 

@@ -36,7 +36,7 @@ Set `time_limit_minutes` in [`massar_data/input/rules.json`](../massar_data/READ
 
 ## Output, recovery and replay
 
-The default planning export is `college_output/timetable.csv`. New default run archives and detailed reports go under `$XDG_STATE_HOME/massar` (normally `~/.local/state/massar`). Set `MASSAR_STATE_DIR` to choose private storage for this checkout. For an explicit external `--output /path/name` with no state override, the run store is `/path/extra information/name/`. Outputs inside the checkout and explicit state overrides use the private store. For registrations, choose a restricted directory. New files are created with owner-only permissions on POSIX systems. Operators control access, backups and retention of copies outside Massar.
+The default planning export is `massar_data/output/college/timetable.csv` (with `courses_not_offered.csv` next to it). New default run archives and detailed reports go under `$XDG_STATE_HOME/massar` (normally `~/.local/state/massar`). Set `MASSAR_STATE_DIR` to choose private storage for this checkout. For an explicit external `--output /path/name` with no state override, the run store is `/path/extra information/name/`. Outputs inside the checkout and explicit state overrides use the private store. For registrations, choose a restricted directory. New files are created with owner-only permissions on POSIX systems. Operators control access, backups and retention of copies outside Massar.
 
 Each run has its own snapshot, result, reports and file checksums. Publication uses a filesystem lock and recovery journal. Readers that need a consistent set of files should read `PUBLISHED_RUN.txt` once and open the corresponding `runs/<id>/` directory. A failed or unverified run cannot replace the active schedule. An existing timetable that differs from its previous archived export requires `--replace-edited`.
 
@@ -44,7 +44,7 @@ After every run, each section moves to the smallest free room that fits it; its 
 
 Saving an input file does not change the published timetable. The next run uses the new values and saves its effective input as `input_snapshot.json` in its run folder.
 
-Runs are stored outside the repository, so a fresh clone has none; tests there use the copy in `extra information/college_output/`. After publishing a timetable you intend to commit, update that copy with `../.venv/bin/python -m college_optimizer.cli.refresh_reference` (it refuses if the published run did not produce the current `college_output/timetable.csv`).
+Runs are stored outside the repository, so a fresh clone has none; tests there use the copy in `extra information/college_output/`. After publishing a timetable you intend to commit, update that copy with `../.venv/bin/python -m college_optimizer.cli.refresh_reference` (it refuses if the published run did not produce the current `massar_data/output/college/timetable.csv`).
 
 Use `--seed-run PATH_TO_ARCHIVED_RUN` to start section planning from an earlier validated run. Massar checks the seed against current demand and constraints. For exact reuse, `--reuse-exact` revalidates the matching saved input and assignments. New searches use a wall-clock budget by default. For repeatable fresh searches under a pinned runtime, use `--deterministic-work N` for one worker and a deterministic CP-SAT work limit per phase, including study-plan generation. This mode ignores prior hints. Run metadata includes a source fingerprint and runtime versions. Resource exhaustion can still interrupt a run.
 

@@ -8,20 +8,25 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
-from massar_data import load_input
+from massar_data import input_folder, load_input, output_folder
 from massar_data.core import views
 from student_optimizer import load_timetable, parse_request, plan
 from student_optimizer.adapters.loader import DEFAULT_COLLEGE, read_json
 from student_optimizer.adapters.table import write_eligible_courses, write_table
-from student_optimizer.adapters.university import load_university_timetable, write_university_timetable
+from student_optimizer.adapters.university import (
+    COLLEGE_TIMETABLE,
+    load_university_timetable,
+    write_university_timetable,
+)
 from student_optimizer.core.request import LEVEL_NAMES
 
 STUDENT_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_SETTINGS = STUDENT_DIR / "settings.json"
-# The default output holds one student: the one chosen for this run.
-SCHEDULE_DIR = "student schedule"
+# The schedule is published in massar_data/output/student/, which holds one student: the one
+# chosen for this run. The planner's other files (eligible courses) stay in output/ here.
+STUDENT_OUTPUT = output_folder("student")
 # Files earlier versions wrote into output/, removed so they are not mistaken for this run.
-LEGACY_OUTPUTS = ("schedules.csv", "students")
+LEGACY_OUTPUTS = ("schedules.csv", "students", "student schedule")
 EXAMPLES = STUDENT_DIR / "examples"
 
 
@@ -135,9 +140,9 @@ def main(argv=None):
                         help="مستوى الجدول لهذه المرة: سهل، متوسط أو مكثف")
     parser.add_argument("--college", type=Path, default=DEFAULT_COLLEGE, help="مجلد بيانات الكلية")
     output_dir = STUDENT_DIR / "output"
-    default_output = output_dir / SCHEDULE_DIR / "schedule.csv"
+    default_output = STUDENT_OUTPUT / "schedule.csv"
     parser.add_argument("--output", type=Path, default=default_output,
-                        help=f"مسار ملف CSV أو JSON (افتراضياً: output/{SCHEDULE_DIR}/schedule.csv)")
+                        help="مسار ملف CSV أو JSON (افتراضياً: massar_data/output/student/schedule.csv)")
     args = parser.parse_args(argv)
     try:
         settings = read_json(args.settings)
@@ -167,19 +172,19 @@ def main(argv=None):
         destinations.append(eligibility_path.resolve())
     inputs = {p.resolve() for p in (args.request, args.run, args.settings) if p is not None}
     inside_college = any(path.is_relative_to(p.resolve()) for path in destinations
-                         for p in (args.college, DEFAULT_COLLEGE))
+                         for p in (args.college, DEFAULT_COLLEGE, input_folder()))
     collision = inputs.intersection(destinations) or len(set(destinations)) < len(destinations)
     if inside_college or collision:
-        print("اختر مجلد إخراج مستقلاً عن ملفات الكلية والطلب.", file=sys.stderr)
+        print("اختر مجلد إخراج مستقلاً عن ملفات الكلية والطلب وبيانات الإدخال.", file=sys.stderr)
         return 2
     table = None
     try:
         request = parse_request(record if record is not None else read_json(args.request), settings,
                                 difficulty=args.difficulty)
         if args.run is None:
-            # Default: the university timetable (college + outside-college courses).
-            source = args.college / "college_output" / "timetable.csv"
-            university = write_university_timetable(college_timetable=source)
+            # Default: the university timetable (the college timetable published in
+            # massar_data/output/college/ + the outside-college sections).
+            university = write_university_timetable(college_timetable=COLLEGE_TIMETABLE)
             print(f"الجدول الجامعي: {university}", file=sys.stderr)
             table = load_university_timetable(university)
         else:

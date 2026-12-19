@@ -1,4 +1,4 @@
-# Input data contract
+# Massar data: input and output
 
 [`input/`](input) holds the data Massar takes from the university database. Both optimizers (the
 college timetabler and the student planner) read these eight files and nothing else for this
@@ -26,6 +26,21 @@ unchanged.
 | [`rules.json`](input/rules.json) | the college's rules: term, time limit, load switches, demand source, fill limits | term 2026/1 |
 | [`major_students.json`](input/major_students.json) | how many students each major has (for the forecast) | 891 students |
 | [`outside_sections.json`](input/outside_sections.json) | the sections other faculties teach for the college's students (calculus, physics, English for IT...) | 16 sections, estimated times |
+
+## output/
+
+What Massar publishes from that data. The database team reads results here; nothing in
+`output/` is ever read back as input.
+
+| Folder | What it holds | Written by |
+|---|---|---|
+| [`output/college/`](output/college) | `timetable.csv` (the published college timetable) and `courses_not_offered.csv` | the college optimizer, after a run passes every check |
+| `output/student/` | `schedule.csv`: the weekly schedule of the student chosen for the run | the student planner |
+
+The student planner builds each student's week from `output/college/timetable.csv`. The
+college timetable is tracked in Git; the student schedule is not (it changes every run).
+Each run's full details (result, input snapshot, reports) stay in the optimizer's private run
+store, not here.
 
 The exact rules for every field are in [`schemas/`](schemas), one JSON Schema per file
 (JSON Schema draft 2020-12). They are generated from the models in

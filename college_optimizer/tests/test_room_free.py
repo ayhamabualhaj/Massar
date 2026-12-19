@@ -6,7 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 from college_optimizer.adapters import inputs
-from college_optimizer.adapters.runs import run_store
+from college_optimizer.adapters.runs import DEFAULT_OUTPUT, run_store
 from college_optimizer.core.shared.errors import InputError
 from college_optimizer.core.shared.scheduling.supervision import _solve, check_project_supervisors
 from college_optimizer.core.shared.setup.room_free import (
@@ -58,11 +58,11 @@ class RoomFreeActivityTests(unittest.TestCase):
 
     def test_csv_retains_activities_without_room_or_fixed_time(self):
         # Compare the active timetable with the input of the run that published it.
-        store = run_store(ROOT, ROOT/'college_output')
+        store = run_store(ROOT, DEFAULT_OUTPUT)
         marker = store/'PUBLISHED_RUN.txt'
         # A fresh clone has no private runs; the reference folder holds the same run as the timetable.
         run = store/'runs'/marker.read_text().strip() if marker.is_file() else ROOT/'extra information/college_output'
-        with (ROOT/'college_output/timetable.csv').open(encoding='utf-8-sig') as f:rows=list(csv.DictReader(f))
+        with (DEFAULT_OUTPUT/'timetable.csv').open(encoding='utf-8-sig') as f:rows=list(csv.DictReader(f))
         snapshot = json.loads((run/'input_snapshot.json').read_text())
         activities = [s for s in snapshot['sections'] if s.get('room_free_activity')]
         codes = {s['course_code'] for s in activities}

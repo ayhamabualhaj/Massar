@@ -28,6 +28,10 @@ from college_optimizer.core.shared.scheduling.checker import check_saved_timetab
 from college_optimizer.core.shared.sections import with_result_supervision
 from college_optimizer.models.constants import INTAKE_FORECAST, SECTION_COUNTS
 from college_optimizer.models.records import Result
+from massar_data import output_folder
+
+DEFAULT_OUTPUT = output_folder('college')
+"""Where the college publishes its timetable by default: ``massar_data/output/college/``."""
 
 # The courses the college schedules (massar_data/input/courses.json) that the timetable does not offer, and why.
 NOT_OFFERED = 'courses_not_offered.csv'
@@ -464,11 +468,13 @@ def prune_runs(base: Path, keep: int = RUN_HISTORY) -> None:
             shutil.rmtree(folder)
 
 
-def run_store(root: Path, out: Path, default_name: str = 'college_output') -> Path:
+def run_store(root: Path, out: Path) -> Path:
     """Return the folder that keeps the run history and reports for the output folder ``out``.
 
-    The default output keeps its runs in private state ($MASSAR_STATE_DIR, otherwise
-    ~/.local/state/massar/<checkout id>/); an external output keeps them next to itself.
+    The default output (``massar_data/output/college/``) keeps its runs in private state
+    ($MASSAR_STATE_DIR, otherwise ~/.local/state/massar/<checkout id>/college_output, the name
+    it had when the timetable was published in ``college_optimizer/college_output/``); an
+    external output keeps them next to itself.
     """
     root, out = Path(root).resolve(), Path(out).resolve()
     state_home = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state'))
@@ -476,8 +482,8 @@ def run_store(root: Path, out: Path, default_name: str = 'college_output') -> Pa
     private = (
         Path(os.environ.get('MASSAR_STATE_DIR', state_home / 'massar' / checkout_id)).expanduser().resolve()
     )
-    if out == root / default_name:
-        return private / default_name
+    if out == DEFAULT_OUTPUT.resolve():
+        return private / 'college_output'
     if out.is_relative_to(root) or 'MASSAR_STATE_DIR' in os.environ:
         output_id = hashlib.sha256(os.fsencode(out)).hexdigest()[:16]
         return private / f'{out.name}-{output_id}'

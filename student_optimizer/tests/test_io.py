@@ -173,23 +173,25 @@ class InputAndOutput(unittest.TestCase):
         row = dict(self.row, courses=["0000001", "0000002"])
         source = self.work / "request.json"
         args = ["--run", str(self.public), "--request", str(source), "--college", str(self.college)]
-        path = self.work / "output/student schedule/schedule.csv"
+        path = self.work / "student_output/schedule.csv"
         # Leftovers from other students or older layouts are removed by a default run.
         (self.work / "output/students").mkdir(parents=True)
         (self.work / "output/students/other.csv").write_text("x")
         (self.work / "output/schedules.csv").write_text("x")
+        (self.work / "output/student schedule").mkdir()
+        (self.work / "output/student schedule/schedule.csv").write_text("x")
         path.parent.mkdir(parents=True)
         (path.parent / "other_student.csv").write_text("x")
         for request, expected in [(row, 0), ({}, 2), (row, 1)]:
             if expected == 1:
                 write(self.run / "result.json", dict(self.result, planned_sections=[]))
             write(source, request)
-            with patch("student_optimizer.cli.main.STUDENT_DIR", self.work), redirect_stdout(io.StringIO()):
+            with patch("student_optimizer.cli.main.STUDENT_DIR", self.work), \
+                    patch("student_optimizer.cli.main.STUDENT_OUTPUT", path.parent), redirect_stdout(io.StringIO()):
                 with redirect_stderr(io.StringIO()):
                     self.assertEqual(main(args), expected)
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
-            self.assertEqual(sorted(p.name for p in (self.work / "output").iterdir()),
-                             ["eligible_courses.csv", "student schedule"])
+            self.assertEqual(sorted(p.name for p in (self.work / "output").iterdir()), ["eligible_courses.csv"])
             self.assertEqual([p.name for p in path.parent.iterdir()], ["schedule.csv"])
             with path.open(encoding="utf-8-sig", newline="") as stream:
                 rows = list(csv.DictReader(stream))
@@ -220,7 +222,9 @@ class InputAndOutput(unittest.TestCase):
         path = self.work / "output/eligible_courses.csv"
         for row, status in [(profile, 0), (dict(profile, requested_courses=["0000001"]), 1), ({}, 2)]:
             write(source, row)
-            with patch("student_optimizer.cli.main.STUDENT_DIR", self.work), redirect_stdout(io.StringIO()):
+            with patch("student_optimizer.cli.main.STUDENT_DIR", self.work), \
+                    patch("student_optimizer.cli.main.STUDENT_OUTPUT", self.work / "student_output"), \
+                    redirect_stdout(io.StringIO()):
                 with redirect_stderr(io.StringIO()):
                     self.assertEqual(main(args), status)
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)

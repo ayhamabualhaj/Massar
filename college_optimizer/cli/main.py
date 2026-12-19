@@ -17,6 +17,7 @@ import ortools
 
 from college_optimizer.adapters import inputs
 from college_optimizer.adapters.runs import (
+    DEFAULT_OUTPUT,
     PublishError,
     new_run_dir,
     previous_solution,
@@ -80,9 +81,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error('--total-seconds must be positive and at most 86400.')
     if args.requests and args.fixed_sections:
         parser.error('--requests creates course demand; use section planning rather than --fixed-sections.')
-    default_name = 'college_output'
-    out = (args.output or root / default_name).resolve()
-    state = run_store(root, out, default_name)
+    out = (args.output or DEFAULT_OUTPUT).resolve()
+    state = run_store(root, out)
     old_mask = os.umask(0o077)
     try:
         with state_lock(state, '.workflow.lock'):

@@ -1,7 +1,7 @@
 """Build and read the IT students' university timetable.
 
 The university timetable combines three kinds of rows:
-- college courses, copied from the college's published `timetable.csv`;
+- college courses, copied from the college's published ``massar_data/output/college/timetable.csv``;
 - related courses taught outside the college (calculus, physics, English for IT, ...),
   from ``massar_data/input/outside_sections.json``;
 - university requirements and electives, mentioned without a time or a course name.
@@ -10,10 +10,9 @@ import csv
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from massar_data import load_input
+from massar_data import load_input, output_folder
 from massar_data.core import views
 from student_optimizer.adapters.loader import (
-    DEFAULT_COLLEGE,
     _catalog,
     classify,
     input_facts,
@@ -22,7 +21,7 @@ from student_optimizer.adapters.loader import (
 from student_optimizer.models.timetable import UNTIMED_KINDS, Meeting, Section, Timetable
 
 STUDENT_DIR = Path(__file__).resolve().parents[1]
-COLLEGE_TIMETABLE = DEFAULT_COLLEGE / "college_output" / "timetable.csv"
+COLLEGE_TIMETABLE = output_folder("college") / "timetable.csv"
 UNIVERSITY_TIMETABLE = STUDENT_DIR / "university_timetable" / "university_timetable.csv"
 
 COLUMNS = ("رقم المادة", "اسم المادة", "المدرس", "الشعبة", "عدد الطلبة", "الحد الأقصى للطلبة",

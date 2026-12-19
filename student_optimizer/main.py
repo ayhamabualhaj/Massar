@@ -7,8 +7,8 @@ From this folder:
     ../.venv/bin/python main.py --request mine.json   # a specific request
     ../.venv/bin/python main.py --run PATH            # a specific published timetable
 
-By default it reads the timetable that college_optimizer/main.py last published and
-writes output/student schedule/schedule.csv beside this script. Same as: python -m student_optimizer
+By default it reads the timetable that college_optimizer/main.py last published in
+massar_data/output/college/ and writes massar_data/output/student/schedule.csv. Same as: python -m student_optimizer
 """
 from student_optimizer.cli.main import main
 
