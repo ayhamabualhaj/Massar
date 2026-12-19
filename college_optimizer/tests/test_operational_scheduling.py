@@ -13,6 +13,7 @@ from college_optimizer.core.shared.scheduling.solver import solve
 from college_optimizer.core.shared.scheduling.supervision import assign_project_supervision
 from college_optimizer.core.shared.validation import prepare
 from college_optimizer.core.students.requests import with_course_requests
+from massar_data import output_folder
 from massar_data.testing import copy_input, using_input
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,7 +66,7 @@ class DepartmentTests(unittest.TestCase):
         command = run.call_args.args[0]
         self.assertEqual(command[1:3], ['-m', 'student_optimizer.cli.demand'])
         self.assertEqual(run.call_args.kwargs['cwd'], student)
-        self.assertEqual(requests, student / 'output' / 'course_requests.json')
+        self.assertEqual(requests, output_folder('student') / 'course_requests.json')
 
     def test_shared_headcount_cannot_hide_overbooking(self):
         data = fixture((20, 20), capacity=10)

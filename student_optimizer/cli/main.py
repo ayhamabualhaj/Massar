@@ -22,11 +22,13 @@ from student_optimizer.core.request import LEVEL_NAMES
 
 STUDENT_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_SETTINGS = STUDENT_DIR / "settings.json"
-# The schedule is published in massar_data/output/student/, which holds one student: the one
-# chosen for this run. The planner's other files (eligible courses) stay in output/ here.
+# The schedule is published in massar_data/output/student/ (one student: the one chosen for
+# this run), next to the demand and the timetable check. The planner's other file (eligible
+# courses) stays in output/ here.
 STUDENT_OUTPUT = output_folder("student")
 # Files earlier versions wrote into output/, removed so they are not mistaken for this run.
-LEGACY_OUTPUTS = ("schedules.csv", "students", "student schedule")
+LEGACY_OUTPUTS = ("schedules.csv", "students", "student schedule", "course_requests.json",
+                  "timetable_check.csv")
 EXAMPLES = STUDENT_DIR / "examples"
 
 
@@ -113,16 +115,16 @@ def _summary(result):
     return "\n".join(lines)
 
 
-def _remove_other_students(output_dir, keep):
-    """Leave only this run's student in the default output folder."""
+def _remove_legacy_outputs(output_dir):
+    """Remove what earlier versions wrote into output/, so it is not mistaken for this run.
+
+    Nothing else is removed: massar_data/output/student/ also holds the demand and the check.
+    """
     for name in LEGACY_OUTPUTS:
         stale = output_dir / name
         if stale.is_dir() and not stale.is_symlink():
             shutil.rmtree(stale)
         elif stale.exists() or stale.is_symlink():
-            stale.unlink()
-    for stale in keep.parent.iterdir():
-        if stale != keep and stale.is_file() and not stale.name.startswith("."):
             stale.unlink()
 
 
@@ -205,7 +207,7 @@ def main(argv=None):
             with _output_file(eligibility_path) as stream:
                 write_eligible_courses(stream, result, table)
             print(f"ملف المواد المؤهلة: {eligibility_path}", file=sys.stderr)
-            _remove_other_students(output_dir, output)
+            _remove_legacy_outputs(output_dir)
     except OSError:
         print("تعذّر حفظ ملف الخيارات.", file=sys.stderr)
         return 2

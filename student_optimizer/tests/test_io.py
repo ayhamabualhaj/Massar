@@ -180,8 +180,11 @@ class InputAndOutput(unittest.TestCase):
         (self.work / "output/schedules.csv").write_text("x")
         (self.work / "output/student schedule").mkdir()
         (self.work / "output/student schedule/schedule.csv").write_text("x")
+        (self.work / "output/course_requests.json").write_text("x")
         path.parent.mkdir(parents=True)
-        (path.parent / "other_student.csv").write_text("x")
+        # The demand and the check share this folder: a planner run must leave them alone.
+        (path.parent / "course_requests.json").write_text("x")
+        (path.parent / "timetable_check.csv").write_text("x")
         for request, expected in [(row, 0), ({}, 2), (row, 1)]:
             if expected == 1:
                 write(self.run / "result.json", dict(self.result, planned_sections=[]))
@@ -192,7 +195,8 @@ class InputAndOutput(unittest.TestCase):
                     self.assertEqual(main(args), expected)
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
             self.assertEqual(sorted(p.name for p in (self.work / "output").iterdir()), ["eligible_courses.csv"])
-            self.assertEqual([p.name for p in path.parent.iterdir()], ["schedule.csv"])
+            self.assertEqual(sorted(p.name for p in path.parent.iterdir()),
+                             ["course_requests.json", "schedule.csv", "timetable_check.csv"])
             with path.open(encoding="utf-8-sig", newline="") as stream:
                 rows = list(csv.DictReader(stream))
             if expected:

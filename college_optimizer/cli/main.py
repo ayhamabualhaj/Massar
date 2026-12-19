@@ -37,6 +37,7 @@ from college_optimizer.core.shared.not_offered import not_offered_rows
 from college_optimizer.core.shared.scheduling.checker import check_saved_timetable
 from college_optimizer.core.shared.scheduling.solver import solve
 from college_optimizer.core.shared.scheduling.supervision import assign_project_supervision
+from massar_data import output_folder
 
 DEFAULT_SECONDS = 900
 MAX_SECONDS = 24 * 3600
@@ -122,10 +123,10 @@ def _requests_from_students(root):
     """Build the course requests from the student records, as the root main.py does first.
 
     Runs the student side's demand step (student_optimizer/cli/demand.py) and
-    returns the course requests file it wrote.
+    returns the course requests file it wrote: massar_data/output/student/course_requests.json.
     """
     student = root.parent / 'student_optimizer'
-    requests = student / 'output' / 'course_requests.json'
+    requests = output_folder('student') / 'course_requests.json'
     need(
         (student / 'cli' / 'demand.py').is_file(),
         f'massar_data/input/rules.json: demand_source is students, but the student records program was not '

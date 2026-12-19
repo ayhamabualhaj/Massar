@@ -18,12 +18,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-from massar_data import load_input
+from massar_data import load_input, output_folder
 
 ROOT = Path(__file__).resolve().parent
 COLLEGE = ROOT / "college_optimizer"
 STUDENT = ROOT / "student_optimizer"
-REQUESTS = STUDENT / "output" / "course_requests.json"
+# The hand-off: the student side writes the demand here and the college reads it.
+REQUESTS = output_folder("student") / "course_requests.json"
 PYTHON = sys.executable
 
 FORECAST = (("College optimizer", COLLEGE, [PYTHON, "main.py"]),

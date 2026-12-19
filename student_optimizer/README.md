@@ -202,7 +202,8 @@ student_optimizer/output/
 ```
 
 Each run replaces both files, so switching students never leaves another student's files
-behind. Open `massar_data/output/student/schedule.csv` in Excel or LibreOffice to see the selected
+behind. `massar_data/output/student/` also holds the demand and the timetable check
+(see below); a planner run leaves them alone. Open `massar_data/output/student/schedule.csv` in Excel or LibreOffice to see the selected
 schedule. `output/eligible_courses.csv` lists every academically eligible course offered
 this term, with its name, code, credits, course type, required concurrent courses and whether it appears
 in the proposed schedule. Related courses without sections and one nameless row for the remaining
@@ -264,12 +265,14 @@ The root `main.py` runs them when `demand_source` is `students` in
 ../.venv/bin/python -m student_optimizer.cli.check    # check the published timetable against them
 ```
 
-- `demand` writes `output/course_requests.json` (students with the same timetable courses,
-  grouped, for the college optimizer's `--requests`) and `output/course_choices.csv` (one row
-  per student). Courses not offered in `massar_data/input/courses.json` are never chosen.
+- `demand` writes `massar_data/output/student/course_requests.json` (students with the same
+  timetable courses, grouped; the college optimizer reads it from there) and
+  `output/course_choices.csv` (one row per student, for reading). Courses not offered in
+  `massar_data/input/courses.json` are never chosen.
 - `check` plans every student's week with those courses on the published timetable and writes
-  `output/timetable_check.csv`. It reports how many students get their full list, which
-  courses stop the rest, and the courses wanted by more students than their sections' seats.
+  `massar_data/output/student/timetable_check.csv`. It reports how many students get their
+  full list, which courses stop the rest, and the courses wanted by more students than their
+  sections' seats. The timetable it checked is kept in `output/checked_university_timetable.csv`.
   It exits with 1 when some students cannot get their courses.
 
 ## Library and tests

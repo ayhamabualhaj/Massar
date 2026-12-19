@@ -29,16 +29,28 @@ unchanged.
 
 ## output/
 
-What Massar publishes from that data. The database team reads results here; nothing in
-`output/` is ever read back as input.
+What Massar calculates from that data. It is also the channel between the two optimizers:
+each one writes only into its own folder and reads only from the other's, so neither depends
+on how the other's code is laid out. Nothing in `output/` ever goes back into `input/`.
 
-| Folder | What it holds | Written by |
-|---|---|---|
-| [`output/college/`](output/college) | `timetable.csv` (the published college timetable) and `courses_not_offered.csv` | the college optimizer, after a run passes every check |
-| `output/student/` | `schedule.csv`: the weekly schedule of the student chosen for the run | the student planner |
+| File | What it holds | Written by | Read by |
+|---|---|---|---|
+| [`output/college/timetable.csv`](output/college/timetable.csv) | the published college timetable | the college optimizer, after a run passes every check | the student planner |
+| `output/college/courses_not_offered.csv` | courses the run did not offer, and why | the college optimizer | people |
+| `output/student/course_requests.json` | the course demand built from the student records | the student planner's demand step | the college optimizer, when `demand_source` is `students` |
+| `output/student/timetable_check.csv` | every student checked against the published timetable | the student planner's check | people |
+| `output/student/schedule.csv` | the weekly schedule of the student chosen for the run | the student planner | people |
 
-The student planner builds each student's week from `output/college/timetable.csv`. The
-college timetable is tracked in Git; the student schedule is not (it changes every run).
+```
+input/ ──► student demand ──► output/student/course_requests.json ──► college
+                                                                        │
+output/student/timetable_check.csv ◄── student check ◄── output/college/timetable.csv
+output/student/schedule.csv        ◄── plan a student ◄─────────────────┘
+```
+
+The demand is rebuilt before every students-mode college run, and each run keeps its own copy
+in the college's run store. The college timetable is tracked in Git; `output/student/` is not
+(it changes every run).
 Each run's full details (result, input snapshot, reports) stay in the optimizer's private run
 store, not here.
 
