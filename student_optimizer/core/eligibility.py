@@ -13,6 +13,10 @@ class Eligibility:
     outside: dict[str, str]
 
 
+# Eligible, but the timetable has no section of it this term: either the college set
+# "offered": false in massar_data/input/courses.json, or the college optimizer did not open it.
+NOT_OFFERED = "لا توجد شعبة منشورة هذا الفصل."
+
 def _available_together(candidates, concurrent, blocked):
     """Remove dependents of unavailable courses, including chains of concurrent requirements."""
     remaining = dict.fromkeys(candidates)
@@ -77,7 +81,7 @@ def assess(table, request):
         elif table.course_types.get(code) == "related":
             outside[code] = "related"  # Registered with its own department, no times here.
         else:
-            blocked[code] = "لا توجد شعبة منشورة هذا الفصل."
+            blocked[code] = NOT_OFFERED
     offered = _available_together(published, concurrent, blocked)
     return Eligibility(hours, eligible, offered, {c: concurrent[c] for c in eligible}, blocked,
                        outside)

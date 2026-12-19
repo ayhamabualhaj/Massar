@@ -1,5 +1,4 @@
 options.json
-/output/
 request.json
 *.private.json
 .student-options-*

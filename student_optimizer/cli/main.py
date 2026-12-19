@@ -2,7 +2,6 @@
 import argparse
 import json
 import os
-import shutil
 import sys
 import tempfile
 from contextlib import contextmanager
@@ -22,13 +21,9 @@ from student_optimizer.core.request import LEVEL_NAMES
 
 STUDENT_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_SETTINGS = STUDENT_DIR / "settings.json"
-# The schedule is published in massar_data/output/student/ (one student: the one chosen for
-# this run), next to the demand and the timetable check. The planner's other file (eligible
-# courses) stays in output/ here.
+# The chosen student's schedule and eligible courses are published in
+# massar_data/output/student/, next to the demand and the timetable check.
 STUDENT_OUTPUT = output_folder("student")
-# Files earlier versions wrote into output/, removed so they are not mistaken for this run.
-LEGACY_OUTPUTS = ("schedules.csv", "students", "student schedule", "course_requests.json",
-                  "timetable_check.csv")
 EXAMPLES = STUDENT_DIR / "examples"
 
 
@@ -115,19 +110,6 @@ def _summary(result):
     return "\n".join(lines)
 
 
-def _remove_legacy_outputs(output_dir):
-    """Remove what earlier versions wrote into output/, so it is not mistaken for this run.
-
-    Nothing else is removed: massar_data/output/student/ also holds the demand and the check.
-    """
-    for name in LEGACY_OUTPUTS:
-        stale = output_dir / name
-        if stale.is_dir() and not stale.is_symlink():
-            shutil.rmtree(stale)
-        elif stale.exists() or stale.is_symlink():
-            stale.unlink()
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description="خطّط أسبوعك من جدول الكلية المنشور.")
     parser.add_argument("--run", type=Path,
@@ -141,7 +123,6 @@ def main(argv=None):
     parser.add_argument("--difficulty", choices=LEVEL_NAMES,
                         help="مستوى الجدول لهذه المرة: سهل، متوسط أو مكثف")
     parser.add_argument("--college", type=Path, default=DEFAULT_COLLEGE, help="مجلد بيانات الكلية")
-    output_dir = STUDENT_DIR / "output"
     default_output = STUDENT_OUTPUT / "schedule.csv"
     parser.add_argument("--output", type=Path, default=default_output,
                         help="مسار ملف CSV أو JSON (افتراضياً: massar_data/output/student/schedule.csv)")
@@ -169,7 +150,7 @@ def main(argv=None):
     print(f"الطالب: {label or args.request.stem}", file=sys.stderr)
     output = args.output.resolve()
     destinations = [output]
-    eligibility_path = output_dir / "eligible_courses.csv"
+    eligibility_path = STUDENT_OUTPUT / "eligible_courses.csv"
     if output == default_output.resolve():
         destinations.append(eligibility_path.resolve())
     inputs = {p.resolve() for p in (args.request, args.run, args.settings) if p is not None}
@@ -207,7 +188,6 @@ def main(argv=None):
             with _output_file(eligibility_path) as stream:
                 write_eligible_courses(stream, result, table)
             print(f"ملف المواد المؤهلة: {eligibility_path}", file=sys.stderr)
-            _remove_legacy_outputs(output_dir)
     except OSError:
         print("تعذّر حفظ ملف الخيارات.", file=sys.stderr)
         return 2

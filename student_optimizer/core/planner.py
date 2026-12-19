@@ -2,7 +2,7 @@
 from dataclasses import replace
 
 from student_optimizer.core.checker import verify
-from student_optimizer.core.eligibility import assess
+from student_optimizer.core.eligibility import NOT_OFFERED, assess
 from student_optimizer.core.explanations import all_sections_overlap, conflict, option
 from student_optimizer.core.preferences import Week
 from student_optimizer.core.request import LOAD_RULES, check_credits, outside_suggestion, resolve_load
@@ -147,6 +147,8 @@ def plan(table, request):
             retake_courses=sorted(request.retake_courses),
             eligible_courses=list(academic.eligible),
             offered_eligible_courses=list(academic.offered),
+            not_offered_courses=[c for c in academic.eligible
+                                 if academic.blocked.get(c) == NOT_OFFERED],
             concurrent_requirements={c: list(v) for c, v in academic.concurrent.items() if v},
             unavailable_reasons=academic.blocked,
             course_types={c: table.course_types.get(c, "college")

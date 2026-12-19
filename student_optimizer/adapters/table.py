@@ -69,7 +69,8 @@ def write_eligible_courses(stream, result, table):
     writer = csv.writer(stream)
     enrollment = result.get("enrollment")
     outside = (enrollment or {}).get("outside_eligible_courses", [])
-    if not enrollment or not (enrollment["offered_eligible_courses"] or outside
+    not_offered = (enrollment or {}).get("not_offered_courses", [])
+    if not enrollment or not (enrollment["offered_eligible_courses"] or outside or not_offered
                               or enrollment.get("university_hours_available")):
         if not enrollment:
             message = result.get("message", "يلزم ملف أهلية أو تخصص وسجل دراسي لعرض المواد.")
@@ -90,6 +91,11 @@ def write_eligible_courses(stream, result, table):
     for course in outside:
         writer.writerow((course["code"], course["name"], course["credits"], course["type_name"],
                          "", "تُسجَّل من قسمها"))
+    # Courses the student may take but that have no section this term: they wait for a later term.
+    for code in not_offered:
+        kind = table.course_types.get(code, "college")
+        writer.writerow((code, table.names[code], table.credits[code], COURSE_TYPES[kind],
+                         "", "غير مطروحة هذا الفصل"))
     if enrollment.get("university_hours_available"):
         # The plan lists far more university electives than a student needs; no total here.
         writer.writerow(("—", "متطلبات الجامعة", "حسب الخطة", COURSE_TYPES["university"], "",

@@ -174,13 +174,6 @@ class InputAndOutput(unittest.TestCase):
         source = self.work / "request.json"
         args = ["--run", str(self.public), "--request", str(source), "--college", str(self.college)]
         path = self.work / "student_output/schedule.csv"
-        # Leftovers from other students or older layouts are removed by a default run.
-        (self.work / "output/students").mkdir(parents=True)
-        (self.work / "output/students/other.csv").write_text("x")
-        (self.work / "output/schedules.csv").write_text("x")
-        (self.work / "output/student schedule").mkdir()
-        (self.work / "output/student schedule/schedule.csv").write_text("x")
-        (self.work / "output/course_requests.json").write_text("x")
         path.parent.mkdir(parents=True)
         # The demand and the check share this folder: a planner run must leave them alone.
         (path.parent / "course_requests.json").write_text("x")
@@ -194,9 +187,10 @@ class InputAndOutput(unittest.TestCase):
                 with redirect_stderr(io.StringIO()):
                     self.assertEqual(main(args), expected)
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
-            self.assertEqual(sorted(p.name for p in (self.work / "output").iterdir()), ["eligible_courses.csv"])
+            self.assertFalse((self.work / "output").exists())  # Nothing is written into the code folder.
             self.assertEqual(sorted(p.name for p in path.parent.iterdir()),
-                             ["course_requests.json", "schedule.csv", "timetable_check.csv"])
+                             ["course_requests.json", "eligible_courses.csv", "schedule.csv",
+                              "timetable_check.csv"])
             with path.open(encoding="utf-8-sig", newline="") as stream:
                 rows = list(csv.DictReader(stream))
             if expected:
@@ -223,7 +217,7 @@ class InputAndOutput(unittest.TestCase):
         source = self.work / "request.json"
         args = ["--run", str(self.public), "--college", str(self.college), "--request", str(source)]
         profile = dict(program_id="CS", previously_enrolled=[], credit_limits={"min": 1, "max": 1})
-        path = self.work / "output/eligible_courses.csv"
+        path = self.work / "student_output/eligible_courses.csv"
         for row, status in [(profile, 0), (dict(profile, requested_courses=["0000001"]), 1), ({}, 2)]:
             write(source, row)
             with patch("student_optimizer.cli.main.STUDENT_DIR", self.work), \
@@ -237,10 +231,12 @@ class InputAndOutput(unittest.TestCase):
             if status == 2:
                 self.assertEqual(list(rows[0]), ["الحالة"])
                 continue
-            self.assertEqual([r["رقم المادة"] for r in rows], ["0000001", "0000002"])
+            self.assertEqual([r["رقم المادة"] for r in rows], ["0000001", "0000002", "0000003"])
             self.assertEqual(rows[0]["مواد يجب تسجيلها معها"], "محاضرة (0000002)")
             self.assertEqual(rows[0]["ضمن الجدول المقترح"], "لا")
             self.assertEqual(rows[1]["ضمن الجدول المقترح"], "نعم" if status == 0 else "لا")
+            # Eligible, but the timetable has no section of it this term.
+            self.assertEqual(rows[2]["ضمن الجدول المقترح"], "غير مطروحة هذا الفصل")
 
     def test_pre_run_settings_file_and_one_run_override(self):
         settings = self.work / "pace.json"

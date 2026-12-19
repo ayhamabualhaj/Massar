@@ -11,14 +11,16 @@ registration fills sections one student after another.
 
     python -m student_optimizer.cli.check
 
-The report goes to massar_data/output/student/timetable_check.csv. The timetable it checked
-(college + outside sections) is kept in output/checked_university_timetable.csv.
+The report goes to massar_data/output/student/timetable_check.csv. The published timetable
+is checked as the planner reads it: with the outside sections, in
+university_timetable/university_timetable.csv.
 
 The check itself is in ``student_optimizer/core/timetable_check.py``.
 """
 import argparse
 import csv
 import sys
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -42,9 +44,24 @@ from student_optimizer.core.timetable_check import (
     swap_student,
 )
 
-STUDENT_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = output_folder("student") / "timetable_check.csv"
-DEFAULT_CHECKED = STUDENT_DIR / "output" / "checked_university_timetable.csv"
+
+
+def _university_timetable(college_timetable):
+    """The college timetable with the outside sections, as the planner reads it, and each
+    course's seats in it.
+
+    The published timetable is combined into university_timetable/university_timetable.csv,
+    the planner's own copy. Any other timetable is combined in a temporary folder, so that copy
+    always matches the published timetable.
+    """
+    if Path(college_timetable).resolve() == COLLEGE_TIMETABLE.resolve():
+        combined = write_university_timetable(college_timetable=college_timetable)
+        return load_university_timetable(combined), seats_by_course(combined)
+    with tempfile.TemporaryDirectory() as folder:
+        combined = write_university_timetable(Path(folder) / "university_timetable.csv",
+                                              college_timetable=college_timetable)
+        return load_university_timetable(combined), seats_by_course(combined)
 
 
 def main(argv=None):
@@ -56,17 +73,12 @@ def main(argv=None):
                         help="the college timetable.csv to check (default: the published one)")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT,
                         help="the report, CSV (default: massar_data/output/student/timetable_check.csv)")
-    parser.add_argument("--checked", type=Path, default=DEFAULT_CHECKED,
-                        help="where to keep the timetable that was checked "
-                             "(default: output/checked_university_timetable.csv)")
     args = parser.parse_args(argv)
     try:
         catalog = load_catalog()
         _, choices = course_requests(catalog, read_students(args.students))
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.checked.parent.mkdir(parents=True, exist_ok=True)
-        combined = write_university_timetable(args.checked, college_timetable=args.timetable)
-        table = load_university_timetable(combined)
+        table, seats = _university_timetable(args.timetable)
     except (OSError, ValueError, KeyError) as error:
         print(f"Timetable check: {error}", file=sys.stderr)
         return 2
@@ -86,7 +98,7 @@ def main(argv=None):
         rows.append([name, request.program_id, status, "; ".join(choice.courses),
                      "; ".join(missing), reason, "yes" if dropped else "no",
                      "; ".join(dropped), "; ".join(added)])
-    short = seat_shortages(seats_by_course(combined),
+    short = seat_shortages(seats,
                            [choice.courses for _, _, choice, _ in choices.values()])
     with args.output.open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")

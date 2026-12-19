@@ -15,7 +15,7 @@ build-backend = "hatchling.build"
 packages = ["massar_data", "college_optimizer", "student_optimizer"]
 exclude = [
     "college_optimizer/data", "college_optimizer/tests", "college_optimizer/extra information", "college_optimizer/college_output",
-    "student_optimizer/tests", "student_optimizer/examples", "student_optimizer/output",
+    "student_optimizer/tests", "student_optimizer/examples",
 ]
 dev-mode-exact = true  # an editable install exposes these three packages and nothing else
 

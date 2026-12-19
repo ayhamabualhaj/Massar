@@ -192,22 +192,26 @@ Only physical meetings count toward campus days. A section's building is its tea
 
 ## Results
 
-The default run keeps one student only, the one chosen for the run:
+Everything the student side writes is in `massar_data/output/student/`; nothing is written
+into this folder (except `university_timetable/university_timetable.csv`, the combined
+timetable it reads):
 
 ```
 massar_data/output/student/
-└── schedule.csv            the weekly schedule (the planner's published result)
-student_optimizer/output/
-└── eligible_courses.csv    the student's eligible courses
+├── schedule.csv            the chosen student's weekly schedule
+├── eligible_courses.csv    why the schedule looks like that
+├── timetable_check.csv     every student checked against the timetable (cli.check)
+└── course_requests.json    the demand the college reads (cli.demand)
 ```
 
-Each run replaces both files, so switching students never leaves another student's files
-behind. `massar_data/output/student/` also holds the demand and the timetable check
-(see below); a planner run leaves them alone. Open `massar_data/output/student/schedule.csv` in Excel or LibreOffice to see the selected
-schedule. `output/eligible_courses.csv` lists every academically eligible course offered
-this term, with its name, code, credits, course type, required concurrent courses and whether it appears
-in the proposed schedule. Related courses without sections and one nameless row for the remaining
-university hours follow. In `schedule.csv`, the suggested university hours appear as one
+A planner run replaces the first two, so switching students never leaves another student's
+files behind, and leaves the other two alone. Open `schedule.csv` in Excel or LibreOffice to
+see the selected schedule. `eligible_courses.csv` lists every academically eligible course
+offered this term, with its name, code, credits, course type, required concurrent courses and
+whether it appears in the proposed schedule. Related courses without sections follow, then the
+eligible courses with no section this term ("غير مطروحة هذا الفصل": the college set
+`"offered": false` or did not open them), then one nameless row for the remaining university
+hours. In `schedule.csv`, the suggested university hours appear as one
 row with no time or course name. The default run refreshes both files. If no full schedule fits,
 the eligibility table still lists the individual offerings. A custom `--output` path exports
 only the requested schedule file.
@@ -221,16 +225,17 @@ Untimed activities come after the timed rows with `-` for times, followed by one
 When importing the CSV, set **رقم المادة** to text to preserve leading zeros in course codes.
 An invalid or infeasible request produces a table with the reason.
 
-Each run atomically replaces its output file. Use `--output output/options.json` for the
+Each run atomically replaces its output file. Use `--output /some/folder/options.json` for the
 full JSON result, including preference explanations and scores. A `credit_rule` object records the load rule,
 the whole-term, scheduled and first-year college ranges and the suggested `university_hours`.
 `enrollment.course_types` gives each offered course's type, `outside_eligible_courses` lists
 related courses without sections, and `university_hours_available` counts the university hours
 the student can still take. For a registration profile, its `enrollment`
-object lists academic eligibility, eligible courses offered this term, concurrent requirements,
+object lists academic eligibility, eligible courses offered this term, those not offered
+(`not_offered_courses`), concurrent requirements,
 earned hours and the reasons other IT courses are unavailable. The Run console also lists
 offered eligible courses and any courses that must accompany them. The scheduled courses are in `options[0].sections`. Output files have owner-only
-permissions on POSIX. Git ignores the default output folder and local requests.
+permissions on POSIX. Git ignores `massar_data/output/student/` and local requests.
 
 - Exit 0 / `ok` — one independently checked schedule. The JSON `options` array contains one
   item with the selected sections, Sunday-through-Saturday timetable, campus days and reasons
@@ -266,14 +271,13 @@ The root `main.py` runs them when `demand_source` is `students` in
 ```
 
 - `demand` writes `massar_data/output/student/course_requests.json` (students with the same
-  timetable courses, grouped; the college optimizer reads it from there) and
-  `output/course_choices.csv` (one row per student, for reading). Courses not offered in
-  `massar_data/input/courses.json` are never chosen.
+  timetable courses, grouped; the college optimizer reads it from there). Courses not offered
+  in `massar_data/input/courses.json` are never chosen.
 - `check` plans every student's week with those courses on the published timetable and writes
   `massar_data/output/student/timetable_check.csv`. It reports how many students get their
   full list, which courses stop the rest, and the courses wanted by more students than their
-  sections' seats. The timetable it checked is kept in `output/checked_university_timetable.csv`.
-  It exits with 1 when some students cannot get their courses.
+  sections' seats; each student's own course list is in its `wanted_courses` column. It checks
+  the timetable as the planner reads it (`university_timetable/university_timetable.csv`). It exits with 1 when some students cannot get their courses.
 
 ## Library and tests
 

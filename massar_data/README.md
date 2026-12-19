@@ -40,6 +40,7 @@ on how the other's code is laid out. Nothing in `output/` ever goes back into `i
 | `output/student/course_requests.json` | the course demand built from the student records | the student planner's demand step | the college optimizer, when `demand_source` is `students` |
 | `output/student/timetable_check.csv` | every student checked against the published timetable | the student planner's check | people |
 | `output/student/schedule.csv` | the weekly schedule of the student chosen for the run | the student planner | people |
+| `output/student/eligible_courses.csv` | that student's eligible courses: in the schedule, not chosen, or not offered this term | the student planner | people |
 
 ```
 input/ ──► student demand ──► output/student/course_requests.json ──► college

@@ -1,11 +1,9 @@
-"""Read the student records and the course catalog, and write each student's chosen courses."""
-import csv
+"""Read the student records and the course catalog."""
 from pathlib import Path
 
 from massar_data import load_input
 from massar_data.core import views
 from student_optimizer.adapters.loader import _catalog, classify, input_facts, read_json
-from student_optimizer.core.eligibility import assess
 from student_optimizer.core.request import parse_request
 from student_optimizer.models.catalog import Catalog
 from student_optimizer.models.timetable import Timetable
@@ -63,14 +61,3 @@ def _checked(students, where):
         raise ValueError(f"No student records in {where}.")
     return students
 
-
-def write_choices(path, catalog, choices):
-    """One row per student, to read and check the chosen courses."""
-    with path.open("w", encoding="utf-8-sig", newline="") as stream:
-        writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow(["student", "program", "completed_hours", "load_rule", "hours",
-                         "courses", "timetable_courses"])
-        for name, (_, request, choice, timetable) in sorted(choices.items()):
-            done = assess(catalog.table, request).completed_hours
-            writer.writerow([name, request.program_id, done, choice.rule, choice.hours,
-                             "; ".join(choice.courses), "; ".join(timetable)])
