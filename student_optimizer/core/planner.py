@@ -1,13 +1,13 @@
 """Public library entry point for selecting and checking one weekly timetable."""
 from dataclasses import replace
 
-from student_planner.core.checker import verify
-from student_planner.core.eligibility import assess
-from student_planner.core.explanations import all_sections_overlap, conflict, option
-from student_planner.core.preferences import Week
-from student_planner.core.request import LOAD_RULES, check_credits, outside_suggestion, resolve_load
-from student_planner.core.solver import Selection, smallest_conflict, solve
-from student_planner.models.timetable import COURSE_TYPES
+from student_optimizer.core.checker import verify
+from student_optimizer.core.eligibility import assess
+from student_optimizer.core.explanations import all_sections_overlap, conflict, option
+from student_optimizer.core.preferences import Week
+from student_optimizer.core.request import LOAD_RULES, check_credits, outside_suggestion, resolve_load
+from student_optimizer.core.solver import Selection, smallest_conflict, solve
+from student_optimizer.models.timetable import COURSE_TYPES
 
 
 def _schedule(table, request, problem):

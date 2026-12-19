@@ -16,16 +16,16 @@ Only a student's major and record are used; personal settings such as requested 
 credit limits are for planning one student's week, not for the college's demand.
 
 Reading the records and writing the results is in ``adapters/students.py``; the command is
-``python -m student_planner.cli.demand``.
+``python -m student_optimizer.cli.demand``.
 """
 import random
 from collections import Counter, defaultdict
 from dataclasses import replace
 from itertools import combinations
 
-from student_planner.core.eligibility import assess
-from student_planner.core.request import parse_request, resolve_load
-from student_planner.models.catalog import Choice
+from student_optimizer.core.eligibility import assess
+from student_optimizer.core.request import parse_request, resolve_load
+from student_optimizer.models.catalog import Choice
 
 MAJOR_ELECTIVE = "تخصص اختياري"
 MAJOR_REQUIRED = ("كلية إجباري", "تخصص إجباري")

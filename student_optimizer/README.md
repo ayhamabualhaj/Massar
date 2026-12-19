@@ -18,7 +18,7 @@ In PyCharm, click **Run** on the **Student planner** configuration.
 
 ### Choose the student
 
-The example students are files in [students/](students/); every other student is in
+The example students are files in [examples/](examples/); every other student is in
 [massar_input/data/students.json](../massar_input/README.md). To choose who to plan for, put the example's file name
 (without `.json`) or the student's `student_id` in `"student"` at the top of
 [settings.json](settings.json), for example `"student": "03_CS_term1_failed"` or
@@ -96,7 +96,7 @@ the full path. Both the command line and the PyCharm run configuration use this 
 | `--college PATH` | Degree plans and settings matching that run (default: `../college_optimizer`) |
 | `--output FILE` | Export to another CSV, or use a `.json` filename for full option details |
 
-`python -m student_planner` is equivalent to `main.py`.
+`python -m student_optimizer` is equivalent to `main.py`.
 
 ## University timetable
 
@@ -116,8 +116,8 @@ registered with its own department.
 
 ## Request format
 
-Each file in `students/`, such as the fictional
-[00_example_CS.json](students/00_example_CS.json), contains a major and the outcome
+Each file in `examples/`, such as the fictional
+[00_example_CS.json](examples/00_example_CS.json), contains a major and the outcome
 of each previous attempt. The planner reads that major's rules from
 `massar_input/data/programs.json`.
 
@@ -144,7 +144,7 @@ of each previous attempt. The planner reads that major's rules from
   the course. A confirmed pass takes precedence across multiple attempts.
 - Add `remaining_hours` (hours left to graduate, from the registrar) when the student may be
   in their final term. With 21 or fewer remaining, the final-term rule above applies. The
-  fictional [11_CIS_last_semester.json](students/11_CIS_last_semester.json) has 21 hours left.
+  fictional [11_CIS_last_semester.json](examples/11_CIS_last_semester.json) has 21 hours left.
 - If the source already provides a list of confirmed passes, it can use `passed_courses`
   as a shorthand. For minimum-hour rules the default total is the sum of passed courses
   in this degree plan, including university courses. Supply the registrar's `completed_hours`
@@ -253,13 +253,13 @@ Existing integrations that already provide an eligibility list can continue usin
 ## Every student at once
 
 These two steps use all the students in `massar_input/data/students.json` (today generated test data, see
-[students/mock/README.md](students/mock/README.md)); `--students FOLDER` reads a folder of student files instead.
+[massar_input/mock_students/README.md](../massar_input/mock_students/README.md)); `--students FOLDER` reads a folder of student files instead.
 The root `main.py` runs them when `demand_source` is `students` in
 `massar_input/data/rules.json`; each also runs alone:
 
 ```bash
-../.venv/bin/python -m student_planner.cli.demand    # every student's next-term courses
-../.venv/bin/python -m student_planner.cli.check    # check the published timetable against them
+../.venv/bin/python -m student_optimizer.cli.demand    # every student's next-term courses
+../.venv/bin/python -m student_optimizer.cli.check    # check the published timetable against them
 ```
 
 - `demand` writes `output/course_requests.json` (students with the same timetable courses,
@@ -273,7 +273,7 @@ The root `main.py` runs them when `demand_source` is `students` in
 ## Library and tests
 
 ```python
-from student_planner import load_timetable, parse_request, plan
+from student_optimizer import load_timetable, parse_request, plan
 
 result = plan(load_timetable(run_path), parse_request(request_dict))
 ```

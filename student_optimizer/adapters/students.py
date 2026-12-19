@@ -4,11 +4,11 @@ from pathlib import Path
 
 from massar_input import load_input
 from massar_input.core import views
-from student_planner.adapters.loader import DEFAULT_COLLEGE, _catalog, classify, input_facts, read_json
-from student_planner.core.eligibility import assess
-from student_planner.core.request import parse_request
-from student_planner.models.catalog import Catalog
-from student_planner.models.timetable import Timetable
+from student_optimizer.adapters.loader import DEFAULT_COLLEGE, _catalog, classify, input_facts, read_json
+from student_optimizer.core.eligibility import assess
+from student_optimizer.core.request import parse_request
+from student_optimizer.models.catalog import Catalog
+from student_optimizer.models.timetable import Timetable
 
 
 def load_catalog(college=DEFAULT_COLLEGE):
@@ -35,7 +35,7 @@ def read_students(folder=None):
     """Every student as (name, record); only the major and record are kept.
 
     With no folder, the students come from ``massar_input/data/students.json`` (named by student_id).
-    A folder of student files (such as ``students/``, the planner's examples) still works.
+    A folder of student files (such as ``examples/``, the planner's examples) still works.
     """
     if folder is None:
         return _checked(views.student_records(load_input()), "massar_input/data/students.json")

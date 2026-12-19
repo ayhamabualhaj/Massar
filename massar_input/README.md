@@ -12,7 +12,7 @@ edit in the front end (which courses to open, teacher loads, room capacities, th
 
 **Today the files hold the current hand-made data,** exported from the old settings files.
 **`students.json` holds 891 mock students, not real ones** (see
-[the mock students note](../student_optimizer/students/mock/README.md)). When the API is ready,
+[the mock students note](mock_students/README.md)). When the API is ready,
 it replaces the files with real data in the same format, and the optimizers keep working
 unchanged.
 
@@ -234,7 +234,7 @@ These are Massar's working files. They stay with Massar and the database does no
   both demand modes use (`scheduling.json`).
 - `college_optimizer/data/forecast/`: the forecast's method, saved study plans and intake file
   (how the forecast spreads `major_students.json` over the admission years).
-- `student_optimizer/students/`: the planner's example students and `settings.json`.
+- `student_optimizer/examples/` and `student_optimizer/settings.json`: the planner's example students and the run settings.
 
 ## Open questions for the database team
 

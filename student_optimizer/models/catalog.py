@@ -1,7 +1,7 @@
 """What the course choice needs to know, and what it returns for one student."""
 from dataclasses import dataclass
 
-from student_planner.models.timetable import Timetable
+from student_optimizer.models.timetable import Timetable
 
 
 @dataclass(frozen=True)

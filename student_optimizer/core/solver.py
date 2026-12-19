@@ -4,7 +4,7 @@ from itertools import combinations
 
 from ortools.sat.python import cp_model
 
-from student_planner.models.timetable import Meeting, Section
+from student_optimizer.models.timetable import Meeting, Section
 
 
 @dataclass(frozen=True)

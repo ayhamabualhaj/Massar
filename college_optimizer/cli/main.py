@@ -121,19 +121,19 @@ def main(argv: list[str] | None = None) -> int:
 def _requests_from_students(root):
     """Build the course requests from the student records, as the root main.py does first.
 
-    Runs the student side's demand step (student_optimizer/student_planner/cli/demand.py) and
+    Runs the student side's demand step (student_optimizer/student_optimizer/cli/demand.py) and
     returns the course requests file it wrote.
     """
     student = root.parent / 'student_optimizer'
     requests = student / 'output' / 'course_requests.json'
     need(
-        (student / 'student_planner' / 'cli' / 'demand.py').is_file(),
+        (student / 'student_optimizer' / 'cli' / 'demand.py').is_file(),
         f'massar_input/data/rules.json: demand_source is students, but the student records program was not '
         f'found at {student}. Pass --requests, or set demand_source to forecast.',
     )
     print('demand_source is students: building the course demand from the student records.', flush=True)
     code = subprocess.run(
-        [sys.executable, '-m', 'student_planner.cli.demand', '--output', str(requests)],
+        [sys.executable, '-m', 'student_optimizer.cli.demand', '--output', str(requests)],
         cwd=student,
         check=False,
     ).returncode

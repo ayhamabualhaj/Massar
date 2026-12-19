@@ -3,10 +3,10 @@ import unittest
 from dataclasses import replace
 from unittest.mock import Mock
 
-from student_planner import parse_request, plan
-from student_planner.core.checker import verify
-from student_planner.core.solver import Selection, smallest_conflict
-from student_planner.models.timetable import Meeting, Section, Timetable
+from student_optimizer import parse_request, plan
+from student_optimizer.core.checker import verify
+from student_optimizer.core.solver import Selection, smallest_conflict
+from student_optimizer.models.timetable import Meeting, Section, Timetable
 
 
 def section(code, number, day, start, end, building="IT"):

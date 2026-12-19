@@ -4,9 +4,9 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from student_planner.adapters.university import load_university_timetable, write_university_timetable
-from student_planner.adapters.students import load_catalog, read_students
-from student_planner.core.demand import (
+from student_optimizer.adapters.university import load_university_timetable, write_university_timetable
+from student_optimizer.adapters.students import load_catalog, read_students
+from student_optimizer.core.demand import (
     COLLEGE_TARGET_SHARES,
     MAX_REQUEST_HOURS,
     OUTSIDE_HOURS_SHARES,
@@ -15,9 +15,9 @@ from student_planner.core.demand import (
     course_requests,
     outside_hours,
 )
-from student_planner.core.timetable_check import FULL, NONE, NOTHING, check_student, swap_student
-from student_planner.core.eligibility import assess
-from student_planner.core.request import parse_request
+from student_optimizer.core.timetable_check import FULL, NONE, NOTHING, check_student, swap_student
+from student_optimizer.core.eligibility import assess
+from student_optimizer.core.request import parse_request
 
 ELECTIVE = "تخصص اختياري"
 

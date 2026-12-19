@@ -10,16 +10,16 @@ import csv
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from student_planner.adapters.loader import (
+from student_optimizer.adapters.loader import (
     DEFAULT_COLLEGE,
     _catalog,
     classify,
     input_facts,
     untimed_section,
 )
-from student_planner.models.timetable import UNTIMED_KINDS, Meeting, Section, Timetable
+from student_optimizer.models.timetable import UNTIMED_KINDS, Meeting, Section, Timetable
 
-STUDENT_DIR = Path(__file__).resolve().parents[2]
+STUDENT_DIR = Path(__file__).resolve().parents[1]
 COLLEGE_TIMETABLE = DEFAULT_COLLEGE / "college_output" / "timetable.csv"
 OUTSIDE_SECTIONS = STUDENT_DIR / "university_timetable" / "outside_sections.csv"
 UNIVERSITY_TIMETABLE = STUDENT_DIR / "university_timetable" / "university_timetable.csv"

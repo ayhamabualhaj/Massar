@@ -29,8 +29,8 @@ In PyCharm, use the **Massar (college + student)** run configuration for both, o
 
 ## How the code is organized
 
-All three packages (`massar_input`, `college_optimizer`, `student_planner` in
-`student_optimizer/`) use the same folders:
+All three packages (`massar_input`, `college_optimizer`, `student_optimizer`) use the same
+folders, directly inside the package folder:
 
 | Folder | What goes in it |
 |---|---|
@@ -47,8 +47,7 @@ the FastAPI instead of files, only `adapters/` changes.
 the files through the other adapters and passes the data to `core/`.
 
 The project is described by one `pyproject.toml` at the top: its dependencies, and its three
-packages (`massar_input`, `college_optimizer`, `student_planner` in
-`student_optimizer/`). Install it once with `.venv/bin/python -m pip install -e .`.
+packages (`massar_input`, `college_optimizer`, `student_optimizer`). Install it once with `.venv/bin/python -m pip install -e .`.
 [`requirements.lock`](requirements.lock) pins the exact versions tested on Linux with CPython
 3.14.8; install them first with `.venv/bin/python -m pip install -r requirements.lock` to get
 the same environment.

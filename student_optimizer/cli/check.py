@@ -9,9 +9,9 @@ the term from the student's other eligible offered courses ("full with swaps"). 
 its sections), because in this check each student picks sections on their own; real
 registration fills sections one student after another.
 
-    python -m student_planner.cli.check
+    python -m student_optimizer.cli.check
 
-The check itself is in ``student_planner/core/timetable_check.py``.
+The check itself is in ``student_optimizer/core/timetable_check.py``.
 """
 import argparse
 import csv
@@ -19,16 +19,16 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from student_planner.adapters.loader import DEFAULT_COLLEGE
-from student_planner.adapters.students import load_catalog, read_students
-from student_planner.adapters.university import (
+from student_optimizer.adapters.loader import DEFAULT_COLLEGE
+from student_optimizer.adapters.students import load_catalog, read_students
+from student_optimizer.adapters.university import (
     COLLEGE_TIMETABLE,
     load_university_timetable,
     seats_by_course,
     write_university_timetable,
 )
-from student_planner.core.demand import course_requests
-from student_planner.core.timetable_check import (
+from student_optimizer.core.demand import course_requests
+from student_optimizer.core.timetable_check import (
     FULL,
     NONE,
     NOTHING,
@@ -39,7 +39,7 @@ from student_planner.core.timetable_check import (
     swap_student,
 )
 
-STUDENT_DIR = Path(__file__).resolve().parents[2]
+STUDENT_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = STUDENT_DIR / "output" / "timetable_check.csv"
 
 

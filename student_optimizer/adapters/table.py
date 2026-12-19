@@ -1,9 +1,9 @@
 """Write the student's weekly schedule as an Arabic spreadsheet table."""
 import csv
 
-from student_planner.core.explanations import clock
-from student_planner.core.request import UNIVERSITY_COURSE_HOURS
-from student_planner.models.timetable import COURSE_TYPES
+from student_optimizer.core.explanations import clock
+from student_optimizer.core.request import UNIVERSITY_COURSE_HOURS
+from student_optimizer.models.timetable import COURSE_TYPES
 
 # Same layout as the university's published schedule: one row per section and time.
 COLUMNS = ("رقم المادة", "المادة", "الشعبة", "المدرس", "من", "الى", "الايام", "القاعة",

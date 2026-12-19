@@ -4,8 +4,8 @@ import unittest
 from test_planner import section, timetable
 from test_review_fixes import with_activity
 
-from student_planner import parse_request, plan
-from student_planner.core.checker import verify
+from student_optimizer import parse_request, plan
+from student_optimizer.core.checker import verify
 
 
 class RegistrationProfile(unittest.TestCase):

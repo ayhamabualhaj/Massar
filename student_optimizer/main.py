@@ -8,9 +8,9 @@ From this folder:
     ../.venv/bin/python main.py --run PATH            # a specific published timetable
 
 By default it reads the timetable that college_optimizer/main.py last published and
-writes output/student schedule/schedule.csv beside this script. Same as: python -m student_planner
+writes output/student schedule/schedule.csv beside this script. Same as: python -m student_optimizer
 """
-from student_planner.cli.main import main
+from student_optimizer.cli.main import main
 
 if __name__ == "__main__":
     raise SystemExit(main())

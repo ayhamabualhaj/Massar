@@ -4,9 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from student_planner import parse_request, plan
-from student_planner.adapters.table import write_table
-from student_planner.adapters.university import (
+from student_optimizer import parse_request, plan
+from student_optimizer.adapters.table import write_table
+from student_optimizer.adapters.university import (
     COLLEGE_TIMETABLE,
     NONE,
     UNIVERSITY_ROWS,

@@ -12,8 +12,11 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["massar_input", "college_optimizer", "student_optimizer/student_planner"]
-exclude = ["college_optimizer/data", "college_optimizer/tests", "college_optimizer/extra information", "college_optimizer/college_output"]
+packages = ["massar_input", "college_optimizer", "student_optimizer"]
+exclude = [
+    "college_optimizer/data", "college_optimizer/tests", "college_optimizer/extra information", "college_optimizer/college_output",
+    "student_optimizer/tests", "student_optimizer/examples", "student_optimizer/output",
+]
 dev-mode-exact = true  # an editable install exposes these three packages and nothing else
 
 [tool.ruff]
@@ -34,7 +37,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["college_optimizer", "massar_input", "student_planner"]
+known-first-party = ["college_optimizer", "massar_input", "student_optimizer"]
 
 [tool.ruff.lint.per-file-ignores]
 "college_optimizer/adapters/reports/output.py" = ["PLC0415"]  # fcntl/msvcrt are imported per operating system

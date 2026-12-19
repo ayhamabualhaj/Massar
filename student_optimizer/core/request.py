@@ -1,7 +1,7 @@
 """Parse a student's anonymous, ordered preferences and required course codes."""
 from dataclasses import dataclass, replace
 
-from student_planner.models.timetable import integer
+from student_optimizer.models.timetable import integer
 
 
 @dataclass(frozen=True)

@@ -1,19 +1,19 @@
 """Turn the student records into the college's course requests.
 
-    python -m student_planner.cli.demand --output output/course_requests.json
+    python -m student_optimizer.cli.demand --output output/course_requests.json
 
-The choice itself is in ``student_planner/core/demand.py``.
+The choice itself is in ``student_optimizer/core/demand.py``.
 """
 import argparse
 import json
 import sys
 from pathlib import Path
 
-from student_planner.adapters.loader import DEFAULT_COLLEGE
-from student_planner.adapters.students import load_catalog, read_students, write_choices
-from student_planner.core.demand import course_requests
+from student_optimizer.adapters.loader import DEFAULT_COLLEGE
+from student_optimizer.adapters.students import load_catalog, read_students, write_choices
+from student_optimizer.core.demand import course_requests
 
-STUDENT_DIR = Path(__file__).resolve().parents[2]
+STUDENT_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = STUDENT_DIR / "output" / "course_requests.json"
 
 

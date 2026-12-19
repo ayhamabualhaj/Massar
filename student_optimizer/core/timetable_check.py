@@ -1,8 +1,8 @@
 """Can each student get their whole course list in the new timetable? And if not, what helps?"""
 from collections import Counter
 
-from student_planner.core.planner import plan
-from student_planner.core.request import parse_request
+from student_optimizer.core.planner import plan
+from student_optimizer.core.request import parse_request
 
 FULL, PARTIAL, NONE, NOTHING = "full", "missing courses", "no schedule", "nothing to take"
 SWAPPED = "full with swaps"

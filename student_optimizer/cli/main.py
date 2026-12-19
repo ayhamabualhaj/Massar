@@ -10,32 +10,32 @@ from pathlib import Path
 
 from massar_input import load_input
 from massar_input.core import views
-from student_planner import load_timetable, parse_request, plan
-from student_planner.adapters.loader import DEFAULT_COLLEGE, read_json
-from student_planner.adapters.table import write_eligible_courses, write_table
-from student_planner.adapters.university import load_university_timetable, write_university_timetable
-from student_planner.core.request import LEVEL_NAMES
+from student_optimizer import load_timetable, parse_request, plan
+from student_optimizer.adapters.loader import DEFAULT_COLLEGE, read_json
+from student_optimizer.adapters.table import write_eligible_courses, write_table
+from student_optimizer.adapters.university import load_university_timetable, write_university_timetable
+from student_optimizer.core.request import LEVEL_NAMES
 
-STUDENT_DIR = Path(__file__).resolve().parents[2]
+STUDENT_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_SETTINGS = STUDENT_DIR / "settings.json"
 # The default output holds one student: the one chosen for this run.
 SCHEDULE_DIR = "student schedule"
 # Files earlier versions wrote into output/, removed so they are not mistaken for this run.
 LEGACY_OUTPUTS = ("schedules.csv", "students")
-STUDENTS = STUDENT_DIR / "students"
+EXAMPLES = STUDENT_DIR / "examples"
 
 
 def _student(name):
-    """Find a student: an example file in students/ (with or without .json), else a
+    """Find a student: an example file in examples/ (with or without .json), else a
     student_id in massar_input/data/students.json. Returns (file path or None, record or None)."""
-    path = STUDENTS / (name if name.endswith(".json") else f"{name}.json")
+    path = EXAMPLES / (name if name.endswith(".json") else f"{name}.json")
     if Path(name).name == name and path.is_file():
         return path, None
     records = dict(views.student_records(load_input()))
     if name in records:
         return None, records[name]
-    available = "، ".join(sorted(p.stem for p in STUDENTS.glob("*.json"))) or "لا يوجد"
-    raise ValueError(f"لا يوجد طالب باسم {name} في students/ ولا في massar_input/data/students.json. "
+    available = "، ".join(sorted(p.stem for p in EXAMPLES.glob("*.json"))) or "لا يوجد"
+    raise ValueError(f"لا يوجد طالب باسم {name} في examples/ ولا في massar_input/data/students.json. "
                      f"أمثلة متاحة: {available}")
 
 
@@ -126,7 +126,7 @@ def main(argv=None):
     parser.add_argument("--run", type=Path,
                         help="جدول الكلية المنشور فقط (result.json) بدلاً من الجدول الجامعي")
     parser.add_argument("--student",
-                        help="اسم ملف طالب من مجلد students أو رقمه في massar_input/data/students.json "
+                        help="اسم ملف طالب من مجلد examples أو رقمه في massar_input/data/students.json "
                              "(افتراضياً: student في settings.json)")
     parser.add_argument("--request", type=Path, help="ملف طلب طالب من أي مسار آخر")
     parser.add_argument("--settings", type=Path, default=DEFAULT_SETTINGS,

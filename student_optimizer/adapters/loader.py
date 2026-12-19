@@ -7,9 +7,9 @@ from pathlib import Path
 
 from massar_input import load_input
 from massar_input.core import views
-from student_planner.models.timetable import UNTIMED_KINDS, Meeting, Section, Timetable, integer
+from student_optimizer.models.timetable import UNTIMED_KINDS, Meeting, Section, Timetable, integer
 
-DEFAULT_COLLEGE = Path(__file__).resolve().parents[3] / "college_optimizer"
+DEFAULT_COLLEGE = Path(__file__).resolve().parents[2] / "college_optimizer"
 
 
 def read_json(path):

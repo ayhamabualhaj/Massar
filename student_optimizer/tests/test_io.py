@@ -14,10 +14,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from massar_input.testing import using_input, write_input
-from student_planner import load_timetable, parse_request, plan
-from student_planner.adapters.loader import DEFAULT_COLLEGE, default_run
-from student_planner.cli.main import main
-from student_planner.core.checker import verify
+from student_optimizer import load_timetable, parse_request, plan
+from student_optimizer.adapters.loader import DEFAULT_COLLEGE, default_run
+from student_optimizer.cli.main import main
+from student_optimizer.core.checker import verify
 
 PROJECT = Path(__file__).resolve().parents[1]
 LAB = dict(code="0000001", name="مختبر", credit_hours=1, kind="lab", scheduled_by_college=True, offered=True)
@@ -90,7 +90,7 @@ class InputAndOutput(unittest.TestCase):
             self.assertEqual(len(s.meetings), 1)
 
     def test_all_seven_weekdays_across_publications_preferences_and_exports(self):
-        from student_planner.adapters.table import write_table
+        from student_optimizer.adapters.table import write_table
 
         expected = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"]
         request = parse_request(dict(self.row, preferences=[{"kind": "days_off", "days": [1]}]))
@@ -141,7 +141,7 @@ class InputAndOutput(unittest.TestCase):
                 parse_request(dict(self.row, **changes))
 
     def test_cli_outputs_and_permissions(self):
-        args = [sys.executable, "-m", "student_planner", "--run", str(self.public),
+        args = [sys.executable, "-m", "student_optimizer", "--run", str(self.public),
                 "--college", str(self.college), "--request", "request.json",
                 "--output", "options.json"]
         env = dict(os.environ, PYTHONPATH=str(PROJECT))
@@ -184,7 +184,7 @@ class InputAndOutput(unittest.TestCase):
             if expected == 1:
                 write(self.run / "result.json", dict(self.result, planned_sections=[]))
             write(source, request)
-            with patch("student_planner.cli.main.STUDENT_DIR", self.work), redirect_stdout(io.StringIO()):
+            with patch("student_optimizer.cli.main.STUDENT_DIR", self.work), redirect_stdout(io.StringIO()):
                 with redirect_stderr(io.StringIO()):
                     self.assertEqual(main(args), expected)
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
@@ -219,7 +219,7 @@ class InputAndOutput(unittest.TestCase):
         path = self.work / "output/eligible_courses.csv"
         for row, status in [(profile, 0), (dict(profile, requested_courses=["0000001"]), 1), ({}, 2)]:
             write(source, row)
-            with patch("student_planner.cli.main.STUDENT_DIR", self.work), redirect_stdout(io.StringIO()):
+            with patch("student_optimizer.cli.main.STUDENT_DIR", self.work), redirect_stdout(io.StringIO()):
                 with redirect_stderr(io.StringIO()):
                     self.assertEqual(main(args), status)
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
@@ -253,7 +253,7 @@ class InputAndOutput(unittest.TestCase):
             self.assertTrue(prefs[0]["met"])
             self.assertFalse(prefs[1]["met"])
         write(settings, {"difficulty": "unknown"})
-        with patch("student_planner.cli.main.plan") as solver:
+        with patch("student_optimizer.cli.main.plan") as solver:
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                 self.assertEqual(main(args), 2)
             solver.assert_not_called()

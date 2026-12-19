@@ -5,9 +5,9 @@ from pathlib import Path
 
 from test_io import published_run
 
-from student_planner import load_timetable, parse_request, plan
-from student_planner.core.checker import verify
-from student_planner.core.eligibility import assess
+from student_optimizer import load_timetable, parse_request, plan
+from student_optimizer.core.checker import verify
+from student_optimizer.core.eligibility import assess
 
 
 def record(program="CS", passed=(), **fields):
@@ -125,7 +125,7 @@ class RetakePriority(unittest.TestCase):
     def test_every_offered_retake_is_scheduled(self):
         table = load_timetable(published_run())
         # Before retakes came first, this profile left three offered failed courses out.
-        profile = Path(__file__).parents[1] / "students" / "07_CYBER_struggling.json"
+        profile = Path(__file__).parents[1] / "examples" / "07_CYBER_struggling.json"
         req = parse_request(json.loads(profile.read_text()))
         result = plan(table, req)
         chosen = {s["code"] for s in result["options"][0]["sections"]}

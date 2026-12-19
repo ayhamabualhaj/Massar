@@ -1,8 +1,8 @@
 """Verify returned section IDs and the weekly itinerary independently of CP-SAT."""
 from dataclasses import replace
 
-from student_planner.core.eligibility import assess
-from student_planner.core.request import check_credits
+from student_optimizer.core.eligibility import assess
+from student_optimizer.core.request import check_credits
 
 
 def verify(table, request, sections):
