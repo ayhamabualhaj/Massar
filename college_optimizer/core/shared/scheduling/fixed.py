@@ -91,9 +91,11 @@ def _keep_clashes_apart(model, ctx, starts, hints):
         if event_id in hinted:
             by_course.setdefault(ctx['sections'][section_id]['course_code'], set()).add(event_id)
     added = 0
-    for first, second in pairs:
-        for a in by_course.get(first, ()):
-            for b in by_course.get(second, ()):
+    # Sorted: a set's order changes from one process to the next (string hashing is
+    # randomised), and the model must be built the same way every run.
+    for first, second in sorted(pairs):
+        for a in sorted(by_course.get(first, ())):
+            for b in sorted(by_course.get(second, ())):
                 pa = ctx['patterns'][ctx['events'][a]['pattern_id']]
                 pb = ctx['patterns'][ctx['events'][b]['pattern_id']]
                 if a == b or not set(pa['days']) & set(pb['days']):
