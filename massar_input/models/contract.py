@@ -227,6 +227,43 @@ class MajorStudentsFile(Record):
     )
 
 
+# outside_sections.json: the sections other faculties teach for the college's students.
+
+Day = Annotated[int, Field(ge=1, le=7, description='1 = Sunday ... 7 = Saturday.')]
+ClockTime = Annotated[str, StringConstraints(pattern=r'^([01]\d|2[0-3]):[0-5]\d$')]
+"""A time of day as ``HH:MM`` on a 24-hour clock: ``"08:30"``, ``"14:00"``."""
+
+
+class OutsideSection(Record):
+    """One section of a course another faculty teaches for the college's students
+    (calculus, physics, English for IT...). The student planner fits them into each week."""
+
+    course_code: CourseCode = Field(description='A course in courses.json with an outside_department.')
+    section_number: int = Field(ge=1, le=999)
+    days: list[Day] = Field(min_length=1, description='The days it meets, at the same time each day.')
+    start: ClockTime
+    end: ClockTime
+    room: Text = Field(description='The room or hall, as the student should read it.')
+    teaching_location: Text = Field(description='The faculty or building where it is taught.')
+    teacher: Text | None = Field(None, description='Null while the teacher is not known.')
+    students: int | None = Field(None, ge=0, description='Students registered so far, or null.')
+    max_students: int | None = Field(None, gt=0, description='Its seat limit, or null when not known.')
+    note: Text | None = Field(None, description='Shown to the student, for example that the time is an estimate.')
+
+    @model_validator(mode='after')
+    def _sensible(self):
+        if self.end <= self.start:
+            raise ValueError('end must be after start')
+        if len(set(self.days)) != len(self.days):
+            raise ValueError('a day is listed twice')
+        return self
+
+
+class OutsideSectionsFile(Record):
+    schema_version: Literal[1]
+    outside_sections: list[OutsideSection]
+
+
 FILES = {
     'courses.json': CoursesFile,
     'programs.json': ProgramsFile,
@@ -235,6 +272,7 @@ FILES = {
     'rooms.json': RoomsFile,
     'rules.json': RulesFile,
     'major_students.json': MajorStudentsFile,
+    'outside_sections.json': OutsideSectionsFile,
 }
 """Every file of ``massar_input/data/`` and the model it must match."""
 
@@ -251,5 +289,6 @@ class InputData:
     rooms: tuple[Room, ...]
     rules: Rules
     major_students: tuple[MajorStudents, ...]
+    outside_sections: tuple[OutsideSection, ...]
     fingerprint: str
-    """SHA-256 of the seven files, so a run can record exactly which data it used."""
+    """SHA-256 of the eight files, so a run can record exactly which data it used."""

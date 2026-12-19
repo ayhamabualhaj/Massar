@@ -68,6 +68,15 @@ def outside_courses(data: InputData) -> dict[str, str]:
     }
 
 
+def outside_sections(data: InputData) -> list[dict]:
+    """The sections other faculties teach for the college's students, in file order, with the
+    course name added (``course_name``). Used by the student planner."""
+    names = {course.code: course.name for course in data.courses}
+    return [
+        dict(section.model_dump(), course_name=names[section.course_code]) for section in data.outside_sections
+    ]
+
+
 def college_courses(data: InputData) -> list:
     """The courses the college timetables, in file order."""
     return [course for course in data.courses if course.scheduled_by_college]

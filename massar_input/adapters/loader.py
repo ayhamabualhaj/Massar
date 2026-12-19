@@ -15,6 +15,8 @@ from massar_input.models.contract import (
     InputData,
     MajorStudents,
     MajorStudentsFile,
+    OutsideSection,
+    OutsideSectionsFile,
     ProgramsFile,
     RoomsFile,
     RulesFile,
@@ -64,6 +66,19 @@ def _unique(name: str, kind: str, ids: list[str]) -> None:
         if value in seen:
             raise InputError(f'{name}: duplicate {kind} {value!r}.')
         seen.add(value)
+
+
+def _check_outside_sections(courses, sections: list[OutsideSection]) -> None:
+    """Every outside section is of a course another faculty teaches, and its number is unique."""
+    known = {c.code: c for c in courses}
+    _unique('outside_sections.json', 'section', [f'{s.course_code} {s.section_number}' for s in sections])
+    for section in sections:
+        where = f'outside_sections.json: {section.course_code} section {section.section_number}'
+        course = known.get(section.course_code)
+        if course is None:
+            raise InputError(f'{where}: the course is not in courses.json.')
+        if not course.outside_department:
+            raise InputError(f'{where}: the course has no outside_department in courses.json.')
 
 
 def _check_links(courses, programs, students, teachers, rooms, major_students: list[MajorStudents]) -> None:
@@ -137,6 +152,7 @@ def _load(folder: Path) -> InputData:
     rooms: RoomsFile = parsed['rooms.json']
     rules: RulesFile = parsed['rules.json']
     majors: MajorStudentsFile = parsed['major_students.json']
+    outside: OutsideSectionsFile = parsed['outside_sections.json']
     _check_links(
         courses.courses,
         programs.programs,
@@ -145,6 +161,7 @@ def _load(folder: Path) -> InputData:
         rooms.rooms,
         majors.major_students,
     )
+    _check_outside_sections(courses.courses, outside.outside_sections)
     return InputData(
         folder,
         tuple(courses.courses),
@@ -154,5 +171,6 @@ def _load(folder: Path) -> InputData:
         tuple(rooms.rooms),
         rules.rules,
         tuple(majors.major_students),
+        tuple(outside.outside_sections),
         digest.hexdigest(),
     )

@@ -104,14 +104,16 @@ the full path. Both the command line and the PyCharm run configuration use this 
 is the IT students' timetable for the whole university. Each Run rebuilds it from:
 
 1. **College courses**: every row of `college_optimizer/college_output/timetable.csv`.
-2. **Related courses**: [university_timetable/outside_sections.csv](university_timetable/outside_sections.csv),
-   with the same columns. Its times are estimates, marked in the notes column. Replace them
-   with the sections the science, languages and engineering faculties publish; add or remove
-   rows for more or fewer sections. `مكان التدريس` names the building where the section meets.
+2. **Related courses**: the sections in
+   [massar_input/data/outside_sections.json](../massar_input/data/outside_sections.json)
+   (see [its format](../massar_input/README.md#outside_sectionsjson)). Their times are
+   estimates, marked in the note. Replace them with the sections the science, languages and
+   engineering faculties publish; add or remove sections for more or fewer.
+   `teaching_location` names the building where the section meets.
 3. **University courses**: one row each for `متطلب جامعة إجباري` and `متطلب جامعة اختياري`,
    with no code, time or course name. Students choose these at registration.
 
-A related course with no section in `outside_sections.csv` is listed in the Run console as
+A related course with no section in `outside_sections.json` is listed in the Run console as
 registered with its own department.
 
 ## Request format

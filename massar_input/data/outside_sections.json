@@ -1,0 +1,267 @@
+{
+ "schema_version": 1,
+ "outside_sections": [
+  {
+   "course_code": "0302106",
+   "section_number": 1,
+   "days": [
+    1,
+    3,
+    5
+   ],
+   "start": "08:30",
+   "end": "09:30",
+   "room": "قاعة العلوم",
+   "teaching_location": "كلية العلوم",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0302106",
+   "section_number": 2,
+   "days": [
+    1,
+    3,
+    5
+   ],
+   "start": "12:30",
+   "end": "13:30",
+   "room": "قاعة العلوم",
+   "teaching_location": "كلية العلوم",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0302106",
+   "section_number": 3,
+   "days": [
+    2,
+    4
+   ],
+   "start": "08:30",
+   "end": "10:00",
+   "room": "قاعة العلوم",
+   "teaching_location": "كلية العلوم",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0302131",
+   "section_number": 1,
+   "days": [
+    1,
+    3,
+    5
+   ],
+   "start": "09:30",
+   "end": "10:30",
+   "room": "قاعة العلوم",
+   "teaching_location": "كلية العلوم",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0302131",
+   "section_number": 2,
+   "days": [
+    2,
+    4
+   ],
+   "start": "13:00",
+   "end": "14:30",
+   "room": "قاعة العلوم",
+   "teaching_location": "كلية العلوم",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0302241",
+   "section_number": 1,
+   "days": [
+    1,
+    3,
+    5
+   ],
+   "start": "12:30",
+   "end": "13:30",
+   "room": "قاعة العلوم",
+   "teaching_location": "كلية العلوم",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0302241",
+   "section_number": 2,
+   "days": [
+    2,
+    4
+   ],
+   "start": "10:00",
+   "end": "11:30",
+   "room": "قاعة العلوم",
+   "teaching_location": "كلية العلوم",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0303106",
+   "section_number": 1,
+   "days": [
+    1,
+    3,
+    5
+   ],
+   "start": "13:30",
+   "end": "14:30",
+   "room": "قاعة العلوم",
+   "teaching_location": "كلية العلوم",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0303106",
+   "section_number": 2,
+   "days": [
+    2,
+    4
+   ],
+   "start": "11:30",
+   "end": "13:00",
+   "room": "قاعة العلوم",
+   "teaching_location": "كلية العلوم",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0202100",
+   "section_number": 1,
+   "days": [
+    1,
+    3,
+    5
+   ],
+   "start": "09:30",
+   "end": "10:30",
+   "room": "قاعة اللغات",
+   "teaching_location": "كلية الآداب - مركز اللغات",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0202100",
+   "section_number": 2,
+   "days": [
+    2,
+    4
+   ],
+   "start": "14:30",
+   "end": "16:00",
+   "room": "قاعة اللغات",
+   "teaching_location": "كلية الآداب - مركز اللغات",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0511231",
+   "section_number": 1,
+   "days": [
+    1,
+    3,
+    5
+   ],
+   "start": "11:30",
+   "end": "12:30",
+   "room": "قاعة الهندسة",
+   "teaching_location": "كلية الهندسة",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0511231",
+   "section_number": 2,
+   "days": [
+    2,
+    4
+   ],
+   "start": "08:30",
+   "end": "10:00",
+   "room": "قاعة الهندسة",
+   "teaching_location": "كلية الهندسة",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0511233",
+   "section_number": 1,
+   "days": [
+    1,
+    3,
+    5
+   ],
+   "start": "13:30",
+   "end": "14:30",
+   "room": "قاعة الهندسة",
+   "teaching_location": "كلية الهندسة",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0511234",
+   "section_number": 1,
+   "days": [
+    1
+   ],
+   "start": "12:30",
+   "end": "14:30",
+   "room": "مختبر الهندسة",
+   "teaching_location": "كلية الهندسة",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  },
+  {
+   "course_code": "0511234",
+   "section_number": 2,
+   "days": [
+    2
+   ],
+   "start": "10:00",
+   "end": "12:00",
+   "room": "مختبر الهندسة",
+   "teaching_location": "كلية الهندسة",
+   "teacher": null,
+   "students": null,
+   "max_students": null,
+   "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 # Input data contract
 
 [`data/`](data) holds the data Massar takes from the university database. Both optimizers (the
-college timetabler and the student planner) read these seven files and nothing else for this
+college timetabler and the student planner) read these eight files and nothing else for this
 data. The Python files next to it define the format and check it. The database team's job is to write these files in this exact format. Massar's job is
 everything after that.
 
@@ -25,6 +25,7 @@ unchanged.
 | [`rooms.json`](data/rooms.json) | the college's rooms and labs with their capacity | 16 rooms |
 | [`rules.json`](data/rules.json) | the college's rules: term, time limit, load switches, demand source, fill limits | term 2026/1 |
 | [`major_students.json`](data/major_students.json) | how many students each major has (for the forecast) | 891 students |
+| [`outside_sections.json`](data/outside_sections.json) | the sections other faculties teach for the college's students (calculus, physics, English for IT...) | 16 sections, estimated times |
 
 The exact rules for every field are in [`schemas/`](schemas), one JSON Schema per file
 (JSON Schema draft 2020-12). They are generated from the models in
@@ -33,11 +34,11 @@ schemas work with FastAPI and Pydantic directly.
 
 ## Delivering data
 
-1. Write all seven files. Each one is a UTF-8 JSON object:
+1. Write all eight files. Each one is a UTF-8 JSON object:
    `{"schema_version": 1, "<items>": [ ... ]}` (in `rules.json`, `rules` is an object, not a list).
 2. Check them: `.venv/bin/python -m massar_input check` (or `check /path/to/folder`). It prints
    `valid` and exits with 0, or names the file, the record and the problem and exits with 1.
-3. Replace the seven files together. A half-replaced folder (new students, old courses) can be
+3. Replace the eight files together. A half-replaced folder (new students, old courses) can be
    valid but wrong. Write to a new folder, check it, then swap it in. `MASSAR_INPUT=/path`
    points the optimizers at another folder without moving anything.
 
@@ -209,6 +210,34 @@ the intake file, then projected through the study plans.
 |---|---|---|
 | `program_id` | yes | a program in `programs.json`, once |
 | `students` | yes | how many students the major has, 0 to 100000 |
+
+## outside_sections.json
+
+The sections of the courses other faculties teach for the college's students: calculus,
+statistics, linear algebra, physics, English for IT and the engineering logic-design courses.
+The college optimizer does not schedule them; the student planner fits them into each
+student's week next to the college's own sections.
+
+```json
+{"course_code": "0302106", "section_number": 1, "days": [1, 3, 5], "start": "08:30", "end": "09:30",
+ "room": "قاعة العلوم", "teaching_location": "كلية العلوم", "teacher": null,
+ "students": null, "max_students": null, "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `course_code` | yes | a course in `courses.json` with an `outside_department` |
+| `section_number` | yes | 1 to 999, once per course |
+| `days` | yes | the days it meets, `1` = Sunday ... `7` = Saturday, each once |
+| `start`, `end` | yes | the time on each of those days, `HH:MM` on a 24-hour clock; `end` after `start` |
+| `room` | yes | the room or hall, as the student should read it |
+| `teaching_location` | yes | the faculty or building (`كلية العلوم`, `كلية الهندسة`, ...) |
+| `teacher` | no | the teacher's name, or `null` while not known |
+| `students` | no | students registered so far, or `null` |
+| `max_students` | no | the seat limit, or `null` when not known |
+| `note` | no | shown to the student, for example that the time is an estimate |
+
+Today the times are estimates (the `note` says so) until the other faculties publish theirs.
 
 ## What the college edits in the front end
 

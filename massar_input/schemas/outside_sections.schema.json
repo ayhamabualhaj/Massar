@@ -1,0 +1,146 @@
+{
+  "$defs": {
+    "OutsideSection": {
+      "additionalProperties": false,
+      "description": "One section of a course another faculty teaches for the college's students\n(calculus, physics, English for IT...). The student planner fits them into each week.",
+      "properties": {
+        "course_code": {
+          "description": "A course in courses.json with an outside_department.",
+          "pattern": "^\\d{7}$",
+          "title": "Course Code",
+          "type": "string"
+        },
+        "section_number": {
+          "maximum": 999,
+          "minimum": 1,
+          "title": "Section Number",
+          "type": "integer"
+        },
+        "days": {
+          "description": "The days it meets, at the same time each day.",
+          "items": {
+            "description": "1 = Sunday ... 7 = Saturday.",
+            "maximum": 7,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Days",
+          "type": "array"
+        },
+        "start": {
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "title": "End",
+          "type": "string"
+        },
+        "room": {
+          "description": "The room or hall, as the student should read it.",
+          "minLength": 1,
+          "title": "Room",
+          "type": "string"
+        },
+        "teaching_location": {
+          "description": "The faculty or building where it is taught.",
+          "minLength": 1,
+          "title": "Teaching Location",
+          "type": "string"
+        },
+        "teacher": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Null while the teacher is not known.",
+          "title": "Teacher"
+        },
+        "students": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Students registered so far, or null.",
+          "title": "Students"
+        },
+        "max_students": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Its seat limit, or null when not known.",
+          "title": "Max Students"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Shown to the student, for example that the time is an estimate.",
+          "title": "Note"
+        }
+      },
+      "required": [
+        "course_code",
+        "section_number",
+        "days",
+        "start",
+        "end",
+        "room",
+        "teaching_location"
+      ],
+      "title": "OutsideSection",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "outside_sections": {
+      "items": {
+        "$ref": "#/$defs/OutsideSection"
+      },
+      "title": "Outside Sections",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "outside_sections"
+  ],
+  "title": "OutsideSectionsFile",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "outside_sections.schema.json"
+}

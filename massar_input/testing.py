@@ -21,6 +21,7 @@ ITEMS = {
     'rooms.json': 'rooms',
     'rules.json': 'rules',  # an object, not a list: edit() gets and returns the rules
     'major_students.json': 'major_students',
+    'outside_sections.json': 'outside_sections',
 }
 assert set(ITEMS) == set(FILES)
 
@@ -30,13 +31,13 @@ RULES = dict(current_year=2026, current_semester=1)
 
 
 def write_input(
-    folder, *, courses, programs=None, students=(), teachers=None, rooms=None, rules=None
+    folder, *, courses, programs=None, students=(), teachers=None, rooms=None, rules=None, outside_sections=()
 ) -> Path:
-    """Write the seven files into ``folder`` and return it.
+    """Write the eight files into ``folder`` and return it.
 
     Left out: one program ``CS`` holding every course as a college requirement, no students,
     one active teacher with no courses, one 40-seat classroom, the default rules for term
-    2026/1, and 10 students in every program.
+    2026/1, 10 students in every program, and no outside sections.
     """
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
@@ -57,6 +58,7 @@ def write_input(
         'rooms.json': [ROOM] if rooms is None else rooms,
         'rules.json': dict(RULES, **(rules or {})),
         'major_students.json': [dict(program_id=p['program_id'], students=10) for p in programs],
+        'outside_sections.json': list(outside_sections),
     }
     for name, items in content.items():
         document = {'schema_version': SCHEMA_VERSION, ITEMS[name]: items}

@@ -4,12 +4,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from massar_input import load_input
+from massar_input.adapters.loader import InputError
+from massar_input.testing import using_input, write_input
 from student_optimizer import parse_request, plan
 from student_optimizer.adapters.table import write_table
 from student_optimizer.adapters.university import (
     COLLEGE_TIMETABLE,
     NONE,
     UNIVERSITY_ROWS,
+    _outside_rows,
     load_university_timetable,
     write_university_timetable,
 )
@@ -81,3 +85,34 @@ class UniversityTimetable(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OutsideSectionsFromInput(unittest.TestCase):
+    """The outside-college sections come from massar_input/data/outside_sections.json."""
+
+    COURSES = [dict(code="0302106", name="تفاضل وتكامل", credit_hours=3, outside_department="science"),
+               dict(code="0612102", name="برمجة", credit_hours=3, scheduled_by_college=True)]
+    SECTION = dict(course_code="0302106", section_number=2, days=[2, 4], start="08:30", end="10:00",
+                   room="قاعة العلوم", teaching_location="كلية العلوم")
+
+    def test_section_becomes_a_timetable_row(self):
+        with tempfile.TemporaryDirectory() as folder, \
+                using_input(write_input(folder, courses=self.COURSES, outside_sections=[self.SECTION])):
+            row, = _outside_rows()
+        self.assertEqual((row["رقم المادة"], row["اسم المادة"], row["الشعبة"]), ("0302106", "تفاضل وتكامل", "2"))
+        self.assertEqual((row["الأيام"], row["من"], row["إلى"]), ("إثنين،أربعاء", "08:30", "10:00"))
+        self.assertEqual((row["المدرس"], row["الحد الأقصى للطلبة"]), ("غير محدد", ""))
+
+    def test_section_of_a_college_course_is_rejected(self):
+        wrong = dict(self.SECTION, course_code="0612102")
+        with tempfile.TemporaryDirectory() as folder, \
+                using_input(write_input(folder, courses=self.COURSES, outside_sections=[wrong])), \
+                self.assertRaisesRegex(InputError, "no outside_department"):
+            load_input()
+
+    def test_end_before_start_is_rejected(self):
+        wrong = dict(self.SECTION, end="08:00")
+        with tempfile.TemporaryDirectory() as folder, \
+                using_input(write_input(folder, courses=self.COURSES, outside_sections=[wrong])), \
+                self.assertRaisesRegex(InputError, "end must be after start"):
+            load_input()

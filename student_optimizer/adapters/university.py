@@ -3,13 +3,15 @@
 The university timetable combines three kinds of rows:
 - college courses, copied from the college's published `timetable.csv`;
 - related courses taught outside the college (calculus, physics, English for IT, ...),
-  from an editable `outside_sections.csv`;
+  from ``massar_input/data/outside_sections.json``;
 - university requirements and electives, mentioned without a time or a course name.
 """
 import csv
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from massar_input import load_input
+from massar_input.core import views
 from student_optimizer.adapters.loader import (
     DEFAULT_COLLEGE,
     _catalog,
@@ -21,7 +23,6 @@ from student_optimizer.models.timetable import UNTIMED_KINDS, Meeting, Section, 
 
 STUDENT_DIR = Path(__file__).resolve().parents[1]
 COLLEGE_TIMETABLE = DEFAULT_COLLEGE / "college_output" / "timetable.csv"
-OUTSIDE_SECTIONS = STUDENT_DIR / "university_timetable" / "outside_sections.csv"
 UNIVERSITY_TIMETABLE = STUDENT_DIR / "university_timetable" / "university_timetable.csv"
 
 COLUMNS = ("رقم المادة", "اسم المادة", "المدرس", "الشعبة", "عدد الطلبة", "الحد الأقصى للطلبة",
@@ -30,6 +31,7 @@ NONE = "—"
 IT_LOCATION = "كلية تكنولوجيا المعلومات"
 DAYS = {"أحد": 1, "احد": 1, "إثنين": 2, "اثنين": 2, "الاثنين": 2, "ثلاثاء": 3, "أربعاء": 4,
         "اربعاء": 4, "خميس": 5, "جمعة": 6, "سبت": 7}
+DAY_NAMES = {1: "أحد", 2: "إثنين", 3: "ثلاثاء", 4: "أربعاء", 5: "خميس", 6: "جمعة", 7: "سبت"}
 # University courses are listed by requirement type only, never by time or exact name.
 UNIVERSITY_ROWS = ("متطلب جامعة إجباري", "متطلب جامعة اختياري")
 UNIVERSITY_NOTE = "تُختار عند التسجيل؛ لا موعد أو اسم مادة محدد هنا"
@@ -43,9 +45,28 @@ def _read(path):
     return rows
 
 
-def build_rows(college_timetable=COLLEGE_TIMETABLE, outside_sections=OUTSIDE_SECTIONS):
+def _outside_rows():
+    """The outside-college sections from ``massar_input/data/outside_sections.json``, as timetable rows."""
+    rows = []
+    for section in views.outside_sections(load_input()):
+        rows.append({
+            "رقم المادة": section["course_code"], "اسم المادة": section["course_name"],
+            "المدرس": section["teacher"] or "غير محدد", "الشعبة": str(section["section_number"]),
+            "عدد الطلبة": _text(section["students"]), "الحد الأقصى للطلبة": _text(section["max_students"]),
+            "من": section["start"], "إلى": section["end"],
+            "الأيام": "،".join(DAY_NAMES[day] for day in section["days"]),
+            "القاعة": section["room"], "مكان التدريس": section["teaching_location"],
+            "ملاحظات": section["note"] or "", "الفئة": "all"})
+    return rows
+
+
+def _text(number):
+    return "" if number is None else str(number)
+
+
+def build_rows(college_timetable=COLLEGE_TIMETABLE):
     """College rows, then outside-college rows, then nameless university rows."""
-    rows = _read(college_timetable) + _read(outside_sections)
+    rows = _read(college_timetable) + _outside_rows()
     for label in UNIVERSITY_ROWS:
         rows.append({**dict.fromkeys(COLUMNS, NONE), "اسم المادة": label,
                      "مكان التدريس": "الجامعة", "ملاحظات": UNIVERSITY_NOTE, "الفئة": "all"})
