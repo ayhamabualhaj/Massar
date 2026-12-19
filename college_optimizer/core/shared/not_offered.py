@@ -5,7 +5,7 @@ from collections import defaultdict
 from college_optimizer.core.shared.sections import course_majors
 from college_optimizer.models.constants import SCHEDULED
 
-NOT_ACTIVE = 'غير مفعّلة'  # offered is false in massar_input/data/courses.json
+NOT_ACTIVE = 'غير مفعّلة'  # offered is false in massar_data/input/courses.json
 LOW_STUDENTS = 'عدد طلبة قليل'  # closed by minimum_course_fill_percent
 NO_STUDENTS = 'لا يوجد طلبة'  # offered, but no student needs it this term
 DID_NOT_FIT = 'لم تتسع لها الجداول'  # requested, but every student missed it (students_may_miss_courses)

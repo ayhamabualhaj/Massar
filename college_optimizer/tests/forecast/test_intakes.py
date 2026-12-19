@@ -7,7 +7,7 @@ from college_optimizer.adapters import inputs
 from college_optimizer.adapters.forecast import read_intakes
 from college_optimizer.core.forecast.intakes import apply_major_totals, apply_student_counts, intake_counts
 from college_optimizer.core.shared.errors import InputError
-from massar_input.testing import copy_input, using_input
+from massar_data.testing import copy_input, using_input
 
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = {'SE':'هندسة البرمجيات', 'CS':'علم الحاسوب', 'AI':'علم البيانات والذكاء الاصطناعي',

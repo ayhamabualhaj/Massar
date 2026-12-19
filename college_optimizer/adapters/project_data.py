@@ -29,7 +29,7 @@ def scheduling() -> dict:
 
     The section templates to use, courses with estimated meeting times and the search settings
     (``solver_workers``, ``solver_route_limit``). The elective hours every degree needs are in
-    ``massar_input/data/programs.json``.
+    ``massar_data/input/programs.json``.
     """
     return read_json(DATA / 'scheduling.json')
 

@@ -2,8 +2,8 @@
 import csv
 from pathlib import Path
 
-from massar_input import load_input
-from massar_input.core import views
+from massar_data import load_input
+from massar_data.core import views
 from student_optimizer.adapters.loader import _catalog, classify, input_facts, read_json
 from student_optimizer.core.eligibility import assess
 from student_optimizer.core.request import parse_request
@@ -13,7 +13,7 @@ from student_optimizer.models.timetable import Timetable
 
 def load_catalog():
     """Read the plans with their elective hours, the course kinds, outside courses and offered
-    courses, all from ``massar_input/data/``."""
+    courses, all from ``massar_data/input/``."""
     names, credits, programs, scope = _catalog()
     facts = input_facts()
     data = load_input()
@@ -36,11 +36,11 @@ def load_catalog():
 def read_students(folder=None):
     """Every student as (name, record); only the major and record are kept.
 
-    With no folder, the students come from ``massar_input/data/students.json`` (named by student_id).
+    With no folder, the students come from ``massar_data/input/students.json`` (named by student_id).
     A folder of student files (such as ``examples/``, the planner's examples) still works.
     """
     if folder is None:
-        return _checked(views.student_records(load_input()), "massar_input/data/students.json")
+        return _checked(views.student_records(load_input()), "massar_data/input/students.json")
     students = []
     for path in sorted(Path(folder).glob("*.json")):
         row = read_json(path)

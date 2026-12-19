@@ -7,13 +7,13 @@ from college_optimizer.models.records import Data, Room
 
 
 def _check_room_settings(data: Data, settings: dict) -> None:
-    """Every IT room in the input must be in ``massar_input/data/rooms.json``."""
+    """Every IT room in the input must be in ``massar_data/input/rooms.json``."""
     present = {room['id'] for room in data['rooms']}
     need(present <= set(settings), f'Missing room settings: {sorted(present - set(settings))}.')
 
 
 def apply_room_inventory(data: Data, rooms: dict[str, Room]) -> Data:
-    """Replace the input's rooms with the ``massar_input/data/rooms.json`` inventory."""
+    """Replace the input's rooms with the ``massar_data/input/rooms.json`` inventory."""
     output = copy.deepcopy(data)
     output['rooms'] = [room for room in output['rooms'] if room['id'] in rooms]
     present = {room['id'] for room in output['rooms']}

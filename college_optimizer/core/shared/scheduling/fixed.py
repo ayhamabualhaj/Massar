@@ -206,7 +206,7 @@ def _build_model(ctx, optimize):
     room_choices = add_room_constraints(model, ctx, starts)
     teacher_choices = add_teacher_constraints(model, ctx, starts)
     idle_minutes = add_group_constraints(model, ctx, starts)
-    staff_cost = getattr(model, 'load_cost', 0)  # Extra-hour preferences (massar_input/data/rules.json).
+    staff_cost = getattr(model, 'load_cost', 0)  # Extra-hour preferences (massar_data/input/rules.json).
     staff_cost += NO_TEACHER_WEIGHT * sum(model.no_teacher)
     if optimize:
         add_objective(model, ctx, starts, idle_minutes, staff_cost)

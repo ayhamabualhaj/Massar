@@ -3,15 +3,15 @@
 The university timetable combines three kinds of rows:
 - college courses, copied from the college's published `timetable.csv`;
 - related courses taught outside the college (calculus, physics, English for IT, ...),
-  from ``massar_input/data/outside_sections.json``;
+  from ``massar_data/input/outside_sections.json``;
 - university requirements and electives, mentioned without a time or a course name.
 """
 import csv
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from massar_input import load_input
-from massar_input.core import views
+from massar_data import load_input
+from massar_data.core import views
 from student_optimizer.adapters.loader import (
     DEFAULT_COLLEGE,
     _catalog,
@@ -46,7 +46,7 @@ def _read(path):
 
 
 def _outside_rows():
-    """The outside-college sections from ``massar_input/data/outside_sections.json``, as timetable rows."""
+    """The outside-college sections from ``massar_data/input/outside_sections.json``, as timetable rows."""
     rows = []
     for section in views.outside_sections(load_input()):
         rows.append({

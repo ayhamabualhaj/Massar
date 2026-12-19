@@ -2,7 +2,7 @@
 
 The intake table (``data/forecast/intakes.csv``, read by :mod:`college_optimizer.adapters.forecast`) gives each
 cohort's past admissions; these weights share out the totals in
-``massar_input/data/major_students.json``. Every function returns a new copy of its input.
+``massar_data/input/major_students.json``. Every function returns a new copy of its input.
 """
 
 import copy

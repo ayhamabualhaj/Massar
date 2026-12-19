@@ -46,7 +46,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Check a published timetable against every student record.")
     parser.add_argument("--students", type=Path, default=None,
-                        help="a folder of student files instead of massar_input/data/students.json")
+                        help="a folder of student files instead of massar_data/input/students.json")
     parser.add_argument("--timetable", type=Path, default=COLLEGE_TIMETABLE,
                         help="the college timetable.csv to check (default: the published one)")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)

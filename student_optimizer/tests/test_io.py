@@ -13,7 +13,7 @@ from itertools import combinations
 from pathlib import Path
 from unittest.mock import patch
 
-from massar_input.testing import using_input, write_input
+from massar_data.testing import using_input, write_input
 from student_optimizer import load_timetable, parse_request, plan
 from student_optimizer.adapters.loader import DEFAULT_COLLEGE, default_run
 from student_optimizer.cli.main import main

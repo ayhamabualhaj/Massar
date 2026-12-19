@@ -5,7 +5,7 @@ turn the checked :class:`InputData` into those same shapes, so the logic inside 
 does not need to know where the data came from.
 """
 
-from massar_input.models.contract import InputData
+from massar_data.models.contract import InputData
 
 SCHEDULING_SCOPE = ('كلية إجباري', 'تخصص إجباري', 'تخصص اختياري')
 """The plan categories the college timetable covers; university courses are scheduled elsewhere."""
@@ -46,7 +46,7 @@ def curriculum(data: InputData) -> dict:
                 )
             )
     return dict(
-        records=records, scheduling_scope=list(SCHEDULING_SCOPE), source='massar_input/data/programs.json'
+        records=records, scheduling_scope=list(SCHEDULING_SCOPE), source='massar_data/input/programs.json'
     )
 
 

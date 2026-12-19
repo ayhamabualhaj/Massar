@@ -1,6 +1,6 @@
 """Forecast mode: course demand projected from the number of students in each major.
 
-Used when ``demand_source`` in ``massar_input/data/rules.json`` is ``forecast``. Everything
+Used when ``demand_source`` in ``massar_data/input/rules.json`` is ``forecast``. Everything
 the forecast needs and nothing else uses is kept apart, so the mode can be removed by
 deleting it and the two forecast branches, in :mod:`college_optimizer.adapters.scenario`
 (``elif fresh:``) and :mod:`college_optimizer.adapters.runs` (``if scenario.demand_source == 'intake_forecast':``):
@@ -13,7 +13,7 @@ deleting it and the two forecast branches, in :mod:`college_optimizer.adapters.s
   and paths, reused while the degree plans are unchanged) and ``intakes.csv`` (past
   admissions per major, the weights for spreading each major's total over its cohorts).
 
-The forecast also reads ``massar_input/data/major_students.json`` (students per major).
+The forecast also reads ``massar_data/input/major_students.json`` (students per major).
 """
 
 import csv
@@ -81,7 +81,7 @@ def forecast_demand(reference, curriculum, policy, cached_projection):
     totals = inputs.major_totals()
     need(
         set(totals) == set(names),
-        f'massar_input/data/major_students.json covers {sorted(totals)}, but data/forecast/forecast.json '
+        f'massar_data/input/major_students.json covers {sorted(totals)}, but data/forecast/forecast.json '
         f'names the majors {sorted(names)}.',
     )
     source = read_intakes(ROOT / policy['intake_source'])
@@ -90,7 +90,7 @@ def forecast_demand(reference, curriculum, policy, cached_projection):
     policy = dict(
         policy,
         major_student_totals=totals,
-        major_student_totals_source='massar_input/data/major_students.json',
+        major_student_totals_source='massar_data/input/major_students.json',
     )
     data = with_intake_enrollments(reference, curriculum, intakes, policy=policy, cached_projection=cached_projection)
 

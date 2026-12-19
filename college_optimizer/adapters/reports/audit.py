@@ -43,12 +43,12 @@ def data_quality(data):
     issue(
         'teacher_settings_unverified',
         staffing.get('active_teachers', 0),
-        'Teacher qualifications come from one past semester and weekly limits are editable defaults; verify massar_input/data/teachers.json.',
+        'Teacher qualifications come from one past semester and weekly limits are editable defaults; verify massar_data/input/teachers.json.',
     )
     issue(
         'courses_open_to_any_teacher',
         len(staffing.get('courses_any_teacher', [])),
-        "These courses are not in any teacher's courses in massar_input/data/teachers.json, so any active teacher may be assigned.",
+        "These courses are not in any teacher's courses in massar_data/input/teachers.json, so any active teacher may be assigned.",
     )
     issue(
         'estimated_meeting_patterns',

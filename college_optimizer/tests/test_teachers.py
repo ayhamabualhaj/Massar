@@ -14,7 +14,7 @@ from college_optimizer.core.shared.scheduling.solver import solve
 from college_optimizer.core.shared.sections import planned_data
 from college_optimizer.core.shared.setup.teachers import with_teachers
 from college_optimizer.core.shared.validation import prepare
-from massar_input.testing import using_input, write_input
+from massar_data.testing import using_input, write_input
 
 ROOT = Path(__file__).resolve().parents[1]
 MATH = dict(code='0612102', name='Math', credit_hours=3, scheduled_by_college=True, offered=True, room='both')
@@ -22,7 +22,7 @@ CALCULUS = dict(code='0302106', name='Calculus', credit_hours=3, outside_departm
 
 
 DEFAULT_SWITCHES = dict(extra_only_after_every_base_load_is_full=True, extra_hours_shared_evenly=True)
-"""The two load switches at their defaults (see Rules in massar_input/models/contract.py)."""
+"""The two load switches at their defaults (see Rules in massar_data/models/contract.py)."""
 
 
 def _teacher(tid, rank='مدرس', courses=(), **fields):

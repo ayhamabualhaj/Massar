@@ -119,7 +119,7 @@ def check_project_supervisors(data: Data) -> None:
             False,
             'Graduation project supervision is impossible: '
             + reasons
-            + " Add the project to more teachers' courses in massar_input/data/teachers.json.",
+            + " Add the project to more teachers' courses in massar_data/input/teachers.json.",
         )
 
 
@@ -154,7 +154,7 @@ def assign_project_supervision(data: Data, result: Result) -> None:
             + [
                 'The timetable was found, but graduation project teams cannot all be supervised within '
                 "the teachers' weekly limits (one hour per team, at most three teams each). Mark more "
-                'supervisors in the courses of massar_input/data/teachers.json or raise max_extra_hours.'
+                'supervisors in the courses of massar_data/input/teachers.json or raise max_extra_hours.'
             ],
         )
         return

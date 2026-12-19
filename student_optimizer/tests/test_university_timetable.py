@@ -4,9 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from massar_input import load_input
-from massar_input.adapters.loader import InputError
-from massar_input.testing import using_input, write_input
+from massar_data import load_input
+from massar_data.adapters.loader import InputError
+from massar_data.testing import using_input, write_input
 from student_optimizer import parse_request, plan
 from student_optimizer.adapters.table import write_table
 from student_optimizer.adapters.university import (
@@ -88,7 +88,7 @@ if __name__ == "__main__":
 
 
 class OutsideSectionsFromInput(unittest.TestCase):
-    """The outside-college sections come from massar_input/data/outside_sections.json."""
+    """The outside-college sections come from massar_data/input/outside_sections.json."""
 
     COURSES = [dict(code="0302106", name="تفاضل وتكامل", credit_hours=3, outside_department="science"),
                dict(code="0612102", name="برمجة", credit_hours=3, scheduled_by_college=True)]

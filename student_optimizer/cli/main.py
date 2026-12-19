@@ -8,8 +8,8 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
-from massar_input import load_input
-from massar_input.core import views
+from massar_data import load_input
+from massar_data.core import views
 from student_optimizer import load_timetable, parse_request, plan
 from student_optimizer.adapters.loader import DEFAULT_COLLEGE, read_json
 from student_optimizer.adapters.table import write_eligible_courses, write_table
@@ -27,7 +27,7 @@ EXAMPLES = STUDENT_DIR / "examples"
 
 def _student(name):
     """Find a student: an example file in examples/ (with or without .json), else a
-    student_id in massar_input/data/students.json. Returns (file path or None, record or None)."""
+    student_id in massar_data/input/students.json. Returns (file path or None, record or None)."""
     path = EXAMPLES / (name if name.endswith(".json") else f"{name}.json")
     if Path(name).name == name and path.is_file():
         return path, None
@@ -35,7 +35,7 @@ def _student(name):
     if name in records:
         return None, records[name]
     available = "، ".join(sorted(p.stem for p in EXAMPLES.glob("*.json"))) or "لا يوجد"
-    raise ValueError(f"لا يوجد طالب باسم {name} في examples/ ولا في massar_input/data/students.json. "
+    raise ValueError(f"لا يوجد طالب باسم {name} في examples/ ولا في massar_data/input/students.json. "
                      f"أمثلة متاحة: {available}")
 
 
@@ -126,7 +126,7 @@ def main(argv=None):
     parser.add_argument("--run", type=Path,
                         help="جدول الكلية المنشور فقط (result.json) بدلاً من الجدول الجامعي")
     parser.add_argument("--student",
-                        help="اسم ملف طالب من مجلد examples أو رقمه في massar_input/data/students.json "
+                        help="اسم ملف طالب من مجلد examples أو رقمه في massar_data/input/students.json "
                              "(افتراضياً: student في settings.json)")
     parser.add_argument("--request", type=Path, help="ملف طلب طالب من أي مسار آخر")
     parser.add_argument("--settings", type=Path, default=DEFAULT_SETTINGS,

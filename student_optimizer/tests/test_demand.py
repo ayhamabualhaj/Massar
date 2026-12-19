@@ -4,7 +4,7 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from massar_input.testing import copy_input, using_input
+from massar_data.testing import copy_input, using_input
 from student_optimizer.adapters.university import load_university_timetable, write_university_timetable
 from student_optimizer.adapters.students import load_catalog, read_students
 from student_optimizer.core.demand import (
@@ -181,7 +181,7 @@ if __name__ == "__main__":
 
 
 class ElectiveHoursFromPrograms(unittest.TestCase):
-    """The elective hours every degree needs come from massar_input/data/programs.json, per program."""
+    """The elective hours every degree needs come from massar_data/input/programs.json, per program."""
 
     def test_each_program_has_its_own_elective_hours(self):
         def edit(name, items):

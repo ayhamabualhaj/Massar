@@ -1,7 +1,7 @@
 """Check the input folder, or regenerate its JSON Schemas.
 
-.venv/bin/python -m massar_input check [FOLDER]     # exit 0 when every file follows the contract
-.venv/bin/python -m massar_input schemas            # rewrite massar_input/schemas/*.schema.json
+.venv/bin/python -m massar_data check [FOLDER]     # exit 0 when every file follows the contract
+.venv/bin/python -m massar_data schemas            # rewrite massar_data/schemas/*.schema.json
 """
 
 import argparse
@@ -9,8 +9,8 @@ import json
 import sys
 from pathlib import Path
 
-from massar_input.adapters.loader import InputError, load_input
-from massar_input.models.contract import FILES
+from massar_data.adapters.loader import InputError, load_input
+from massar_data.models.contract import FILES
 
 
 def check(folder) -> int:
@@ -43,9 +43,9 @@ def schemas() -> int:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(prog='python -m massar_input', description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog='python -m massar_data', description=__doc__.splitlines()[0])
     parser.add_argument('command', choices=('check', 'schemas'))
-    parser.add_argument('folder', nargs='?', help='check only; default: massar_input/data/, or $MASSAR_INPUT')
+    parser.add_argument('folder', nargs='?', help='check only; default: massar_data/input/, or $MASSAR_INPUT')
     args = parser.parse_args(argv)
     return check(args.folder) if args.command == 'check' else schemas()
 

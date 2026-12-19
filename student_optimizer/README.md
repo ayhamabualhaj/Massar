@@ -19,7 +19,7 @@ In PyCharm, click **Run** on the **Student planner** configuration.
 ### Choose the student
 
 The example students are files in [examples/](examples/); every other student is in
-[massar_input/data/students.json](../massar_input/README.md). To choose who to plan for, put the example's file name
+[massar_data/input/students.json](../massar_data/README.md). To choose who to plan for, put the example's file name
 (without `.json`) or the student's `student_id` in `"student"` at the top of
 [settings.json](settings.json), for example `"student": "03_CS_term1_failed"` or
 `"student": "2006_SE_014"`, and press **Run**. For one run, `--student NAME` overrides it, and
@@ -35,7 +35,7 @@ Open [settings.json](settings.json) if you want to customize the schedule.
 - Courses come in three types. **College** courses are taught by IT, including the two network
   labs. **Related** courses are taught by another faculty for the major: calculus, statistics,
   linear algebra, physics, English for IT and the engineering logic-design courses
-  (`outside_department` in `massar_input/data/courses.json`). **University** courses are the university
+  (`outside_department` in `massar_data/input/courses.json`). **University** courses are the university
   requirements and electives. College and related courses have sections in the
   [university timetable](#university-timetable), and the planner fits them into the week.
   University courses are free choices: the planner only says how many of their hours to add,
@@ -88,7 +88,7 @@ the full path. Both the command line and the PyCharm run configuration use this 
 
 | Option | Purpose |
 |---|---|
-| `--student NAME` | An example from `students/` or a `student_id` from `massar_input/data/students.json`, overriding `"student"` in settings.json |
+| `--student NAME` | An example from `students/` or a `student_id` from `massar_data/input/students.json`, overriding `"student"` in settings.json |
 | `--request FILE` | A student profile stored somewhere else |
 | `--settings FILE` | Use a different settings file for this run |
 | `--difficulty LEVEL` | Override the level for this run, e.g. `--difficulty easy` |
@@ -105,8 +105,8 @@ is the IT students' timetable for the whole university. Each Run rebuilds it fro
 
 1. **College courses**: every row of `college_optimizer/college_output/timetable.csv`.
 2. **Related courses**: the sections in
-   [massar_input/data/outside_sections.json](../massar_input/data/outside_sections.json)
-   (see [its format](../massar_input/README.md#outside_sectionsjson)). Their times are
+   [massar_data/input/outside_sections.json](../massar_data/input/outside_sections.json)
+   (see [its format](../massar_data/README.md#outside_sectionsjson)). Their times are
    estimates, marked in the note. Replace them with the sections the science, languages and
    engineering faculties publish; add or remove sections for more or fewer.
    `teaching_location` names the building where the section meets.
@@ -121,7 +121,7 @@ registered with its own department.
 Each file in `examples/`, such as the fictional
 [00_example_CS.json](examples/00_example_CS.json), contains a major and the outcome
 of each previous attempt. The planner reads that major's rules from
-`massar_input/data/programs.json`.
+`massar_data/input/programs.json`.
 
 ```json
 {
@@ -254,10 +254,10 @@ Existing integrations that already provide an eligibility list can continue usin
 
 ## Every student at once
 
-These two steps use all the students in `massar_input/data/students.json` (today generated test data, see
-[massar_input/mock_students/README.md](../massar_input/mock_students/README.md)); `--students FOLDER` reads a folder of student files instead.
+These two steps use all the students in `massar_data/input/students.json` (today generated test data, see
+[massar_data/mock_students/README.md](../massar_data/mock_students/README.md)); `--students FOLDER` reads a folder of student files instead.
 The root `main.py` runs them when `demand_source` is `students` in
-`massar_input/data/rules.json`; each also runs alone:
+`massar_data/input/rules.json`; each also runs alone:
 
 ```bash
 ../.venv/bin/python -m student_optimizer.cli.demand    # every student's next-term courses
@@ -266,7 +266,7 @@ The root `main.py` runs them when `demand_source` is `students` in
 
 - `demand` writes `output/course_requests.json` (students with the same timetable courses,
   grouped, for the college optimizer's `--requests`) and `output/course_choices.csv` (one row
-  per student). Courses not offered in `massar_input/data/courses.json` are never chosen.
+  per student). Courses not offered in `massar_data/input/courses.json` are never chosen.
 - `check` plans every student's week with those courses on the published timetable and writes
   `output/timetable_check.csv`. It reports how many students get their full list, which
   courses stop the rest, and the courses wanted by more students than their sections' seats.

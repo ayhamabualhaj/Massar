@@ -1,4 +1,4 @@
-"""Read ``massar_input/data/``, check every file against the contract, and check the files against each other."""
+"""Read ``massar_data/input/``, check every file against the contract, and check the files against each other."""
 
 import hashlib
 import json
@@ -8,7 +8,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from massar_input.models.contract import (
+from massar_data.models.contract import (
     FILES,
     SCHEMA_VERSION,
     CoursesFile,
@@ -24,7 +24,7 @@ from massar_input.models.contract import (
     TeachersFile,
 )
 
-DEFAULT_FOLDER = Path(__file__).resolve().parents[1] / 'data'
+DEFAULT_FOLDER = Path(__file__).resolve().parents[1] / 'input'
 """The data files, next to this package. ``MASSAR_INPUT`` points somewhere else."""
 
 
@@ -33,7 +33,7 @@ class InputError(ValueError):
 
 
 def input_folder(folder: Path | str | None = None) -> Path:
-    """The folder to read: the argument, else ``$MASSAR_INPUT``, else ``massar_input/data/``."""
+    """The folder to read: the argument, else ``$MASSAR_INPUT``, else ``massar_data/input/``."""
     return Path(folder or os.environ.get('MASSAR_INPUT') or DEFAULT_FOLDER).expanduser().resolve()
 
 

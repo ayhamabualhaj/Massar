@@ -1,7 +1,7 @@
 """Choose the courses each student will take next term, before any timetable exists.
 
 The college timetable can be built from student records instead of a forecast
-(``demand_source`` ``students`` in massar_input/data/rules.json). Each record is turned
+(``demand_source`` ``students`` in massar_data/input/rules.json). Each record is turned
 into a course list with the planner's own rules (eligibility and the term load).
 
 The college optimizer (``--requests``) is not given those exact lists: hundreds of different
@@ -120,7 +120,7 @@ def choose_courses(catalog, request, elective_counts, target=None, outside=None)
         return level, -unlocks[code], code
 
     def offered(code):
-        # A college course not offered in massar_input/data/courses.json cannot be registered this term.
+        # A college course not offered in massar_data/input/courses.json cannot be registered this term.
         return (table.course_types.get(code, "college") != "college"
                 or code in catalog.timetable_courses)
 

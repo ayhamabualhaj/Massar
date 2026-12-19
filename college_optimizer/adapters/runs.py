@@ -29,7 +29,7 @@ from college_optimizer.core.shared.sections import with_result_supervision
 from college_optimizer.models.constants import INTAKE_FORECAST, SECTION_COUNTS
 from college_optimizer.models.records import Result
 
-# The courses the college schedules (massar_input/data/courses.json) that the timetable does not offer, and why.
+# The courses the college schedules (massar_data/input/courses.json) that the timetable does not offer, and why.
 NOT_OFFERED = 'courses_not_offered.csv'
 
 
@@ -526,7 +526,7 @@ def previous_solution(out: Path, input_sha256: str, exact: bool = False) -> Resu
     if not exact:
         print(
             'No earlier timetable to start from. A first run can need 10 minutes or more; '
-            'raise time_limit_minutes in massar_input/data/rules.json if it stops without a timetable.',
+            'raise time_limit_minutes in massar_data/input/rules.json if it stops without a timetable.',
             flush=True,
         )
     return None

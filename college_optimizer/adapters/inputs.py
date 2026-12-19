@@ -1,27 +1,27 @@
-"""The college optimizer's door to ``massar_input/data/``: the data the university database supplies.
+"""The college optimizer's door to ``massar_data/input/``: the data the university database supplies.
 
-Every function reads the checked input (:func:`massar_input.load_input`) and returns it in the
+Every function reads the checked input (:func:`massar_data.load_input`) and returns it in the
 shape the planning code already uses, so nothing past this module knows where the data came
-from. The college's own choices (rules, students per major) are in ``massar_input/data/`` too;
+from. The college's own choices (rules, students per major) are in ``massar_data/input/`` too;
 the section templates, meeting patterns and shared settings stay in ``college_optimizer/data/``
 (read by :mod:`college_optimizer.adapters.project_data`), the forecast's own files in ``data/forecast/``.
 """
 
-import massar_input
+import massar_data
 from college_optimizer.core.shared.errors import InputError
 from college_optimizer.models.records import Room
-from massar_input.core import views
+from massar_data.core import views
 
 # Department rule: base teaching load (نصاب) by rank, plus at most six extra hours.
 RANK_BASE_HOURS = {'مدرس': 15, 'دكتور': 12, 'أستاذ دكتور': 9}
 DEFAULT_MAX_EXTRA_HOURS = 6
 
 
-def _input() -> massar_input.InputData:
-    """The checked input (``massar_input/data/``, or ``$MASSAR_INPUT``); read once per folder."""
+def _input() -> massar_data.InputData:
+    """The checked input (``massar_data/input/``, or ``$MASSAR_INPUT``); read once per folder."""
     try:
-        return massar_input.load_input()
-    except massar_input.InputError as error:
+        return massar_data.load_input()
+    except massar_data.InputError as error:
         raise InputError(str(error)) from None
 
 
@@ -31,7 +31,7 @@ def fingerprint() -> str:
 
 
 def curriculum() -> dict:
-    """The study plans: one record per program and course (see :func:`massar_input.core.views.curriculum`)."""
+    """The study plans: one record per program and course (see :func:`massar_data.core.views.curriculum`)."""
     return views.curriculum(_input())
 
 
@@ -46,7 +46,7 @@ def elective_credits() -> dict[str, int]:
     values = {tuple(hours.items()) for hours in per_program.values()}
     if len(values) != 1:
         raise InputError(
-            'massar_input/data/programs.json: the college forecast needs the same major_elective_credits '
+            'massar_data/input/programs.json: the college forecast needs the same major_elective_credits '
             f'and university_elective_credits in every program, not {per_program}.'
         )
     return dict(values.pop())
@@ -107,13 +107,13 @@ def _faculty_codes() -> list[str]:
 
 
 def rules() -> dict:
-    """The college's rules (``massar_input/data/rules.json``): time limit, term,
+    """The college's rules (``massar_data/input/rules.json``): time limit, term,
     load switches, demand source, fill percents."""
     return views.rules(_input())
 
 
 def major_totals() -> dict[str, int]:
-    """Students per major (``massar_input/data/major_students.json``)."""
+    """Students per major (``massar_data/input/major_students.json``)."""
     return views.major_totals(_input())
 
 
@@ -150,5 +150,5 @@ def teachers(rules: dict) -> dict:
         extra_after_base=rules['extra_only_after_every_base_load_is_full'],
         shared_evenly=rules['extra_hours_shared_evenly'],
         unrestricted_courses=sorted(unrestricted),
-        source='massar_input/data/teachers.json',
+        source='massar_data/input/teachers.json',
     )

@@ -82,7 +82,7 @@ def largest_room(rooms, compatibility, requirement):
     )
 
 
-# The room choice in massar_input/data/courses.json as a room requirement: lab keeps the computer-lab requirement,
+# The room choice in massar_data/input/courses.json as a room requirement: lab keeps the computer-lab requirement,
 # both the lecture one (classroom or lab), classroom gets its own, and online needs no room.
 COURSE_ROOM_REQUIREMENTS = {
     'classroom': 'classroom_only',
@@ -93,7 +93,7 @@ COURSE_ROOM_REQUIREMENTS = {
 
 
 def with_course_rooms(data: Data, rooms: dict) -> Data:
-    """Apply the ``room`` of massar_input/data/courses.json to the college's own timed sections.
+    """Apply the ``room`` of massar_data/input/courses.json to the college's own timed sections.
 
     ``rooms`` maps a course code to classroom, lab, both, online or no_room. online meets at a
     set time with no room; the other three move an online section back into a room. Projects,
@@ -108,7 +108,7 @@ def with_course_rooms(data: Data, rooms: dict) -> Data:
         if choice == 'no_room':
             need(
                 section.get('room_free_activity') or section['status'] != SCHEDULED,
-                f'massar_input/data/courses.json: {section["course_code"]} is marked no_room, but it has class meetings; '
+                f'massar_data/input/courses.json: {section["course_code"]} is marked no_room, but it has class meetings; '
                 'no_room is for graduation projects and field training.',
             )
             sections.append(section)
@@ -126,7 +126,7 @@ def with_course_rooms(data: Data, rooms: dict) -> Data:
 
 
 def close_small_courses(data: Data, fill: float) -> Data:
-    """Leave out courses too small for any room (``minimum_course_fill_percent`` in ``massar_input/data/rules.json``).
+    """Leave out courses too small for any room (``minimum_course_fill_percent`` in ``massar_data/input/rules.json``).
 
     A course (each room type and weekly length of it, as in :func:`section_pool`) whose whole
     demand fills less than ``fill`` of the smallest room it may use is not opened this term:

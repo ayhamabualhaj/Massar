@@ -7,8 +7,8 @@ from pathlib import Path
 from college_optimizer.adapters import inputs
 from college_optimizer.core.shared.errors import InputError
 from college_optimizer.core.shared.rooms import apply_room_inventory
-from massar_input import load_input
-from massar_input.testing import copy_input, using_input, write_input
+from massar_data import load_input
+from massar_data.testing import copy_input, using_input, write_input
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = {'SE':'هندسة البرمجيات', 'CS':'علم الحاسوب', 'AI':'علم البيانات والذكاء الاصطناعي',
@@ -100,7 +100,7 @@ class SettingsTests(unittest.TestCase):
 
 
 class ElectiveHoursTests(unittest.TestCase):
-    """The elective hours come from massar_input/data/programs.json; the forecast needs one value."""
+    """The elective hours come from massar_data/input/programs.json; the forecast needs one value."""
 
     def test_read_from_programs(self):
         self.assertEqual(inputs.elective_credits(), dict(major_elective_credits=9, university_elective_credits=9))

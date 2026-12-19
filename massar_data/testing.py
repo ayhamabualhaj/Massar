@@ -1,7 +1,7 @@
 """Small input folders for tests.
 
 with tempfile.TemporaryDirectory() as folder, using_input(write_input(folder, courses=[...])):
-    ...  # every reader now sees this folder instead of massar_input/data/
+    ...  # every reader now sees this folder instead of massar_data/input/
 """
 
 import json
@@ -10,8 +10,8 @@ import shutil
 from contextlib import contextmanager
 from pathlib import Path
 
-from massar_input.adapters.loader import DEFAULT_FOLDER, _load
-from massar_input.models.contract import FILES, SCHEMA_VERSION
+from massar_data.adapters.loader import DEFAULT_FOLDER, _load
+from massar_data.models.contract import FILES, SCHEMA_VERSION
 
 ITEMS = {
     'courses.json': 'courses',
@@ -70,7 +70,7 @@ def write_input(
 
 
 def copy_input(folder, edit=None) -> Path:
-    """Copy the real ``massar_input/data/`` into ``folder``; ``edit(name, items)`` may change each file's items."""
+    """Copy the real ``massar_data/input/`` into ``folder``; ``edit(name, items)`` may change each file's items."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     for name, key in ITEMS.items():

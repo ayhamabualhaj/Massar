@@ -1,7 +1,7 @@
 """Prepare the scheduling input and retain the source data needed for reporting.
 
 Course demand comes from one of two modes, chosen by ``demand_source`` in
-``massar_input/data/rules.json`` (``cli/main.py`` turns ``students`` into a course-requests file):
+``massar_data/input/rules.json`` (``cli/main.py`` turns ``students`` into a course-requests file):
 
 - students mode (``requests_path``): each student's chosen courses;
 - forecast mode (no ``requests_path``): projected from the students per major, see
@@ -56,7 +56,7 @@ def _read_saved_input(path):
 
 
 def _college_rules(rules):
-    """The college rules from ``massar_input/data/rules.json`` that shape the demand, as fractions."""
+    """The college rules from ``massar_data/input/rules.json`` that shape the demand, as fractions."""
     return dict(
         minimum_section_fill=rules['minimum_section_fill_percent'] / 100,
         students_may_miss_courses=rules['students_may_miss_courses'],

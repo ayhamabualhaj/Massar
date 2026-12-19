@@ -1,12 +1,12 @@
-"""Read a validated Massar publication and the university data in ``massar_input/data/``."""
+"""Read a validated Massar publication and the university data in ``massar_data/input/``."""
 import hashlib
 import json
 import os
 from collections import defaultdict
 from pathlib import Path
 
-from massar_input import load_input
-from massar_input.core import views
+from massar_data import load_input
+from massar_data.core import views
 from student_optimizer.models.timetable import UNTIMED_KINDS, Meeting, Section, Timetable, integer
 
 DEFAULT_COLLEGE = Path(__file__).resolve().parents[2] / "college_optimizer"
@@ -63,7 +63,7 @@ def _meetings(rows, day_numbering):
 
 
 def input_facts():
-    """Course kinds, outside courses, room names and teacher names from ``massar_input/data/``."""
+    """Course kinds, outside courses, room names and teacher names from ``massar_data/input/``."""
     data = load_input()
     return dict(kinds=views.course_kinds(data), external=views.outside_courses(data),
                 rooms={room.room_id: room.name for room in data.rooms},

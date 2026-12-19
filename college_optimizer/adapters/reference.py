@@ -2,7 +2,7 @@
 
 The reference is the list of sections the college can open this term, each with the rooms
 and weekly meeting patterns it can use: the historical section templates, limited to the
-courses switched on in ``massar_input/data/courses.json``, with estimated meeting times for
+courses switched on in ``massar_data/input/courses.json``, with estimated meeting times for
 courses the templates lack and no rooms for projects and field training.
 """
 
@@ -18,9 +18,9 @@ from college_optimizer.models.constants import FIELD_TRAINING, GRADUATION_PROJEC
 def settings() -> dict:
     """The shared settings: ``data/scheduling.json`` plus the elective hours, course kinds and switches.
 
-    The elective hours come from ``massar_input/data/programs.json``; ``field_training_course_codes``
+    The elective hours come from ``massar_data/input/programs.json``; ``field_training_course_codes``
     and ``room_free_course_codes`` from the course kinds, ``enabled_course_codes`` from the course
-    switches in ``massar_input/data/courses.json``.
+    switches in ``massar_data/input/courses.json``.
     """
     kinds = inputs.course_kinds()
     return dict(
@@ -35,7 +35,7 @@ def settings() -> dict:
 
 
 def enabled_course_codes() -> list[str]:
-    """The courses switched on (``offered``) in ``massar_input/data/courses.json``."""
+    """The courses switched on (``offered``) in ``massar_data/input/courses.json``."""
     switches = inputs.course_switches()
     return sorted(code for code in switches if switches[code])
 

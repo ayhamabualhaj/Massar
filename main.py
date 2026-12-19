@@ -2,7 +2,7 @@
 
     .venv/bin/python main.py
 
-``demand_source`` in massar_input/data/rules.json chooses where the course demand
+``demand_source`` in massar_data/input/rules.json chooses where the course demand
 comes from:
 
 - ``forecast`` (the default): the college optimizer projects demand from the number of
@@ -18,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from massar_input import load_input
+from massar_data import load_input
 
 ROOT = Path(__file__).resolve().parent
 COLLEGE = ROOT / "college_optimizer"
@@ -39,7 +39,7 @@ REPORTS = {"Timetable check for every student"}
 
 
 def demand_source():
-    """The demand_source rule in massar_input/data/rules.json (checked with the rest of the input)."""
+    """The demand_source rule in massar_data/input/rules.json (checked with the rest of the input)."""
     return load_input().rules.demand_source
 
 

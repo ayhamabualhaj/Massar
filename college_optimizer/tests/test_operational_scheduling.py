@@ -13,7 +13,7 @@ from college_optimizer.core.shared.scheduling.solver import solve
 from college_optimizer.core.shared.scheduling.supervision import assign_project_supervision
 from college_optimizer.core.shared.validation import prepare
 from college_optimizer.core.students.requests import with_course_requests
-from massar_input.testing import copy_input, using_input
+from massar_data.testing import copy_input, using_input
 
 ROOT = Path(__file__).resolve().parents[1]
 

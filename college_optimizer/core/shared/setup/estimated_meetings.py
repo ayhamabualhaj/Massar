@@ -16,7 +16,7 @@ def with_estimated_meetings(
     """Add approved meeting patterns for courses missing from the teaching reference.
 
     ``kinds`` maps a course code to lab, field_training or graduation_project (the ``kind`` in
-    ``massar_input/data/courses.json``); ``policy`` is ``data/meeting_patterns.json``.
+    ``massar_data/input/courses.json``); ``policy`` is ``data/meeting_patterns.json``.
     """
     output = copy.deepcopy(sunday_input(reference))
     records = curriculum['records']
@@ -89,7 +89,7 @@ def with_estimated_meetings(
                     ],
                     sources=[
                         dict(
-                            file='massar_input/data/programs.json',
+                            file='massar_data/input/programs.json',
                             course_code=code,
                             source_image=row.get('source_image', ''),
                         )

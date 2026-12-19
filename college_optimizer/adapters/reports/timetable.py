@@ -72,7 +72,7 @@ def teacher_views(data, rows, result=None):
 
 
 def _training_supervisor(section):
-    """The supervisor of a field training: each major's training has one, named in massar_input/data/teachers.json."""
+    """The supervisor of a field training: each major's training has one, named in massar_data/input/teachers.json."""
     teachers = section.get('teacher_ids') or []
     if activity_type(section) == FIELD_TRAINING and len(teachers) == 1:
         return teachers[0]

@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
                 if rules['demand_source'] == 'students' and not (args.requests or args.input):
                     need(
                         not args.fixed_sections,
-                        'massar_input/data/rules.json: demand_source is students, which plans sections from the '
+                        'massar_data/input/rules.json: demand_source is students, which plans sections from the '
                         'student records; --fixed-sections keeps the sections as they are.',
                     )
                     args.requests = _requests_from_students(root)
@@ -128,7 +128,7 @@ def _requests_from_students(root):
     requests = student / 'output' / 'course_requests.json'
     need(
         (student / 'cli' / 'demand.py').is_file(),
-        f'massar_input/data/rules.json: demand_source is students, but the student records program was not '
+        f'massar_data/input/rules.json: demand_source is students, but the student records program was not '
         f'found at {student}. Pass --requests, or set demand_source to forecast.',
     )
     print('demand_source is students: building the course demand from the student records.', flush=True)
@@ -211,7 +211,7 @@ def _run(root, args, out, state, run_dir):
         ortools_version=ortools.__version__,
         time_budget_seconds=None if args.deterministic_work else args.seconds,
         input_sha256=input_sha256,
-        # The massar_input/data/ files this run read: the university data behind the timetable.
+        # The massar_data/input/ files this run read: the university data behind the timetable.
         input_folder_sha256=inputs.fingerprint() if args.input is None else None,
         preparation_seconds=preparation_seconds,
         code_sha256=hashlib.sha256(
@@ -280,7 +280,7 @@ def _argument_parser():
     parser.add_argument(
         '--seconds',
         type=float,
-        help='Override time_limit_minutes in massar_input/data/rules.json for this run, in seconds (maximum: 24 hours).',
+        help='Override time_limit_minutes in massar_data/input/rules.json for this run, in seconds (maximum: 24 hours).',
     )
     parser.add_argument(
         '--workers',

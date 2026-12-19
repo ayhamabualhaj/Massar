@@ -20,7 +20,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Turn student records into course requests for the college timetable.")
     parser.add_argument("--students", type=Path, default=None,
-                        help="a folder of student files instead of massar_input/data/students.json")
+                        help="a folder of student files instead of massar_data/input/students.json")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT,
                         help="course requests JSON (default: output/course_requests.json)")
     args = parser.parse_args(argv)

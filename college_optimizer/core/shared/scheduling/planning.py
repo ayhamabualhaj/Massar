@@ -107,7 +107,7 @@ def assign_teachers(result: Result, effective: Data, seconds: float, workers: in
             validation=stage['validation'],
             diagnostics=[
                 f'Sections, times and rooms were found, but {reason}. '
-                'Check massar_input/data/teachers.json (courses, '
+                'Check massar_data/input/teachers.json (courses, '
                 'base_weekly_hours, max_extra_hours) or allow a longer run.'
             ]
             + stage['diagnostics'],
@@ -140,7 +140,7 @@ def _note_sections_without_teacher(result, effective):
     if missing:
         result['diagnostics'].append(
             f'{len(missing)} sections have no teacher (غير مسند): no qualified teacher had room for them '
-            'under massar_input/data/teachers.json. They are listed under sections_without_teacher.'
+            'under massar_data/input/teachers.json. They are listed under sections_without_teacher.'
         )
 
 

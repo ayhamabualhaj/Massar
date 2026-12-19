@@ -592,7 +592,7 @@ def _group_demand(reference, offered, demand, cohorts, indexes, config):
                     credit_hours=cohort['offered_credit_hours'],
                     course_evidence=evidence,
                     assumed_completed_course_codes=cohort['assumed_completed_course_codes'],
-                    requirements_source='massar_input/data/programs.json',
+                    requirements_source='massar_data/input/programs.json',
                     basis='Four-year intake forecast; normal progression and full retention assumed; splittable demand batches, not mandatory intact classes.',
                 )
             )

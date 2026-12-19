@@ -1,6 +1,6 @@
 # Input data contract
 
-[`data/`](data) holds the data Massar takes from the university database. Both optimizers (the
+[`input/`](input) holds the data Massar takes from the university database. Both optimizers (the
 college timetabler and the student planner) read these eight files and nothing else for this
 data. The Python files next to it define the format and check it. The database team's job is to write these files in this exact format. Massar's job is
 everything after that.
@@ -18,14 +18,14 @@ unchanged.
 
 | File | What it holds | Today |
 |---|---|---|
-| [`courses.json`](data/courses.json) | every course in the study plans: name, credit hours, kind, who teaches it, offered or not | 158 courses |
-| [`programs.json`](data/programs.json) | each major and its study plan, with prerequisites | 5 majors |
-| [`students.json`](data/students.json) | each student's major and every course attempt so far | 891 mock students |
-| [`teachers.json`](data/teachers.json) | the teachers, their load and the courses each can teach | 23 teachers |
-| [`rooms.json`](data/rooms.json) | the college's rooms and labs with their capacity | 16 rooms |
-| [`rules.json`](data/rules.json) | the college's rules: term, time limit, load switches, demand source, fill limits | term 2026/1 |
-| [`major_students.json`](data/major_students.json) | how many students each major has (for the forecast) | 891 students |
-| [`outside_sections.json`](data/outside_sections.json) | the sections other faculties teach for the college's students (calculus, physics, English for IT...) | 16 sections, estimated times |
+| [`courses.json`](input/courses.json) | every course in the study plans: name, credit hours, kind, who teaches it, offered or not | 158 courses |
+| [`programs.json`](input/programs.json) | each major and its study plan, with prerequisites | 5 majors |
+| [`students.json`](input/students.json) | each student's major and every course attempt so far | 891 mock students |
+| [`teachers.json`](input/teachers.json) | the teachers, their load and the courses each can teach | 23 teachers |
+| [`rooms.json`](input/rooms.json) | the college's rooms and labs with their capacity | 16 rooms |
+| [`rules.json`](input/rules.json) | the college's rules: term, time limit, load switches, demand source, fill limits | term 2026/1 |
+| [`major_students.json`](input/major_students.json) | how many students each major has (for the forecast) | 891 students |
+| [`outside_sections.json`](input/outside_sections.json) | the sections other faculties teach for the college's students (calculus, physics, English for IT...) | 16 sections, estimated times |
 
 The exact rules for every field are in [`schemas/`](schemas), one JSON Schema per file
 (JSON Schema draft 2020-12). They are generated from the models in
@@ -36,7 +36,7 @@ schemas work with FastAPI and Pydantic directly.
 
 1. Write all eight files. Each one is a UTF-8 JSON object:
    `{"schema_version": 1, "<items>": [ ... ]}` (in `rules.json`, `rules` is an object, not a list).
-2. Check them: `.venv/bin/python -m massar_input check` (or `check /path/to/folder`). It prints
+2. Check them: `.venv/bin/python -m massar_data check` (or `check /path/to/folder`). It prints
    `valid` and exits with 0, or names the file, the record and the problem and exits with 1.
 3. Replace the eight files together. A half-replaced folder (new students, old courses) can be
    valid but wrong. Write to a new folder, check it, then swap it in. `MASSAR_INPUT=/path`

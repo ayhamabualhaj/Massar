@@ -1,8 +1,8 @@
-"""The input contract: the shape of every file in ``massar_input/data/``.
+"""The input contract: the shape of every file in ``massar_data/input/``.
 
 These models are the one definition of the data the database sends. The JSON Schemas in
-``massar_input/schemas/`` are generated from them (``python -m massar_input schemas``), the check
-(``python -m massar_input check``) validates with them, and both optimizers read through them.
+``massar_data/schemas/`` are generated from them (``python -m massar_data schemas``), the check
+(``python -m massar_data check``) validates with them, and both optimizers read through them.
 
 Each file is one JSON object: ``{"schema_version": 1, "<items>": [...]}``.
 """
@@ -280,12 +280,12 @@ FILES = {
     'major_students.json': MajorStudentsFile,
     'outside_sections.json': OutsideSectionsFile,
 }
-"""Every file of ``massar_input/data/`` and the model it must match."""
+"""Every file of ``massar_data/input/`` and the model it must match."""
 
 
 @dataclass(frozen=True)
 class InputData:
-    """Everything in ``massar_input/data/``, checked. Lists keep the order of their files."""
+    """Everything in ``massar_data/input/``, checked. Lists keep the order of their files."""
 
     folder: Path
     courses: tuple[Course, ...]

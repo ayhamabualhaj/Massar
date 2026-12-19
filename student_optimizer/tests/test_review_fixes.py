@@ -10,7 +10,7 @@ from unittest.mock import patch
 from test_io import published_run, write
 from test_planner import request, section, timetable
 
-from massar_input.testing import using_input, write_input
+from massar_data.testing import using_input, write_input
 from student_optimizer import load_timetable, parse_request, plan
 from student_optimizer.adapters.loader import default_run, untimed_section
 from student_optimizer.core.explanations import days_count, duration
