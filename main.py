@@ -27,11 +27,15 @@ STUDENT = ROOT / "student_optimizer"
 REQUESTS = output_folder("student") / "course_requests.json"
 PYTHON = sys.executable
 
+# Right after the college publishes: the university timetable every student is planned from.
+UNIVERSITY = ("University timetable", STUDENT, [PYTHON, "-m", "student_optimizer.cli.university"])
 FORECAST = (("College optimizer", COLLEGE, [PYTHON, "main.py"]),
+            UNIVERSITY,
             ("Student planner", STUDENT, [PYTHON, "main.py"]))
 STUDENTS = (("Course demand from student records", STUDENT,
              [PYTHON, "-m", "student_optimizer.cli.demand", "--output", str(REQUESTS)]),
             ("College optimizer", COLLEGE, [PYTHON, "main.py", "--requests", str(REQUESTS)]),
+            UNIVERSITY,
             ("Timetable check for every student", STUDENT, [PYTHON, "-m", "student_optimizer.cli.check"]),
             ("Student planner", STUDENT, [PYTHON, "main.py"]))
 # The timetable check exits with 1 when some students cannot get their courses: a finding

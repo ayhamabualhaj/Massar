@@ -1,5 +1,7 @@
 """The university timetable: college rows, outside-college rows and nameless university rows."""
 import csv
+import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,7 +16,9 @@ from student_optimizer.adapters.university import (
     NONE,
     UNIVERSITY_ROWS,
     _outside_rows,
+    is_current,
     load_university_timetable,
+    university_timetable,
     write_university_timetable,
 )
 
@@ -85,6 +89,40 @@ class UniversityTimetable(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BuiltOnceForEveryStudent(unittest.TestCase):
+    """The shared file is built once and only rebuilt when a source is newer than it."""
+
+    def setUp(self):
+        self.work = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.work)
+        self.college = self.work / "timetable.csv"
+        shutil.copy(COLLEGE_TIMETABLE, self.college)
+        self.path = self.work / "university_timetable.csv"
+
+    def _age(self, path, seconds):
+        stamp = path.stat().st_mtime - seconds
+        os.utime(path, (stamp, stamp))
+
+    def test_built_when_missing_then_reused(self):
+        self.assertFalse(is_current(self.path, self.college))
+        university_timetable(self.path, self.college)
+        self.assertTrue(is_current(self.path, self.college))
+        # Up to date: a later call does not write it again.
+        self.path.write_text("kept", encoding="utf-8")
+        university_timetable(self.path, self.college)
+        self.assertEqual(self.path.read_text(encoding="utf-8"), "kept")
+
+    def test_rebuilt_when_the_college_publishes_again(self):
+        university_timetable(self.path, self.college)
+        self._age(self.path, 60)  # The college timetable is now newer than the built file.
+        self.path.write_text("old", encoding="utf-8")
+        self._age(self.path, 60)
+        self.assertFalse(is_current(self.path, self.college))
+        table = load_university_timetable(university_timetable(self.path, self.college))
+        self.assertTrue(table.sections)
+        self.assertTrue(is_current(self.path, self.college))
 
 
 class OutsideSectionsFromInput(unittest.TestCase):

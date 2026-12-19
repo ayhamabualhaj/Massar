@@ -12,8 +12,8 @@ registration fills sections one student after another.
     python -m student_optimizer.cli.check
 
 The report goes to massar_data/output/student/timetable_check.csv. The published timetable
-is checked as the planner reads it: with the outside sections, in
-university_timetable/university_timetable.csv.
+is checked as the planner reads it: with the outside sections, from the shared
+massar_data/output/university_timetable.csv.
 
 The check itself is in ``student_optimizer/core/timetable_check.py``.
 """
@@ -30,6 +30,7 @@ from student_optimizer.adapters.university import (
     COLLEGE_TIMETABLE,
     load_university_timetable,
     seats_by_course,
+    university_timetable,
     write_university_timetable,
 )
 from student_optimizer.core.demand import course_requests
@@ -51,12 +52,12 @@ def _university_timetable(college_timetable):
     """The college timetable with the outside sections, as the planner reads it, and each
     course's seats in it.
 
-    The published timetable is combined into university_timetable/university_timetable.csv,
-    the planner's own copy. Any other timetable is combined in a temporary folder, so that copy
-    always matches the published timetable.
+    The published timetable is read from the shared massar_data/output/university_timetable.csv
+    (rebuilt if out of date). Any other timetable is combined in a temporary folder, so the
+    shared file always matches the published timetable.
     """
     if Path(college_timetable).resolve() == COLLEGE_TIMETABLE.resolve():
-        combined = write_university_timetable(college_timetable=college_timetable)
+        combined = university_timetable()
         return load_university_timetable(combined), seats_by_course(combined)
     with tempfile.TemporaryDirectory() as folder:
         combined = write_university_timetable(Path(folder) / "university_timetable.csv",

@@ -12,11 +12,7 @@ from massar_data.core import views
 from student_optimizer import load_timetable, parse_request, plan
 from student_optimizer.adapters.loader import DEFAULT_COLLEGE, read_json
 from student_optimizer.adapters.table import write_eligible_courses, write_table
-from student_optimizer.adapters.university import (
-    COLLEGE_TIMETABLE,
-    load_university_timetable,
-    write_university_timetable,
-)
+from student_optimizer.adapters.university import load_university_timetable, university_timetable
 from student_optimizer.core.request import LEVEL_NAMES
 
 STUDENT_DIR = Path(__file__).resolve().parents[1]
@@ -165,9 +161,9 @@ def main(argv=None):
         request = parse_request(record if record is not None else read_json(args.request), settings,
                                 difficulty=args.difficulty)
         if args.run is None:
-            # Default: the university timetable (the college timetable published in
-            # massar_data/output/college/ + the outside-college sections).
-            university = write_university_timetable(college_timetable=COLLEGE_TIMETABLE)
+            # Default: the shared university timetable in massar_data/output/ (the published
+            # college timetable + the outside-college sections), rebuilt if out of date.
+            university = university_timetable()
             print(f"الجدول الجامعي: {university}", file=sys.stderr)
             table = load_university_timetable(university)
         else:

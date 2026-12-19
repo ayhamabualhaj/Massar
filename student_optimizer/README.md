@@ -100,8 +100,12 @@ the full path. Both the command line and the PyCharm run configuration use this 
 
 ## University timetable
 
-[university_timetable/university_timetable.csv](university_timetable/university_timetable.csv)
-is the IT students' timetable for the whole university. Each Run rebuilds it from:
+[massar_data/output/university_timetable.csv](../massar_data/output/university_timetable.csv)
+is the IT students' timetable for the whole university. It is the same for every student, so
+it is built once, right after the college publishes (the root `main.py` runs
+`python -m student_optimizer.cli.university`), and every student is planned from it. The
+planner and the check rebuild it on their own when it is missing or older than one of its
+sources (the college timetable, `outside_sections.json` or `courses.json`). It is built from:
 
 1. **College courses**: every row of `massar_data/output/college/timetable.csv`.
 2. **Related courses**: the sections in
@@ -192,9 +196,8 @@ Only physical meetings count toward campus days. A section's building is its tea
 
 ## Results
 
-Everything the student side writes is in `massar_data/output/student/`; nothing is written
-into this folder (except `university_timetable/university_timetable.csv`, the combined
-timetable it reads):
+Everything the student side writes is in `massar_data/output/`; nothing is written into this
+folder. The shared `university_timetable.csv` is described above; the rest is per run:
 
 ```
 massar_data/output/student/
@@ -277,7 +280,7 @@ The root `main.py` runs them when `demand_source` is `students` in
   `massar_data/output/student/timetable_check.csv`. It reports how many students get their
   full list, which courses stop the rest, and the courses wanted by more students than their
   sections' seats; each student's own course list is in its `wanted_courses` column. It checks
-  the timetable as the planner reads it (`university_timetable/university_timetable.csv`). It exits with 1 when some students cannot get their courses.
+  the timetable as the planner reads it (`massar_data/output/university_timetable.csv`). It exits with 1 when some students cannot get their courses.
 
 ## Library and tests
 

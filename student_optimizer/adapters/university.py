@@ -5,12 +5,19 @@ The university timetable combines three kinds of rows:
 - related courses taught outside the college (calculus, physics, English for IT, ...),
   from ``massar_data/input/outside_sections.json``;
 - university requirements and electives, mentioned without a time or a course name.
+
+It is the same for every student, so it is built once into the shared
+``massar_data/output/university_timetable.csv`` (right after the college publishes) and every
+student is planned from that file. ``university_timetable()`` rebuilds it first whenever it is
+missing or older than one of its sources, so a student is never planned on an old copy.
 """
 import csv
+import os
+import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from massar_data import load_input, output_folder
+from massar_data import OUTPUT_FOLDER, input_folder, load_input, output_folder
 from massar_data.core import views
 from student_optimizer.adapters.loader import (
     _catalog,
@@ -20,9 +27,8 @@ from student_optimizer.adapters.loader import (
 )
 from student_optimizer.models.timetable import UNTIMED_KINDS, Meeting, Section, Timetable
 
-STUDENT_DIR = Path(__file__).resolve().parents[1]
 COLLEGE_TIMETABLE = output_folder("college") / "timetable.csv"
-UNIVERSITY_TIMETABLE = STUDENT_DIR / "university_timetable" / "university_timetable.csv"
+UNIVERSITY_TIMETABLE = OUTPUT_FOLDER / "university_timetable.csv"
 
 COLUMNS = ("رقم المادة", "اسم المادة", "المدرس", "الشعبة", "عدد الطلبة", "الحد الأقصى للطلبة",
            "من", "إلى", "الأيام", "القاعة", "مكان التدريس", "ملاحظات", "الفئة")
@@ -73,16 +79,49 @@ def build_rows(college_timetable=COLLEGE_TIMETABLE):
 
 
 def write_university_timetable(path=UNIVERSITY_TIMETABLE, **sources):
-    """Write the combined timetable atomically and return its path."""
+    """Write the combined timetable atomically and return its path.
+
+    Each writer uses its own temporary file, so two processes (two website requests) that
+    rebuild at the same time never mix their rows; the last complete file wins.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp")
-    with temporary.open("w", encoding="utf-8-sig", newline="") as stream:
-        writer = csv.DictWriter(stream, COLUMNS, extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(build_rows(**sources))
-    temporary.replace(path)
+    rows = build_rows(**sources)
+    stream = tempfile.NamedTemporaryFile("w", dir=path.parent, prefix=f".{path.name}.",
+                                         encoding="utf-8-sig", newline="", delete=False)
+    try:
+        with stream:
+            writer = csv.DictWriter(stream, COLUMNS, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(rows)
+        os.chmod(stream.name, 0o644)
+        os.replace(stream.name, path)
+    finally:
+        Path(stream.name).unlink(missing_ok=True)
     return path
+
+
+def _sources(college_timetable):
+    """The files the university timetable is built from: the college timetable, the outside
+    sections and the courses (for the outside sections' names)."""
+    folder = input_folder()
+    return (Path(college_timetable), folder / "outside_sections.json", folder / "courses.json")
+
+
+def is_current(path=UNIVERSITY_TIMETABLE, college_timetable=COLLEGE_TIMETABLE):
+    """Whether the built file exists and is not older than any of its sources."""
+    path = Path(path)
+    if not path.is_file():
+        return False
+    built = path.stat().st_mtime
+    return all(source.stat().st_mtime <= built for source in _sources(college_timetable))
+
+
+def university_timetable(path=UNIVERSITY_TIMETABLE, college_timetable=COLLEGE_TIMETABLE):
+    """The shared university timetable, rebuilt first if it is missing or out of date."""
+    if not is_current(path, college_timetable):
+        write_university_timetable(path, college_timetable=college_timetable)
+    return Path(path)
 
 
 def _minutes(text):

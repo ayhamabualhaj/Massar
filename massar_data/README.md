@@ -37,6 +37,7 @@ on how the other's code is laid out. Nothing in `output/` ever goes back into `i
 |---|---|---|---|
 | [`output/college/timetable.csv`](output/college/timetable.csv) | the published college timetable | the college optimizer, after a run passes every check | the student planner |
 | `output/college/courses_not_offered.csv` | courses the run did not offer, and why | the college optimizer | people |
+| [`output/university_timetable.csv`](output/university_timetable.csv) | the college timetable plus the outside sections (`input/outside_sections.json`): every section an IT student can choose from. The same for every student, so it is built once | the student side, right after the college publishes; rebuilt automatically when older than its sources | the student planner, the check, the website |
 | `output/student/course_requests.json` | the course demand built from the student records | the student planner's demand step | the college optimizer, when `demand_source` is `students` |
 | `output/student/timetable_check.csv` | every student checked against the published timetable | the student planner's check | people |
 | `output/student/schedule.csv` | the weekly schedule of the student chosen for the run | the student planner | people |
@@ -45,13 +46,15 @@ on how the other's code is laid out. Nothing in `output/` ever goes back into `i
 ```
 input/ ──► student demand ──► output/student/course_requests.json ──► college
                                                                         │
-output/student/timetable_check.csv ◄── student check ◄── output/college/timetable.csv
-output/student/schedule.csv        ◄── plan a student ◄─────────────────┘
+output/college/timetable.csv + input/outside_sections.json ──► output/university_timetable.csv (built once)
+                                                                        │
+output/student/timetable_check.csv ◄── student check ◄─────────────────┤
+output/student/schedule.csv        ◄── plan a student ◄────────────────┘
 ```
 
 The demand is rebuilt before every students-mode college run, and each run keeps its own copy
-in the college's run store. The college timetable is tracked in Git; `output/student/` is not
-(it changes every run).
+in the college's run store. The college timetable and the university timetable are tracked in
+Git; `output/student/` is not (it changes every run).
 Each run's full details (result, input snapshot, reports) stay in the optimizer's private run
 store, not here.
 
