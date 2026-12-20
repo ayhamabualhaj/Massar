@@ -128,6 +128,15 @@ class RetakePriority(unittest.TestCase):
             {"course_code": "D", "status": "failed"}])
         self.assertEqual(req.retake_courses, {"B", "D"})
 
+    def test_the_level_sets_a_regular_term_hours(self):
+        profile = json.loads((Path(__file__).parents[1] / "examples" / "04_CS_year3.json").read_text())
+        table = reference_table()
+        for level, hours in [("easy", 12), ("medium", 15), ("hard", 18)]:
+            result = plan(table, parse_request(profile, difficulty=level))
+            rule = result["credit_rule"]
+            self.assertEqual(rule["rule"], "regular")
+            self.assertEqual(result["total_credits"] + rule["university_hours"], hours, level)
+
     def test_every_offered_retake_is_scheduled(self):
         table = reference_table()
         # Before retakes came first, this profile left three offered failed courses out.

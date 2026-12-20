@@ -65,10 +65,14 @@ FIRST_YEAR_TERM = (9, 12, 12)
 # A first-year student usually takes 6 college (IT) hours, sometimes 3 or 9, and fills
 # the rest with easy university courses or a related course such as calculus.
 FIRST_YEAR_COLLEGE = (3, 9, 6)
-REGULAR_TERM = (9, 18, 15)
-# A regular student takes 9-15 hours from the college, usually 12; related and university
+TERM_MIN = 9
+# A regular term's hours follow the chosen pace, aiming at the top of the range.
+REGULAR_TERMS = {"easy": (9, 12, 12), "medium": (13, 15, 15), "hard": (16, 18, 18)}
+# At least 6 of them come from the college, so related courses such as calculus still fit
+# under easy's and medium's maximum. The college aim leaves room for one university course
+# (3 hours): medium aims at 12 college hours, easy at 9, hard at 15. Related and university
 # courses make up the rest of the term.
-REGULAR_COLLEGE = (9, 15, 12)
+REGULAR_COLLEGE_MIN = 6
 FINAL_TERM_MAX = 21
 EASY_FINAL_TERM = (9, 12, 12)
 UNIVERSITY_COURSE_HOURS = 3
@@ -77,8 +81,15 @@ LOAD_RULES = {
                   "والباقي من متطلبات الجامعة أو المواد المساندة مثل التفاضل والتكامل.",
     "final_term": "الفصل الأخير: تسجيل الساعات المتبقية كلها هو الخيار الأمثل.",
     "final_term_easy": "الفصل الأخير بجدول سهل: 9–12 ساعة، ويؤجَّل الباقي.",
-    "regular": "فصل عادي: 9–18 ساعة، منها 9–15 ساعة من مواد الكلية (عادة 12).",
+    "regular": "فصل عادي بمستوى {level}: {low}–{high} ساعة (الهدف {target})، منها {college_low}–{college_high} "
+               "ساعة من مواد الكلية.",
 }
+SHORT_TERM = " المواد المتاحة هذا الفصل تكفي {hours} ساعة فقط، أقل من الحد الأدنى {low}."
+
+
+def regular_college(term):
+    """(min, max, target) of a regular term's college hours."""
+    return REGULAR_COLLEGE_MIN, term[1], term[2] - UNIVERSITY_COURSE_HOURS
 
 
 @dataclass(frozen=True)
@@ -93,7 +104,7 @@ class Load:
 def load_limits(difficulty, completed=None, remaining=None, outside=None):
     """Return the term's Load from progress and any chosen university hours (`outside`)."""
     if remaining is not None and remaining <= FINAL_TERM_MAX:
-        low = min(REGULAR_TERM[0], remaining)
+        low = min(TERM_MIN, remaining)
         if difficulty == "easy":
             term = tuple(min(x, remaining) for x in EASY_FINAL_TERM)
             rule = "final_term_easy"
@@ -102,9 +113,9 @@ def load_limits(difficulty, completed=None, remaining=None, outside=None):
     elif completed is not None and completed < FIRST_YEAR_HOURS:
         term, rule = FIRST_YEAR_TERM, "first_year"
     else:
-        term, rule = REGULAR_TERM, "regular"
+        term, rule = REGULAR_TERMS[difficulty], "regular"
     low, high, target = term
-    shares = {"first_year": FIRST_YEAR_COLLEGE, "regular": REGULAR_COLLEGE}
+    shares = {"first_year": FIRST_YEAR_COLLEGE, "regular": regular_college(term)}
     college = shares[rule][:2] if rule in shares else None
     if outside is None:
         if rule == "first_year":
@@ -112,8 +123,9 @@ def load_limits(difficulty, completed=None, remaining=None, outside=None):
             c_low, _, c_target = FIRST_YEAR_COLLEGE
             return Load(term, (c_low, high, c_target), college, True, rule)
         if rule == "regular":
-            # Aim for 12 college hours; related courses still join as the plan needs them.
-            return Load(term, (low, high, REGULAR_COLLEGE[2]), college, True, rule)
+            # Aim at the college target; related courses still join as the plan needs them, and
+            # university hours bring the term up to its minimum and target afterwards.
+            return Load(term, (college[0], high, shares[rule][2]), college, True, rule)
         return Load(term, term, None, False, rule)
     if outside >= high:
         raise ValueError(f"ساعات متطلبات الجامعة ({outside}) تملأ الفصل كله "

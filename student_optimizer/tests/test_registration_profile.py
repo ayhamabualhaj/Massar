@@ -58,9 +58,10 @@ class RegistrationProfile(unittest.TestCase):
                          ["OFF"])
 
     def test_under_minimum_empty_pool_and_invalid_target(self):
-        result = plan(self.table, parse_request(self.row))
+        # A and B meet at the same time: only 3 hours fit, under the minimum of 6.
+        result = plan(self.table, parse_request(dict(self.row, eligible_courses=["A", "B"])))
         self.assertEqual(result["options"], [])
-        self.assertIn("9–18", result["conflict"]["explanation"])
+        self.assertIn("6–15", result["conflict"]["explanation"])
         req = parse_request(dict(eligible_courses=[]), dict(credit_limits=dict(min=0, max=18)))
         self.assertEqual(plan(self.table, req)["status"], "infeasible")
         with self.assertRaises(ValueError):

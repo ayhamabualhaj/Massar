@@ -174,7 +174,7 @@ personal data: the optimizers don't use them, so the database shouldn't send the
 
 | Field | Meaning |
 |---|---|
-| `difficulty` | the pace of the week: `easy`, `medium` (default) or `hard` |
+| `difficulty` | the pace: `easy` (9–12 hours in a regular term), `medium` (13–15, default) or `hard` (16–18) |
 | `requested_courses` | eligible courses the student wants for sure |
 | `demanding` | courses the student finds hard, to spread over the week |
 | `target_credits` | the credit hours the student aims for |

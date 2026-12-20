@@ -62,10 +62,16 @@ the major and the record.
   | Situation | Whole term (min–max, target) | Scheduled part |
   |---|---|---|
   | First year (under 24 completed hours) | 9–12, 12 | college courses 3–9, target 6; related courses such as calculus only when requested |
-  | Regular term | 9–18, 15 | same as the term |
+  | Regular term, `easy` | 9–12, 12 | college courses 6–12, target 9 |
+  | Regular term, `medium` | 13–15, 15 | college courses 6–15, target 12 |
+  | Regular term, `hard` | 16–18, 18 | college courses 6–18, target 15 |
   | Final term (`remaining_hours` ≤ 21), `medium` or `hard` | min(9, remaining)–remaining, all remaining | same as the term |
   | Final term, `easy` | 9–12, 12 (fewer if fewer remain) | same as the term |
 
+  In a regular term the level sets the hours; in the first year and the final term it does
+  not. The college target leaves room for one 3-hour university course, and related courses
+  such as calculus join the scheduled part as the plan needs them. When the courses on offer
+  cannot reach the level's minimum, the planner takes what there is and says so.
   The minimum of 9 does not apply when fewer than 9 hours remain. After scheduling, the
   planner says how many university hours bring the term to its target, rounded to whole
   3-hour courses (6 for a typical first year). If the student already knows that number, set
@@ -78,13 +84,13 @@ the major and the record.
   the Run console shows the ranges and the rule.
 - Optionally list eligible courses under `demanding` and choose a `difficulty` level.
 
-The level describes how the chosen courses fit into the week.
+The level sets a regular term's hours (table above) and how the chosen courses fit into the week.
 
-| Level | Priorities in order |
-|---|---|
-| `easy` | Shortest possible longest day, spread demanding courses, fewer back-to-back classes |
-| `medium` (default) | Aim for days of up to five hours, then fewer campus days and shorter gaps |
-| `hard` | Fewest campus days, then shorter gaps, then a shorter longest day |
+| Level | Regular-term hours | Priorities in order |
+|---|---|---|
+| `easy` | 9–12 | Shortest possible longest day, spread demanding courses, fewer back-to-back classes |
+| `medium` (default) | 13–15 | Aim for days of up to five hours, then fewer campus days and shorter gaps |
+| `hard` | 16–18 | Fewest campus days, then shorter gaps, then a shorter longest day |
 
 For Medium, the planner measures each day from the first class start to the last class end.
 If a five-hour day is impossible, it minimizes the excess on the longest day.

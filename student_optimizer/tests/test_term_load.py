@@ -2,6 +2,7 @@
 import unittest
 
 from student_optimizer import parse_request
+from student_optimizer.core.planner import _credit_rule
 from student_optimizer.core.request import load_limits, outside_suggestion, resolve_load
 
 
@@ -20,14 +21,37 @@ class TermLoad(unittest.TestCase):
                          ((9, 12, 12), (3, 12, 6), (3, 9), True, "first_year"))
         self.assertEqual(load_limits("hard", completed=23).rule, "first_year")
 
-    def test_regular_term_is_nine_to_eighteen_with_nine_to_fifteen_college_hours(self):
+    def test_regular_term_hours_follow_the_pace(self):
+        # easy 9-12, medium 13-15, hard 16-18, each aiming at the top. At least 6 college hours,
+        # aiming 3 below the term target to leave room for one university course.
+        self.assertEqual(shape(load_limits("easy", completed=60)),
+                         ((9, 12, 12), (6, 12, 9), (6, 12), True, "regular"))
         self.assertEqual(shape(load_limits("medium", completed=60)),
-                         ((9, 18, 15), (9, 18, 12), (9, 15), True, "regular"))
+                         ((13, 15, 15), (6, 15, 12), (6, 15), True, "regular"))
+        self.assertEqual(shape(load_limits("hard", completed=60)),
+                         ((16, 18, 18), (6, 18, 15), (6, 18), True, "regular"))
         self.assertEqual(load_limits("easy", completed=60, remaining=40).rule, "regular")
         # Chosen university hours shrink the scheduled part; the college share stays.
-        self.assertEqual(load_limits("medium", 60, outside=3).scheduled, (9, 15, 12))
-        self.assertEqual(load_limits("medium", 60, outside=3).college, (9, 15))
-        self.assertEqual(load_limits("medium", 60, outside=12).college, (6, 15))
+        self.assertEqual(load_limits("medium", 60, outside=3).scheduled, (10, 12, 12))
+        self.assertEqual(load_limits("medium", 60, outside=3).college, (6, 15))
+        self.assertEqual(load_limits("medium", 60, outside=12).college, (3, 15))
+
+    def test_the_level_does_not_change_first_year_or_final_term(self):
+        for level in ("easy", "medium", "hard"):
+            self.assertEqual(load_limits(level, completed=0).term, (9, 12, 12))
+        self.assertEqual(load_limits("hard", 111, remaining=21).term, (9, 21, 21))
+
+    def test_too_few_courses_for_the_level_says_so(self):
+        hard = resolve_load(profile({"difficulty": "hard"}), completed=60)
+        short = dict(status="ok", total_credits=9, enrollment=dict(university_hours_available=0))
+        _credit_rule(short, hard)
+        self.assertEqual(short["credit_rule"]["university_hours"], 0)
+        self.assertIn("تكفي 9 ساعة فقط، أقل من الحد الأدنى 16", short["credit_rule"]["explanation"])
+        full = dict(status="ok", total_credits=15, enrollment=dict(university_hours_available=9))
+        _credit_rule(full, hard)
+        self.assertEqual(full["credit_rule"]["university_hours"], 3)
+        self.assertNotIn("تكفي", full["credit_rule"]["explanation"])
+        self.assertIn("16–18", full["credit_rule"]["explanation"])
 
     def test_final_term_has_no_college_cap(self):
         self.assertIsNone(load_limits("medium", 111, remaining=21).college)
@@ -57,8 +81,9 @@ class TermLoad(unittest.TestCase):
         first = resolve_load(profile(), completed=0)
         self.assertEqual([outside_suggestion(first, c) for c in (3, 6, 9, 12)], [9, 6, 3, 0])
         regular = resolve_load(profile(), completed=60)
+        # Medium is 13-15: 13 scheduled hours already fit, and one more 3-hour course would pass 15.
         self.assertEqual([outside_suggestion(regular, c) for c in (9, 13, 15, 16, 18)],
-                         [6, 3, 0, 0, 0])
+                         [6, 0, 0, 0, 0])
         chosen = resolve_load(profile(outside_hours=3), completed=0)
         self.assertEqual(outside_suggestion(chosen, 9), 3)
 

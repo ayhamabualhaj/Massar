@@ -5,7 +5,14 @@ from student_optimizer.core.checker import verify
 from student_optimizer.core.eligibility import NOT_OFFERED, assess
 from student_optimizer.core.explanations import all_sections_overlap, conflict, option
 from student_optimizer.core.preferences import Week
-from student_optimizer.core.request import LOAD_RULES, check_credits, outside_suggestion, resolve_load
+from student_optimizer.core.request import (
+    LEVEL_NAMES,
+    LOAD_RULES,
+    SHORT_TERM,
+    check_credits,
+    outside_suggestion,
+    resolve_load,
+)
 from student_optimizer.core.solver import Selection, smallest_conflict, solve
 from student_optimizer.models.timetable import COURSE_TYPES
 
@@ -106,7 +113,11 @@ def _credit_rule(result, request):
     if not request.load_rule:
         return
     low, high, target = request.term_limits
-    rule = dict(rule=request.load_rule, explanation=LOAD_RULES[request.load_rule],
+    college_low, college_high = request.college_limits or (None, None)
+    explanation = LOAD_RULES[request.load_rule].format(
+        level=LEVEL_NAMES[request.difficulty], low=low, high=high, target=target,
+        college_low=college_low, college_high=college_high)
+    rule = dict(rule=request.load_rule, explanation=explanation,
                 term=dict(min=low, max=high, target=target),
                 scheduled=dict(min=request.min_credits, max=request.max_credits,
                                target=request.target_credits),
@@ -121,6 +132,9 @@ def _credit_rule(result, request):
             # Never suggest more university hours than the student can still take.
             hours = min(hours, result.get("enrollment", {}).get("university_hours_available", 0))
         rule["university_hours"] = hours
+        if result["total_credits"] + hours < low:
+            # Too few courses this term for the level's minimum: take all there is, and say so.
+            rule["explanation"] += SHORT_TERM.format(hours=result["total_credits"] + hours, low=low)
     result["credit_rule"] = rule
 
 
