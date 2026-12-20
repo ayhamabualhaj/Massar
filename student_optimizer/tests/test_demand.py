@@ -197,5 +197,5 @@ class ElectiveHoursFromPrograms(unittest.TestCase):
         self.assertEqual(before.elective_credits["CS"], 9)
         self.assertEqual(after.elective_credits["CS"], 12)
         self.assertEqual(after.elective_credits["SE"], 9)
-        self.assertEqual(after.plan_hours["CS"], before.plan_hours["CS"] + 3)
-        self.assertEqual(after.plan_hours["SE"], before.plan_hours["SE"])
+        self.assertEqual(after.table.plan_hours["CS"], before.table.plan_hours["CS"] + 3)
+        self.assertEqual(after.table.plan_hours["SE"], before.table.plan_hours["SE"])

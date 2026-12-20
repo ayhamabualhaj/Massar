@@ -25,9 +25,8 @@ class Section:
     delivery: str
     meetings: tuple[Meeting, ...]
     building: str | None
-    room_id: str | None
+    # The timetable names rooms and teachers; it has no IDs for them.
     room_name: str | None
-    teacher_id: str | None
     teacher_name: str | None
     planned_size: int
 
@@ -45,8 +44,3 @@ class Timetable:
     course_types: dict[str, str] = field(default_factory=dict)
     # Program -> credit hours needed to graduate, so a student's hours left can be worked out.
     plan_hours: dict[str, int] = field(default_factory=dict)
-
-
-def integer(value, low, high=None):
-    """Exclude booleans and accept only integers within the given bounds."""
-    return type(value) is int and value >= low and (high is None or value <= high)

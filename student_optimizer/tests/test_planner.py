@@ -12,7 +12,7 @@ from student_optimizer.models.timetable import Meeting, Section, Timetable
 def section(code, number, day, start, end, building="IT"):
     return Section(f"{code}-{number}", code, f"مادة {code}", number, "lecture",
                    "in_person" if building else "online", (Meeting(day, start, end),),
-                   building, building, building, None, None, 50)
+                   building, building, None, 50)
 
 
 def timetable(*sections):

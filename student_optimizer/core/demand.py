@@ -95,7 +95,7 @@ def choose_courses(catalog, request, elective_counts, target=None, outside=None)
     program = table.programs[request.program_id]
     academic = assess(table, request)
     done = academic.completed_hours
-    remaining = catalog.plan_hours[request.program_id] - done
+    remaining = table.plan_hours[request.program_id] - done
     if remaining <= 0:
         return Choice((), 0, "graduated")
     request = resolve_load(replace(request, remaining_hours=remaining), done)

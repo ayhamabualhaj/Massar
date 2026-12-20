@@ -3,7 +3,8 @@ import json
 
 from massar_data import load_input
 from massar_data.core import views
-from student_optimizer.models.timetable import Section, integer
+from student_optimizer.core.request import integer
+from student_optimizer.models.timetable import Section
 
 
 def read_json(path):
@@ -59,5 +60,4 @@ def classify(programs, scope, external):
 
 def untimed_section(code, name, kind):
     """A placeholder section with no meetings, room or campus day."""
-    return Section(f"{code}_activity", code, name, 1, kind, "untimed", (), None,
-                   None, None, None, None, 0)
+    return Section(f"{code}_activity", code, name, 1, kind, "untimed", (), None, None, None, 0)

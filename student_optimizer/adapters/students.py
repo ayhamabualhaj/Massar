@@ -16,14 +16,12 @@ def load_catalog():
     data = load_input()
     electives = views.elective_credits(data)
     types = classify(programs, scope, facts["external"])
-    hours = plan_hours(programs)
     table = Timetable({}, credits, names, programs=programs, scheduling_scope=scope,
-                      course_types=types, plan_hours=hours)
+                      course_types=types, plan_hours=plan_hours(programs))
     enabled = {course.code for course in views.college_courses(data) if course.offered}
     return Catalog(table, facts["kinds"],
                    frozenset(c for c in enabled if types.get(c, "college") == "college"),
-                   {program: needed["major_elective_credits"] for program, needed in electives.items()},
-                   hours)
+                   {program: needed["major_elective_credits"] for program, needed in electives.items()})
 
 
 def read_students():

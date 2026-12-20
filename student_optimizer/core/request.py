@@ -1,7 +1,10 @@
 """Parse a student's anonymous, ordered preferences and required course codes."""
 from dataclasses import dataclass, replace
 
-from student_optimizer.models.timetable import integer
+
+def integer(value, low, high=None):
+    """Exclude booleans and accept only integers within the given bounds."""
+    return type(value) is int and value >= low and (high is None or value <= high)
 
 
 @dataclass(frozen=True)

@@ -168,7 +168,7 @@ def load_university_timetable(path=UNIVERSITY_TIMETABLE):
         groups[code].append(Section(
             f"{code}-{number}", code, names[code], number, kinds.get(code, "lecture"),
             "online" if online else "in_person", tuple(times), building, room or None,
-            room or None, teacher, teacher, _count(row["عدد الطلبة"])))
+            teacher, _count(row["عدد الطلبة"])))
     for code in list(activities):
         if code in groups:
             del activities[code]
