@@ -24,6 +24,17 @@ class DegreeEligibility(unittest.TestCase):
     def setUpClass(cls):
         cls.table = reference_table()
 
+    def test_hours_left_come_from_the_plan_without_remaining_hours(self):
+        # The database sends no remaining_hours: the planner works them out from the plan.
+        req = parse_request({"program_id": "CS", "previously_enrolled": []})
+        done = assess(self.table, req).completed_hours
+        regular = plan(self.table, req)["credit_rule"]
+        self.assertEqual(regular["rule"], "first_year")
+        near_the_end = replace(self.table, plan_hours={"CS": done + 12})
+        rule = plan(near_the_end, req)["credit_rule"]
+        self.assertEqual((rule["rule"], rule["remaining_hours"]), ("final_term", 12))
+        self.assertEqual(rule["term"], dict(min=9, max=12, target=12))
+
     def test_program_specific_rules_for_shared_lab(self):
         for major in ("CS", "AI", "CYBER", "CIS", "SE"):
             with self.subTest(major=major):

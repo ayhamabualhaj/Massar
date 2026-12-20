@@ -43,6 +43,8 @@ class Timetable:
     scheduling_scope: tuple[str, ...] = ()
     # Course code -> key of COURSE_TYPES. Codes missing here are college courses.
     course_types: dict[str, str] = field(default_factory=dict)
+    # Program -> credit hours needed to graduate, so a student's hours left can be worked out.
+    plan_hours: dict[str, int] = field(default_factory=dict)
 
 
 def integer(value, low, high=None):

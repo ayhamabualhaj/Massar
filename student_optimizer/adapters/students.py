@@ -1,7 +1,8 @@
 """Read the student records and the course catalog."""
+
 from massar_data import load_input
 from massar_data.core import views
-from student_optimizer.adapters.catalog import catalog, classify, input_facts
+from student_optimizer.adapters.catalog import catalog, classify, input_facts, plan_hours
 from student_optimizer.core.request import parse_request
 from student_optimizer.models.catalog import Catalog
 from student_optimizer.models.timetable import Timetable
@@ -15,18 +16,14 @@ def load_catalog():
     data = load_input()
     electives = views.elective_credits(data)
     types = classify(programs, scope, facts["external"])
+    hours = plan_hours(programs)
     table = Timetable({}, credits, names, programs=programs, scheduling_scope=scope,
-                      course_types=types)
+                      course_types=types, plan_hours=hours)
     enabled = {course.code for course in views.college_courses(data) if course.offered}
-    plan_hours = {program: sum(row["credit_hours"] for row in rows.values()
-                               if row["category"].endswith("إجباري"))
-                  + electives[program]["major_elective_credits"]
-                  + electives[program]["university_elective_credits"]
-                  for program, rows in programs.items()}
     return Catalog(table, facts["kinds"],
                    frozenset(c for c in enabled if types.get(c, "college") == "college"),
-                   {program: hours["major_elective_credits"] for program, hours in electives.items()},
-                   plan_hours)
+                   {program: needed["major_elective_credits"] for program, needed in electives.items()},
+                   hours)
 
 
 def read_students():

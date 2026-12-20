@@ -33,6 +33,16 @@ def catalog():
     return names, credits, programs, tuple(curriculum.get("scheduling_scope", ()))
 
 
+def plan_hours(programs):
+    """Hours each program needs to graduate: its required courses plus its elective hours."""
+    electives = views.elective_credits(load_input())
+    return {program: sum(row["credit_hours"] for row in rows.values()
+                         if row["category"].endswith("إجباري"))
+            + electives[program]["major_elective_credits"]
+            + electives[program]["university_elective_credits"]
+            for program, rows in programs.items()}
+
+
 def classify(programs, scope, external):
     """Type each plan course: university category, outside department, or college."""
     types = {}

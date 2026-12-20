@@ -152,6 +152,12 @@ def plan(table, request):
     """Build one timetable from a registration profile or an older fixed course list."""
     if request.program_id is not None:
         academic = assess(table, request)
+        if request.remaining_hours is None and request.program_id in table.plan_hours:
+            # Hours left to graduate, worked out as the college's demand does, so a student in
+            # their final term gets the final-term rule without the database sending it.
+            left = table.plan_hours[request.program_id] - academic.completed_hours
+            if left > 0:
+                request = replace(request, remaining_hours=left)
         request = resolve_load(request, academic.completed_hours)
         result = _automatic(table, request, academic.offered, academic)
         result["enrollment"] = dict(

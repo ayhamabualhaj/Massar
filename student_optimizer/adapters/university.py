@@ -17,7 +17,7 @@ from pathlib import Path
 
 from massar_data import OUTPUT_FOLDER, input_folder, load_input, output_folder
 from massar_data.core import views
-from student_optimizer.adapters.catalog import catalog, classify, input_facts, untimed_section
+from student_optimizer.adapters.catalog import catalog, classify, input_facts, plan_hours, untimed_section
 from student_optimizer.adapters.files import replace_safely
 from student_optimizer.models.timetable import UNTIMED_KINDS, Meeting, Section, Timetable
 
@@ -174,7 +174,7 @@ def load_university_timetable(path=UNIVERSITY_TIMETABLE):
             del activities[code]
     sections = {c: tuple(sorted(v, key=lambda s: s.number)) for c, v in groups.items()}
     return Timetable(sections, credits, names, activities, programs, scope,
-                     classify(programs, scope, external))
+                     classify(programs, scope, external), plan_hours(programs))
 
 
 def seats_by_course(timetable_csv):

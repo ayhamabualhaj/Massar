@@ -164,8 +164,9 @@ major and the outcome of each previous attempt. The planner reads that major's r
   the Run console says which ones were included or why not. For `in_progress` or
   `unknown` outcomes, the planner waits for confirmation before counting or reselecting
   the course. A confirmed pass takes precedence across multiple attempts.
-- Add `remaining_hours` (hours left to graduate, from the registrar) when the student may be
-  in their final term. With 21 or fewer remaining, the final-term rule above applies.
+- The planner works out the hours left to graduate (the plan's hours minus the hours passed),
+  as the college's demand does. With 21 or fewer left, the final-term rule above applies. A
+  student file may give the registrar's `remaining_hours` instead.
 - If the source already provides a list of confirmed passes, it can use `passed_courses`
   as a shorthand. For minimum-hour rules the default total is the sum of passed courses
   in this degree plan, including university courses. Supply the registrar's `completed_hours`
