@@ -292,11 +292,12 @@ class InputAndOutput(unittest.TestCase):
         write_input(self.input, courses=[LAB], students=unknown, rooms=[ROOM], teachers=[TEACHER])
         with self.assertRaisesRegex(InputError, "settings name course 0000009"):
             load_input()
-        # settings.json only names the student; choices there are refused, not silently shared.
-        run = self.work / "settings.json"
-        write(run, {"student": "S1", "difficulty": "easy"})
-        with patch("student_optimizer.cli.main.DEFAULT_SETTINGS", run):
-            code, _ = self.run_main(["--output", str(output)])
+
+    def test_the_student_must_be_named(self):
+        # Only the student who asks is planned: with no --student or --request, nothing is.
+        with patch("student_optimizer.cli.main.plan") as solver:
+            code, _ = self.run_main(["--output", str(self.work / "result.json")])
+            solver.assert_not_called()
         self.assertEqual(code, 2)
 
 

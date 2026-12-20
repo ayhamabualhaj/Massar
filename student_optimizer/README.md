@@ -11,19 +11,21 @@ Run the college optimizer first (`college_optimizer/main.py`) so
 `massar_data/output/college/timetable.csv` is published. Then, from this folder:
 
 ```bash
-../.venv/bin/python main.py
+../.venv/bin/python main.py --student 02_SE_year2
 ```
 
 In PyCharm, click **Run** on the **Student planner** configuration.
 
 ### Choose the student
 
-The example students are files in [examples/](examples/); every other student is in
-[massar_data/input/students.json](../massar_data/README.md). To choose who to plan for, put the example's file name
-(without `.json`) or the student's `student_id` in `"student"` at the top of
-[settings.json](settings.json), for example `"student": "03_CS_term1_failed"` or
-`"student": "2006_SE_014"`, and press **Run**. For one run, `--student NAME` overrides it, and
-`--request FILE` reads a profile from anywhere else. An unknown name lists the example students.
+The planner plans one student: the one who asks, on the website the student who logged in.
+Name them with `--student`: a `student_id` from
+[massar_data/input/students.json](../massar_data/README.md), such as `--student 2006_SE_014`,
+or an example file from [examples/](examples/) without `.json`, such as
+`--student 03_CS_term1_failed`. `--request FILE` reads a student file from anywhere else.
+In PyCharm the student is in the **Student planner** configuration's Parameters
+(`--student 02_SE_year2`); change it in *Run ▸ Edit Configurations…*. An unknown name lists
+the example students.
 All bundled students are fictional; keep real students' records out of Git.
 
 ### The student's own settings
@@ -41,8 +43,7 @@ student enters them and the database sends them with the record. An example file
 ```
 
 Every field is optional. A student with no `settings` gets the defaults: the `medium` pace,
-the load from the year rules, and no extra preferences. `settings.json` only names the student
-to plan for. The college's demand and the timetable check ignore these choices: they use only
+the load from the year rules, and no extra preferences. The college's demand and the timetable check ignore these choices: they use only
 the major and the record.
 
 - Leave `requested_courses` empty for automatic selection. To require a particular eligible
@@ -109,7 +110,7 @@ the full path. Both the command line and the PyCharm run configuration use this 
 
 | Option | Purpose |
 |---|---|
-| `--student NAME` | An example from `examples/` or a `student_id` from `massar_data/input/students.json`, overriding `"student"` in settings.json |
+| `--student NAME` | The student to plan: a `student_id` from `massar_data/input/students.json` or an example from `examples/` |
 | `--request FILE` | A student profile stored somewhere else |
 | `--difficulty LEVEL` | Override the level for this run, e.g. `--difficulty easy` |
 | `--output FILE` | Export to another CSV, or use a `.json` filename for full option details |

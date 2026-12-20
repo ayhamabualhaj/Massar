@@ -322,7 +322,7 @@ These are Massar's working files. They stay with Massar and the database does no
   both demand modes use (`scheduling.json`).
 - `college_optimizer/data/forecast/`: the forecast's method, saved study plans and intake file
   (how the forecast spreads `major_students.json` over the admission years).
-- `student_optimizer/examples/` and `student_optimizer/settings.json`: the planner's example students and the name of the student to plan for.
+- `student_optimizer/examples/`: the planner's example students.
 
 ## Open questions for the database team
 

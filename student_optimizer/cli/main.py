@@ -1,10 +1,11 @@
 """Plan one student's week from the university timetable.
 
-    python -m student_optimizer --student 04_CS_year3
+    python -m student_optimizer --student 2004_AI_001
 
-The student comes from --request, else --student, else "student" in settings.json. Their own
-choices (pace, wanted courses, preferences) come with them: the "settings" of their record in
-massar_data/input/students.json, or of their file. The week goes to
+It plans the one student it is asked for: --student (a student_id in
+massar_data/input/students.json, or an example in examples/), or --request (a file anywhere).
+On the website that is the student who logged in. Their own choices (pace, wanted courses,
+preferences) come with them: the "settings" of their record, or of their file. The week goes to
 massar_data/output/student/schedule.csv (with eligible_courses.csv next to it), and a summary
 in Arabic is printed.
 """
@@ -24,8 +25,6 @@ from student_optimizer.core.request import LEVEL_NAMES
 
 STUDENT_DIR = Path(__file__).resolve().parents[1]
 COLLEGE_DIR = STUDENT_DIR.parent / "college_optimizer"
-# Only names the student to plan for when none is given on the command line.
-DEFAULT_SETTINGS = STUDENT_DIR / "settings.json"
 # The chosen student's schedule and eligible courses are published in
 # massar_data/output/student/, next to the demand and the timetable check.
 STUDENT_OUTPUT = output_folder("student")
@@ -47,15 +46,6 @@ def _student(name):
     available = "، ".join(sorted(p.stem for p in EXAMPLES.glob("*.json"))) or "لا يوجد"
     raise ValueError(f"لا يوجد طالب باسم {name} في examples/ ولا في massar_data/input/students.json. "
                      f"أمثلة متاحة: {available}")
-
-
-def _chosen_student():
-    """The student named in settings.json."""
-    run = read_json(DEFAULT_SETTINGS)
-    if not isinstance(run, dict) or set(run) - {"student"}:
-        raise ValueError("settings.json يحدد الطالب فقط: \"student\". إعدادات كل طالب في "
-                         "\"settings\" ضمن سجله في massar_data/input/students.json أو في ملفه.")
-    return run.get("student")
 
 
 def _with_own_settings(row):
@@ -124,8 +114,7 @@ def _summary(result):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="خطّط أسبوعك من الجدول الجامعي.")
     parser.add_argument("--student",
-                        help="اسم ملف طالب من مجلد examples أو رقمه في massar_data/input/students.json "
-                             "(افتراضياً: student في settings.json)")
+                        help="رقم الطالب في massar_data/input/students.json أو اسم ملف من مجلد examples")
     parser.add_argument("--request", type=Path, help="ملف طلب طالب من أي مسار آخر")
     parser.add_argument("--difficulty", choices=LEVEL_NAMES,
                         help="مستوى الجدول لهذه المرة: سهل، متوسط أو مكثف")
@@ -134,18 +123,14 @@ def main(argv=None):
                         help="مسار ملف CSV أو JSON (افتراضياً: massar_data/output/student/schedule.csv)")
     args = parser.parse_args(argv)
     try:
-        # Which student to plan for: --request, then --student, then settings.json.
+        # Which student to plan for: --request, else --student.
         record, label = None, None
         if args.request is None:
-            name = args.student or _chosen_student()
-            if not isinstance(name, str) or not name:
-                raise ValueError("اختر الطالب: ضع اسمه في \"student\" داخل settings.json "
-                                 "أو استخدم --student.")
-            args.request, record = _student(name)
-            label = name.removesuffix(".json")
-    except (OSError, json.JSONDecodeError, UnicodeError):
-        print("تعذّرت قراءة ملف الإعدادات.", file=sys.stderr)
-        return 2
+            if not args.student:
+                raise ValueError("اختر الطالب: --student ورقمه في massar_data/input/students.json "
+                                 "(أو اسم ملف من examples)، أو --request وملف الطالب.")
+            args.request, record = _student(args.student)
+            label = args.student.removesuffix(".json")
     except ValueError as error:
         print(error, file=sys.stderr)
         return 2
@@ -155,7 +140,7 @@ def main(argv=None):
     eligibility_path = STUDENT_OUTPUT / "eligible_courses.csv"
     if output == default_output.resolve():
         destinations.append(eligibility_path.resolve())
-    inputs = {p.resolve() for p in (args.request, DEFAULT_SETTINGS) if p is not None}
+    inputs = {p.resolve() for p in (args.request,) if p is not None}
     inside_college = any(path.is_relative_to(p.resolve()) for path in destinations
                          for p in (COLLEGE_DIR, input_folder()))
     collision = inputs.intersection(destinations) or len(set(destinations)) < len(destinations)
