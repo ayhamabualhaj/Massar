@@ -18,7 +18,7 @@ cd student_optimizer && ../.venv/bin/python main.py   # only plan a student's we
 ```
 
 The root `main.py` runs the college optimizer and, when it succeeds and a student is given
-with `--student 2004_AI_001`, the student planner for that student. With `demand_source` set to `students` in
+with `--student 2004_AI_004`, the student planner for that student. With `demand_source` set to `students` in
 `massar_data/input/rules.json`, it first chooses every student's courses from the
 student records, builds the timetable from them, and checks every student against it. The college solver can take up to
 `time_limit_minutes` in `massar_data/input/rules.json`. To try another student without
@@ -26,7 +26,7 @@ re-solving the college timetable, run the student planner alone.
 
 In PyCharm, use the **Massar (college + student)** run configuration for both, or
 **College optimizer** and **Student planner** for one step. The student is set in the
-configuration's Parameters (`--student 02_SE_year2`): change it in *Run ▸ Edit Configurations…*.
+configuration's Parameters (`--student 2004_AI_004`): change it in *Run ▸ Edit Configurations…*.
 
 ## How the code is organized
 

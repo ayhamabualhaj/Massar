@@ -23,14 +23,12 @@ DEFAULT_OUTPUT = output_folder("student") / "course_requests.json"
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Turn student records into course requests for the college timetable.")
-    parser.add_argument("--students", type=Path, default=None,
-                        help="a folder of student files instead of massar_data/input/students.json")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT,
                         help="course requests JSON (default: massar_data/output/student/course_requests.json)")
     args = parser.parse_args(argv)
     try:
         catalog = load_catalog()
-        requests, choices = course_requests(catalog, read_students(args.students))
+        requests, choices = course_requests(catalog, read_students())
     except (OSError, ValueError, KeyError) as error:
         print(f"Course requests: {error}", file=sys.stderr)
         return 2

@@ -1,11 +1,11 @@
 """Plan one student's week from the university timetable.
 
-    python -m student_optimizer --student 2004_AI_001
+    python -m student_optimizer --student 2004_AI_004
 
 It plans the one student it is asked for: --student (a student_id in
-massar_data/input/students.json, or an example in examples/), or --request (a file anywhere).
-On the website that is the student who logged in. Their own choices (pace, wanted courses,
-preferences) come with them: the "settings" of their record, or of their file. The week goes to
+massar_data/input/students.json), or --request (a student file anywhere). On the website that
+is the student who logged in. Their own choices (pace, wanted courses, preferences) come with
+them: the "settings" of their record, or of their file. The week goes to
 massar_data/output/student/schedule.csv (with eligible_courses.csv next to it), and a summary
 in Arabic is printed.
 """
@@ -28,24 +28,17 @@ COLLEGE_DIR = STUDENT_DIR.parent / "college_optimizer"
 # The chosen student's schedule and eligible courses are published in
 # massar_data/output/student/, next to the demand and the timetable check.
 STUDENT_OUTPUT = output_folder("student")
-EXAMPLES = STUDENT_DIR / "examples"
 
 
-def _student(name):
-    """Find a student: an example file in examples/ (with or without .json), else a
-    student_id in massar_data/input/students.json. Returns (file path or None, record or None);
-    a record from students.json carries the student's own "settings" when they have any."""
-    path = EXAMPLES / (name if name.endswith(".json") else f"{name}.json")
-    if Path(name).name == name and path.is_file():
-        return path, None
+def _student(student_id):
+    """The student's record in massar_data/input/students.json, with their own "settings" when
+    they have any."""
     data = load_input()
     records = dict(views.student_records(data))
-    if name in records:
-        settings = views.student_settings(data).get(name)
-        return None, records[name] if settings is None else {**records[name], "settings": settings}
-    available = "، ".join(sorted(p.stem for p in EXAMPLES.glob("*.json"))) or "لا يوجد"
-    raise ValueError(f"لا يوجد طالب باسم {name} في examples/ ولا في massar_data/input/students.json. "
-                     f"أمثلة متاحة: {available}")
+    if student_id not in records:
+        raise ValueError(f"لا يوجد طالب برقم {student_id} في massar_data/input/students.json.")
+    settings = views.student_settings(data).get(student_id)
+    return records[student_id] if settings is None else {**records[student_id], "settings": settings}
 
 
 def _with_own_settings(row):
@@ -114,7 +107,7 @@ def _summary(result):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="خطّط أسبوعك من الجدول الجامعي.")
     parser.add_argument("--student",
-                        help="رقم الطالب في massar_data/input/students.json أو اسم ملف من مجلد examples")
+                        help="رقم الطالب في massar_data/input/students.json")
     parser.add_argument("--request", type=Path, help="ملف طلب طالب من أي مسار آخر")
     parser.add_argument("--difficulty", choices=LEVEL_NAMES,
                         help="مستوى الجدول لهذه المرة: سهل، متوسط أو مكثف")
@@ -127,10 +120,9 @@ def main(argv=None):
         record, label = None, None
         if args.request is None:
             if not args.student:
-                raise ValueError("اختر الطالب: --student ورقمه في massar_data/input/students.json "
-                                 "(أو اسم ملف من examples)، أو --request وملف الطالب.")
-            args.request, record = _student(args.student)
-            label = args.student.removesuffix(".json")
+                raise ValueError("اختر الطالب: --student ورقمه في massar_data/input/students.json، "
+                                 "أو --request وملف الطالب.")
+            record, label = _student(args.student), args.student
     except ValueError as error:
         print(error, file=sys.stderr)
         return 2

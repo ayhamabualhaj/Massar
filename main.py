@@ -1,7 +1,7 @@
 """Run the whole project: publish the college timetable, then plan one student if asked.
 
     .venv/bin/python main.py                          # the college side only
-    .venv/bin/python main.py --student 2004_AI_001    # ... then plan that student
+    .venv/bin/python main.py --student 2004_AI_004    # ... then plan that student
 
 ``demand_source`` in massar_data/input/rules.json chooses where the course demand
 comes from:
@@ -50,8 +50,7 @@ def demand_source():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Publish the college timetable, then plan one student.")
-    parser.add_argument("--student", help="a student_id in massar_data/input/students.json, or an example "
-                                          "in student_optimizer/examples/, to plan at the end")
+    parser.add_argument("--student", help="a student_id in massar_data/input/students.json to plan at the end")
     args = parser.parse_args(argv)
     try:
         source = demand_source()

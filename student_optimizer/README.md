@@ -11,7 +11,7 @@ Run the college optimizer first (`college_optimizer/main.py`) so
 `massar_data/output/college/timetable.csv` is published. Then, from this folder:
 
 ```bash
-../.venv/bin/python main.py --student 02_SE_year2
+../.venv/bin/python main.py --student 2004_AI_004
 ```
 
 In PyCharm, click **Run** on the **Student planner** configuration.
@@ -19,21 +19,19 @@ In PyCharm, click **Run** on the **Student planner** configuration.
 ### Choose the student
 
 The planner plans one student: the one who asks, on the website the student who logged in.
-Name them with `--student`: a `student_id` from
-[massar_data/input/students.json](../massar_data/README.md), such as `--student 2006_SE_014`,
-or an example file from [examples/](examples/) without `.json`, such as
-`--student 03_CS_term1_failed`. `--request FILE` reads a student file from anywhere else.
-In PyCharm the student is in the **Student planner** configuration's Parameters
-(`--student 02_SE_year2`); change it in *Run ▸ Edit Configurations…*. An unknown name lists
-the example students.
-All bundled students are fictional; keep real students' records out of Git.
+Name them with `--student` and their `student_id` from
+[massar_data/input/students.json](../massar_data/README.md), such as `--student 2006_SE_014`.
+`--request FILE` reads a student file from anywhere else. In PyCharm the student is in the
+**Student planner** configuration's Parameters (`--student 2004_AI_004`); change it in
+*Run ▸ Edit Configurations…*.
+All the students in `massar_data` today are fictional; keep real students' records out of Git.
 
 ### The student's own settings
 
 Every student brings their own choices: the `settings` object in their record in
 [massar_data/input/students.json](../massar_data/README.md#studentsjson). On the website, the
-student enters them and the database sends them with the record. An example file in
-`examples/` keeps them under `settings` the same way:
+student enters them and the database sends them with the record. A student file given with
+`--request` keeps them under `settings` the same way:
 
 ```json
 {"program_id": "CS", "previously_enrolled": [],
@@ -110,7 +108,7 @@ the full path. Both the command line and the PyCharm run configuration use this 
 
 | Option | Purpose |
 |---|---|
-| `--student NAME` | The student to plan: a `student_id` from `massar_data/input/students.json` or an example from `examples/` |
+| `--student ID` | The student to plan: their `student_id` in `massar_data/input/students.json` |
 | `--request FILE` | A student profile stored somewhere else |
 | `--difficulty LEVEL` | Override the level for this run, e.g. `--difficulty easy` |
 | `--output FILE` | Export to another CSV, or use a `.json` filename for full option details |
@@ -141,9 +139,8 @@ registered with its own department.
 
 ## Request format
 
-Each file in `examples/`, such as the fictional
-[00_example_CS.json](examples/00_example_CS.json), contains a major and the outcome
-of each previous attempt. The planner reads that major's rules from
+A student, in `massar_data/input/students.json` or in a file given with `--request`, has a
+major and the outcome of each previous attempt. The planner reads that major's rules from
 `massar_data/input/programs.json`.
 
 ```json
@@ -168,8 +165,7 @@ of each previous attempt. The planner reads that major's rules from
   `unknown` outcomes, the planner waits for confirmation before counting or reselecting
   the course. A confirmed pass takes precedence across multiple attempts.
 - Add `remaining_hours` (hours left to graduate, from the registrar) when the student may be
-  in their final term. With 21 or fewer remaining, the final-term rule above applies. The
-  fictional [11_CIS_last_semester.json](examples/11_CIS_last_semester.json) has 21 hours left.
+  in their final term. With 21 or fewer remaining, the final-term rule above applies.
 - If the source already provides a list of confirmed passes, it can use `passed_courses`
   as a shorthand. For minimum-hour rules the default total is the sum of passed courses
   in this degree plan, including university courses. Supply the registrar's `completed_hours`
@@ -282,7 +278,7 @@ Existing integrations that already provide an eligibility list can continue usin
 ## Every student at once
 
 These two steps use all the students in `massar_data/input/students.json` (today generated test data, see
-[massar_data/mock_students/README.md](../massar_data/mock_students/README.md)); `--students FOLDER` reads a folder of student files instead.
+[massar_data/mock_students/README.md](../massar_data/mock_students/README.md)).
 The root `main.py` runs them when `demand_source` is `students` in
 `massar_data/input/rules.json`; each also runs alone:
 

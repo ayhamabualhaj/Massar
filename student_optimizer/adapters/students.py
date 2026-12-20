@@ -1,9 +1,7 @@
 """Read the student records and the course catalog."""
-from pathlib import Path
-
 from massar_data import load_input
 from massar_data.core import views
-from student_optimizer.adapters.catalog import catalog, classify, input_facts, read_json
+from student_optimizer.adapters.catalog import catalog, classify, input_facts
 from student_optimizer.core.request import parse_request
 from student_optimizer.models.catalog import Catalog
 from student_optimizer.models.timetable import Timetable
@@ -31,23 +29,10 @@ def load_catalog():
                    plan_hours)
 
 
-def read_students(folder=None):
-    """Every student as (name, record); only the major and record are kept.
-
-    With no folder, the students come from ``massar_data/input/students.json`` (named by student_id).
-    A folder of student files (such as ``examples/``, the planner's examples) still works.
-    """
-    if folder is None:
-        return _checked(views.student_records(load_input()), "massar_data/input/students.json")
-    students = []
-    for path in sorted(Path(folder).glob("*.json")):
-        row = read_json(path)
-        if not isinstance(row, dict) or "program_id" not in row:
-            raise ValueError(f"{path}: not a student record (no program_id).")
-        record = {"program_id": row["program_id"],
-                  "previously_enrolled": row.get("previously_enrolled", [])}
-        students.append((path.stem, record))
-    return _checked(students, folder)
+def read_students():
+    """Every student in ``massar_data/input/students.json`` as (student_id, record); only the
+    major and the record are kept, never the student's own settings."""
+    return _checked(views.student_records(load_input()), "massar_data/input/students.json")
 
 
 def _checked(students, where):

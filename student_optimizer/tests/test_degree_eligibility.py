@@ -10,6 +10,9 @@ from student_optimizer import parse_request, plan
 from student_optimizer.core.checker import verify
 from student_optimizer.core.eligibility import assess
 
+# Two fixed students for these tests, so they do not change when the students in massar_data do.
+STUDENTS = Path(__file__).parent / "students"
+
 
 def record(program="CS", passed=(), **fields):
     return parse_request(dict(program_id=program, passed_courses=list(passed), **fields),
@@ -129,7 +132,7 @@ class RetakePriority(unittest.TestCase):
         self.assertEqual(req.retake_courses, {"B", "D"})
 
     def test_the_level_sets_a_regular_term_hours(self):
-        profile = json.loads((Path(__file__).parents[1] / "examples" / "04_CS_year3.json").read_text())
+        profile = json.loads((STUDENTS / "04_CS_year3.json").read_text())
         table = reference_table()
         for level, hours in [("easy", 12), ("medium", 15), ("hard", 18)]:
             result = plan(table, parse_request(profile, difficulty=level))
@@ -140,7 +143,7 @@ class RetakePriority(unittest.TestCase):
     def test_every_offered_retake_is_scheduled(self):
         table = reference_table()
         # Before retakes came first, this profile left three offered failed courses out.
-        profile = Path(__file__).parents[1] / "examples" / "07_CYBER_struggling.json"
+        profile = STUDENTS / "07_CYBER_struggling.json"
         req = parse_request(json.loads(profile.read_text()))
         result = plan(table, req)
         chosen = {s["code"] for s in result["options"][0]["sections"]}
