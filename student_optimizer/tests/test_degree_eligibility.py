@@ -15,7 +15,10 @@ STUDENTS = Path(__file__).parent / "students"
 
 
 def record(program="CS", passed=(), **fields):
-    return parse_request(dict(program_id=program, passed_courses=list(passed), **fields),
+    """A student of the program who passed these courses, with any earlier attempts after them."""
+    attempts = [{"course_code": c, "status": "passed"} for c in passed]
+    attempts += fields.pop("previously_enrolled", [])
+    return parse_request(dict(program_id=program, previously_enrolled=attempts, **fields),
                          dict(credit_limits={"min": 0, "max": 18}))
 
 
@@ -47,7 +50,7 @@ class DegreeEligibility(unittest.TestCase):
             {"course_code": "0612112", "status": "passed"},
             {"course_code": "0202099", "status": "passed"},
             {"course_code": "0303106", "status": "failed"},
-            "0612102"])
+            {"course_code": "0612102", "status": "unknown"}])
         info = assess(self.table, req)
         self.assertEqual(info.completed_hours, 3)
         self.assertNotIn("0612112", info.eligible)
@@ -80,8 +83,15 @@ class DegreeEligibility(unittest.TestCase):
         self.assertEqual(info.outside["0302106"], "related")
 
     def test_credit_threshold_uses_earned_hours_before_term(self):
+        program = self.table.programs["CS"]
         for hours in (89, 90):
-            info = assess(self.table, record(completed_hours=hours))
+            passed, total = [], 0  # Courses passed in plan order, up to exactly these hours.
+            for code, row in program.items():
+                if code not in ("0612390", "0612490") and total + row["credit_hours"] <= hours:
+                    passed.append(code)
+                    total += row["credit_hours"]
+            self.assertEqual(total, hours)
+            info = assess(self.table, record(passed=passed))
             self.assertEqual("0612390" in info.eligible, hours >= 90)
             self.assertEqual("0612490" in info.eligible, hours >= 90)
 

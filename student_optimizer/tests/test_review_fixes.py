@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from test_io import college_row, reference_table, write_college
-from test_planner import request, section, timetable
+from test_planner import TEST_PROGRAM, plan_row, request, section, student, timetable, with_program
 
 from massar_data.testing import using_input, write_input
 from student_optimizer import load_university_timetable, parse_request, plan
@@ -17,6 +17,8 @@ from student_optimizer.core.explanations import days_count, duration
 def with_activity(table, code, kind):
     table.activities[code] = untimed_section(code, f"نشاط {code}", kind)
     table.credits[code], table.names[code] = 3, f"نشاط {code}"
+    if TEST_PROGRAM in table.programs:
+        table.programs[TEST_PROGRAM][code] = plan_row(table, code)
     return table
 
 
@@ -45,14 +47,15 @@ class UntimedActivities(unittest.TestCase):
         self.assertEqual(alone["status"], "ok")
         self.assertEqual(alone["options"][0]["campus_days"], [])
         self.assertIn("لا توجد محاضرات", alone["options"][0]["title"])
-        with self.assertRaisesRegex(ValueError, "التدريب الميداني"):
-            plan(table, request(["FT", "A"]))
+        combined = plan(table, request(["FT", "A"]))
+        self.assertEqual(combined["status"], "infeasible")
+        self.assertIn("التدريب وحده", combined["conflict"]["explanation"])
 
     def test_field_training_ignores_minimum_load(self):
         table = with_activity(timetable(section("A", 1, 1, 500, 560)), "FT", "field_training")
-        strict = parse_request(dict(courses=["FT"], credit_limits={"min": 12, "max": 18},
-                                    preferences=[{"kind": "fewest_campus_days"},
-                                                 {"kind": "short_gaps"}]))
+        strict = parse_request(student(["FT"], credit_limits={"min": 12, "max": 18},
+                                       preferences=[{"kind": "fewest_campus_days"},
+                                                    {"kind": "short_gaps"}]))
         self.assertEqual(plan(table, strict)["status"], "ok")
 
     def test_loader_reads_offered_activities_only(self):
@@ -70,27 +73,28 @@ class UntimedActivities(unittest.TestCase):
                     work / "university.csv", college_timetable=work / "timetable.csv"))
         self.assertEqual(sorted(table.activities), [gp, ft])
         self.assertEqual(table.activities[gp].meetings, ())
-        offered = plan(table, request([gp]))
+        # write_input's plan CS holds every course.
+        offered = plan(table, request([gp], program_id="CS"))
         self.assertEqual(offered["status"], "ok")
-        missing = plan(table, request([off]))
+        missing = plan(table, request([off], program_id="CS"))
         self.assertEqual(missing["conflict"]["courses"], [off])
 
 
 class PaceSettings(unittest.TestCase):
     def test_request_overrides_settings_and_cli_overrides_request(self):
         settings = {"difficulty": "easy", "preferences": [{"kind": "days_off", "days": [1]}]}
-        row = {"courses": ["A"], "difficulty": "hard", "preferences": []}
+        row = student("A", difficulty="hard", preferences=[])
         req = parse_request(row, settings)
         self.assertEqual(req.difficulty, "hard")
         self.assertEqual(req.preferences[0].kind, "fewest_campus_days")
         req = parse_request(row, settings, difficulty="medium")
         self.assertEqual(req.preferences[0].kind, "max_day_span")
-        self.assertEqual(parse_request({"courses": ["A"]}, settings).preferences[0].days, (1,))
+        self.assertEqual(parse_request(student("A"), settings).preferences[0].days, (1,))
 
     def test_turned_off_custom_preferences_and_custom_span(self):
-        req = parse_request({"courses": ["A"], "difficulty": "medium", "preferences": [
+        req = parse_request(student("A", difficulty="medium", preferences=[
             {"kind": "time_window", "start": 540, "enabled": False},
-            {"kind": "max_day_span", "minutes": 240}]})
+            {"kind": "max_day_span", "minutes": 240}]))
         self.assertEqual(req.preferences[0].minutes, 240)
         self.assertEqual([p.kind for p in req.preferences].count("max_day_span"), 1)
         self.assertNotIn("time_window", [p.kind for p in req.preferences])
@@ -122,6 +126,7 @@ class RealGraduationProject(unittest.TestCase):
         if not projects:
             self.skipTest("This published run offers no graduation project.")
         timed = next(c for c, ss in table.sections.items() if len(ss) > 1)
+        table = with_program(table, [projects[0], timed])
         result = plan(table, request([projects[0], timed]))
         self.assertEqual(result["status"], "ok", json.dumps(result, ensure_ascii=False))
 

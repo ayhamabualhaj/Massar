@@ -150,18 +150,16 @@ def option(table, request, sections, scores, best, credits):
         title = f"{attendance}، وأطول يوم يمتد {duration(span)}"
     weekly = [dict(day=d, start=m.start, end=m.end, section_id=s.id, course_code=s.code)
               for d, rows in agenda.items() for m, s in rows]
-    inclusion = ("اختيرت مواد جدولك من قائمة المواد المؤهلة"
-                 if request.program_id or request.eligible_courses is not None
-                 else "يشمل جدولك جميع المواد المطلوبة")
     return dict(rank=1, title=title,
-                explanation=f"{inclusion} بمجموع {_credit_words(credits)}. {title}.",
+                explanation=f"اختيرت مواد جدولك من قائمة المواد المؤهلة بمجموع "
+                            f"{_credit_words(credits)}. {title}.",
                 campus_days=campus,
                 sections=[dict(asdict(s), credits=table.credits[s.code],
                                category=_category(table, request, s.code)) for s in sections],
                 week=weekly, preferences=assessments)
 
 
-def _pair_reason(table, a, b):
+def _pair_reason(a, b):
     for x, y in product(a.meetings, b.meetings):
         if x.day == y.day and max(x.start, y.start) < min(x.end, y.end):
             return "overlap"
@@ -172,7 +170,7 @@ def all_sections_overlap(table, codes):
     """Whether two courses have a time clash for every pair of offered sections."""
     if len(codes) != 2 or not all(table.sections.get(c) for c in codes):
         return False
-    return all(_pair_reason(table, a, b) == "overlap"
+    return all(_pair_reason(a, b) == "overlap"
                for a, b in product(table.sections[codes[0]], table.sections[codes[1]]))
 
 
@@ -182,7 +180,7 @@ def conflict(table, codes):
     if len(codes) == 1 and not table.sections.get(codes[0]):
         detail = f"لا توجد شعبة ذات مواعيد منشورة لمادة {names[0]}."
     elif len(codes) == 2:
-        reasons = {_pair_reason(table, a, b) for a, b in
+        reasons = {_pair_reason(a, b) for a, b in
                    product(table.sections[codes[0]], table.sections[codes[1]])}
         if reasons == {"overlap"}:
             detail = f"كل شعبة من {names[0]} تتداخل زمنياً مع كل شعبة من {names[1]}."

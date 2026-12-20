@@ -16,7 +16,7 @@ class Event:
 class Selection:
     """A course assumption activates exactly one of its published sections."""
 
-    def __init__(self, table, courses, required=None):
+    def __init__(self, table, courses, required):
         self.model = cp_model.CpModel()
         self.choices = {}
         self.sections = []
@@ -26,7 +26,7 @@ class Selection:
         for code in courses:
             enrolled = self.model.new_bool_var(f"enrolled_{code}")
             self.enrolled[code] = enrolled
-            if required is None or code in required:
+            if code in required:
                 self.assumptions[enrolled.index] = code
                 self.model.add_assumption(enrolled)
             choices = []
@@ -111,15 +111,3 @@ def solve(model):
     if status not in (cp_model.OPTIMAL, cp_model.INFEASIBLE):
         raise RuntimeError("تعذّر إكمال البحث عن جدول.")
     return solver, status == cp_model.OPTIMAL
-
-
-def smallest_conflict(table, courses, problem, solver):
-    """Use the sufficient core as an upper bound, then prove minimum cardinality."""
-    core = [problem.assumptions[i] for i in solver.sufficient_assumptions_for_infeasibility()]
-    # A smaller conflict can lie outside the solver's sufficient core.
-    for size in range(1, len(core)):
-        for subset in combinations(courses, size):
-            _, feasible = solve(Selection(table, subset).model)
-            if not feasible:
-                return list(subset)
-    return core

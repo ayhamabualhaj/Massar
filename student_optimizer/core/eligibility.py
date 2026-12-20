@@ -43,9 +43,7 @@ def assess(table, request):
     if not table.scheduling_scope:
         raise ValueError("لم يُحدّد نطاق مواد الكلية في ملف الخطط.")
     passed = request.passed_courses
-    hours = request.completed_hours
-    if hours is None:
-        hours = sum(program[c]["credit_hours"] for c in passed if c in program)
+    hours = sum(program[c]["credit_hours"] for c in passed if c in program)
     concurrent, blocked, outside = {}, {}, {}
     for code, row in program.items():
         kind = table.course_types.get(code, "college")

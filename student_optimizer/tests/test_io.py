@@ -10,6 +10,8 @@ from itertools import combinations
 from pathlib import Path
 from unittest.mock import patch
 
+from test_planner import student, with_program
+
 from massar_data import InputError, load_input
 from massar_data.core import views
 from massar_data.testing import using_input, write_input
@@ -79,8 +81,9 @@ class InputAndOutput(unittest.TestCase):
         self.save()
         # The planner reads the university timetable built from this test's college timetable.
         self.enterContext(patch("student_optimizer.cli.main.university_timetable", self.build))
-        self.row = dict(courses=["0000001"], credit_limits={"min": 0, "max": 2},
-                        preferences=[{"kind": "fewest_campus_days"}, {"kind": "short_gaps"}])
+        # A new student of write_input's plan CS, which holds every course.
+        self.row = dict(program_id="CS", previously_enrolled=[], requested_courses=["0000001"],
+                        credit_limits={"min": 0, "max": 2}, preferences=[{"kind": "fewest_campus_days"}, {"kind": "short_gaps"}])
 
     def save(self, rows=None):
         write_college(self.college_csv, self.rows if rows is None else rows)
@@ -146,8 +149,9 @@ class InputAndOutput(unittest.TestCase):
                 self.load()
 
     def test_invalid_requests(self):
-        for changes in [dict(courses=[1]), dict(courses=["0000001", "0000001"]),
-                        dict(demanding=["0000002"]), dict(difficulty="advanced"),
+        for changes in [dict(requested_courses=[1]),
+                        dict(requested_courses=["0000001", "0000001"]),
+                        dict(previously_enrolled=["0000001"]), dict(difficulty="advanced"),
                         dict(preferences={"kind": "short_gaps"}),
                         dict(preferences=[{"kind": "short_gaps"}] * 2),
                         dict(credit_limits={"min": False, "max": 2})]:
@@ -176,7 +180,7 @@ class InputAndOutput(unittest.TestCase):
         write(self.work / "request.json", self.row)
         returned, printed = self.run_main(args)
         self.assertEqual(returned, 1)
-        self.assertIn("مختبر", printed)
+        self.assertIn("0000001", printed)
 
     def test_default_csv_table_and_failed_request(self):
         self.write_input([LAB, dict(code="0000002", name="مشروع", credit_hours=1, kind="graduation_project",
@@ -187,7 +191,7 @@ class InputAndOutput(unittest.TestCase):
                       college_row(**{"رقم المادة": "0000002", "اسم المادة": "مشروع", "من": NONE,
                                      "إلى": NONE, "الأيام": NONE, "القاعة": "لا يتطلب قاعة"})]
         self.save()
-        row = dict(self.row, courses=["0000001", "0000002"])
+        row = dict(self.row, requested_courses=["0000001", "0000002"])
         source = self.work / "request.json"
         args = ["--request", str(source)]
         path = self.work / "student_output/schedule.csv"
@@ -276,7 +280,7 @@ class InputAndOutput(unittest.TestCase):
 
     def test_a_student_file_carries_settings_the_same_way(self):
         source, output = self.work / "request.json", self.work / "result.json"
-        write(source, {"courses": ["0000001"],
+        write(source, {"program_id": "CS", "previously_enrolled": [],
                        "settings": {"difficulty": "hard", "credit_limits": {"min": 0, "max": 3}}})
         self.assertEqual(self.run_main(["--request", str(source), "--output", str(output)])[0], 0)
         self.assertEqual(json.loads(output.read_text())["difficulty"], "hard")
@@ -311,14 +315,16 @@ class PublishedTimetable(unittest.TestCase):
         # Use actual candidates; the particular offered codes may change next term.
         preferences = [{"kind": "lighter_days"}, {"kind": "short_gaps"}]
         for courses in combinations(multiples, 2):
-            req = parse_request(dict(courses=list(courses), credit_limits={"min": 0, "max": 18},
-                                     preferences=preferences))
-            result = plan(table, req)
+            # A study plan holding just these two courses, so the planner picks only them.
+            planned = with_program(table, courses)
+            req = parse_request(student(courses, credit_limits={"min": 0, "max": 18},
+                                        preferences=preferences))
+            result = plan(planned, req)
             if result["options"]:
                 break
         self.assertTrue(result["options"])
         for opt in result["options"]:
             ids = {row["id"] for row in opt["sections"]}
             sections = [s for c in courses for s in table.sections[c] if s.id in ids]
-            verify(table, req, sections)
+            verify(planned, req, sections)
             self.assertEqual(len(sections), len(courses))

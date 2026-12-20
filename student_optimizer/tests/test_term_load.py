@@ -2,8 +2,8 @@
 import unittest
 
 from student_optimizer import parse_request
+from student_optimizer.core.load import load_limits, outside_suggestion, resolve_load
 from student_optimizer.core.planner import _credit_rule
-from student_optimizer.core.request import load_limits, outside_suggestion, resolve_load
 
 
 def profile(settings=None, **fields):

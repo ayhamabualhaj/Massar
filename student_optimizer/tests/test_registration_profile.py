@@ -1,7 +1,7 @@
-"""One-click planning from registration eligibility and optional settings."""
+"""One-click planning from the student's record and optional settings."""
 import unittest
 
-from test_planner import section, timetable
+from test_planner import TEST_PROGRAM, plan_row, section, student, timetable
 from test_review_fixes import with_activity
 
 from student_optimizer import parse_request, plan
@@ -12,7 +12,13 @@ class RegistrationProfile(unittest.TestCase):
     def setUp(self):
         self.table = timetable(section("A", 1, 1, 540, 600), section("B", 1, 1, 540, 600),
                                section("C", 1, 2, 540, 600), section("D", 1, 3, 540, 600))
-        self.row = dict(eligible_courses=["A", "B", "C", "OFF"], previously_enrolled=["C", "D"])
+        # OFF is in the study plan but has no section this term.
+        self.table.credits["OFF"], self.table.names["OFF"] = 3, "غير مطروحة"
+        self.table.programs[TEST_PROGRAM]["OFF"] = plan_row(self.table, "OFF")
+        # C was failed (a retake); D was passed, so it is not eligible again.
+        self.row = student([], previously_enrolled=[{"course_code": "C", "status": "failed"},
+                                                    {"course_code": "D", "status": "passed"}])
+        del self.row["requested_courses"]
         self.settings = dict(credit_limits={"min": 3, "max": 9})
 
     def test_automatic_target_and_eligible_retake(self):
@@ -38,11 +44,11 @@ class RegistrationProfile(unittest.TestCase):
     def test_preferences_choose_between_courses_and_target_is_soft(self):
         cfg = dict(self.settings, target_credits=8,
                    preferences=[dict(kind="days_off", days=[2])])
-        result = plan(self.table, parse_request(dict(eligible_courses=list("ABCD")), cfg))
+        new = student([])  # No record: A, B, C, D are all eligible.
+        result = plan(self.table, parse_request(new, cfg))
         self.assertEqual(result["total_credits"], 9)
         cfg["target_credits"] = 6
-        schedule, = plan(self.table, parse_request(dict(eligible_courses=list("ABCD")), cfg))[
-            "options"]
+        schedule, = plan(self.table, parse_request(new, cfg))["options"]
         self.assertNotIn("C", [s["code"] for s in schedule["sections"]])
 
     def test_conflicting_ineligible_and_unoffered_pins(self):
@@ -50,25 +56,30 @@ class RegistrationProfile(unittest.TestCase):
         conflict = plan(self.table, parse_request(self.row, cfg))["conflict"]
         self.assertEqual(set(conflict["courses"]), {"A", "B"})
         self.assertIn("تتداخل", conflict["explanation"])
-        cfg["requested_courses"] = ["D"]
-        with self.assertRaisesRegex(ValueError, "D"):
-            parse_request(self.row, cfg)
+        cfg["requested_courses"] = ["D"]  # Already passed.
+        passed = plan(self.table, parse_request(self.row, cfg))["conflict"]
+        self.assertEqual(passed["courses"], ["D"])
+        self.assertIn("اجتاز", passed["explanation"])
         cfg["requested_courses"] = ["OFF"]
         self.assertEqual(plan(self.table, parse_request(self.row, cfg))["conflict"]["courses"],
                          ["OFF"])
 
     def test_under_minimum_empty_pool_and_invalid_target(self):
-        # A and B meet at the same time: only 3 hours fit, under the minimum of 6.
-        result = plan(self.table, parse_request(dict(self.row, eligible_courses=["A", "B"])))
+        # Only A and B are left, and they meet at the same time: 3 hours fit, under the minimum of 6.
+        done = [{"course_code": c, "status": "passed"} for c in "CD"]
+        result = plan(self.table, parse_request(dict(self.row, previously_enrolled=done),
+                                                dict(credit_limits=dict(min=6, max=15))))
         self.assertEqual(result["options"], [])
         self.assertIn("6–15", result["conflict"]["explanation"])
-        req = parse_request(dict(eligible_courses=[]), dict(credit_limits=dict(min=0, max=18)))
+        everything = [{"course_code": c, "status": "passed"} for c in ("A", "B", "C", "D", "OFF")]
+        req = parse_request(dict(self.row, previously_enrolled=everything),
+                            dict(credit_limits=dict(min=0, max=18)))
         self.assertEqual(plan(self.table, req)["status"], "infeasible")
         with self.assertRaises(ValueError):
             parse_request(self.row, dict(self.settings, target_credits=12))
 
     def test_pinning_training_always_gives_a_standalone_term(self):
         with_activity(self.table, "FT", "field_training")
-        req = parse_request(dict(eligible_courses=["FT", "A"]), dict(requested_courses=["FT"]))
+        req = parse_request(student(["FT"]), dict(credit_limits=dict(min=3, max=9)))
         schedule, = plan(self.table, req)["options"]
         self.assertEqual([s["code"] for s in schedule["sections"]], ["FT"])

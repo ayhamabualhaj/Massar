@@ -2,7 +2,7 @@
 import csv
 
 from student_optimizer.core.explanations import clock
-from student_optimizer.core.request import UNIVERSITY_COURSE_HOURS
+from student_optimizer.core.load import UNIVERSITY_COURSE_HOURS
 from student_optimizer.models.timetable import COURSE_TYPES
 
 # Same layout as the university's published schedule: one row per section and time.

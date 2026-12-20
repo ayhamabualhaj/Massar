@@ -8,9 +8,10 @@ The college optimizer (``--requests``) is not given those exact lists: hundreds 
 lists are too hard to fit in one week. Instead, students are grouped by major and study year.
 In each group, every course counts the students whose own course list holds it (the
 students who could take it, up to their largest load, decide only which courses are core).
-``registration_percent`` in rules.json is no longer used here: the exact lists are the demand.
-Each group's courses are then sent as nested requests: the most registered courses together, the fewer registered ones added on top for fewer students. The
-exact lists are kept for ``cli/check.py``, which tests every student against the new timetable.
+``registration_percent`` in rules.json is not used here: the exact lists are the demand.
+Each group's courses are then sent as nested requests: the most registered courses together,
+the fewer registered ones added on top for fewer students. The exact lists are kept for
+``cli/check.py``, which tests every student against the new timetable.
 
 Only a student's major and record are used; personal settings such as requested courses or
 credit limits are for planning one student's week, not for the college's demand.
@@ -24,7 +25,8 @@ from dataclasses import replace
 from itertools import combinations
 
 from student_optimizer.core.eligibility import assess
-from student_optimizer.core.request import parse_request, resolve_load
+from student_optimizer.core.load import resolve_load
+from student_optimizer.core.request import parse_request
 from student_optimizer.models.catalog import Choice
 
 MAJOR_ELECTIVE = "تخصص اختياري"
@@ -183,8 +185,7 @@ def choose_courses(catalog, request, elective_counts, target=None, outside=None)
 def course_requests(catalog, students):
     """Choose every student's courses, and build the college's requests per major and year.
 
-    Returns (requests, choices). ``choices`` holds each student's own course list, as
-    before. The requests count those lists per major and year; the courses each student could
+    Returns (requests, choices). ``choices`` holds each student's own course list. The requests count those lists per major and year; the courses each student could
     take (up to their largest load) decide which courses are core.
 
     Only a group's core courses (those at least CORE_SHARE percent of its students could take)

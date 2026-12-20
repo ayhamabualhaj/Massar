@@ -1,12 +1,13 @@
 """Check solver decisions against small timetables with known alternatives."""
 import unittest
 from dataclasses import replace
-from unittest.mock import Mock
 
 from student_optimizer import parse_request, plan
 from student_optimizer.core.checker import verify
-from student_optimizer.core.solver import Selection, smallest_conflict
 from student_optimizer.models.timetable import Meeting, Section, Timetable
+
+# The test study plan: every course a college requirement with no prerequisites.
+TEST_PROGRAM, REQUIRED = "T", "كلية إجباري"
 
 
 def section(code, number, day, start, end, building="IT"):
@@ -15,18 +16,41 @@ def section(code, number, day, start, end, building="IT"):
                    building, building, None, 50)
 
 
+def plan_row(table, code):
+    """One course of the test study plan."""
+    return dict(course_code=code, course_name=table.names[code], credit_hours=table.credits[code],
+                category=REQUIRED, minimum_completed_hours=None, requirements=[])
+
+
+def with_program(table, codes):
+    """The table with the test study plan holding these courses, as college courses."""
+    return replace(table, programs={**table.programs,
+                                    TEST_PROGRAM: {c: plan_row(table, c) for c in codes}},
+                   scheduling_scope=tuple(dict.fromkeys((*table.scheduling_scope, REQUIRED))),
+                   course_types={c: t for c, t in table.course_types.items() if c not in codes})
+
+
 def timetable(*sections):
+    """A timetable of these sections (3 hours each) whose study plan holds all its courses."""
     groups = {}
     for s in sections:
         groups.setdefault(s.code, []).append(s)
-    return Timetable({k: tuple(v) for k, v in groups.items()},
-                     dict.fromkeys(groups, 3), {s.code: s.name for s in sections})
+    table = Timetable({k: tuple(v) for k, v in groups.items()},
+                      dict.fromkeys(groups, 3), {s.code: s.name for s in sections})
+    return with_program(table, groups)
+
+
+def student(courses, **fields):
+    """A new student of the test study plan (or ``program_id``) asking for these courses."""
+    return {"program_id": TEST_PROGRAM, "previously_enrolled": [],
+            "requested_courses": list(courses), **fields}
 
 
 def request(courses, first="fewest_campus_days", second="short_gaps", **extra):
+    """Ask for exactly these courses: the study plan holds no others the planner could add."""
     prefs = [dict(kind=x) if isinstance(x, str) else x for x in (first, second)]
-    return parse_request(dict(courses=list(courses), credit_limits={"min": 0, "max": 18},
-                              preferences=prefs, **extra))
+    return parse_request(student(courses, credit_limits={"min": 0, "max": 18},
+                                 preferences=prefs, **extra))
 
 
 class HardRules(unittest.TestCase):
@@ -41,9 +65,8 @@ class HardRules(unittest.TestCase):
                 verify(table, req, invalid)
         for limits in [(7, 18), (0, 5)]:
             req = replace(req, min_credits=limits[0], max_credits=limits[1])
+            self.assertEqual(plan(table, req)["status"], "infeasible")
             with self.assertRaisesRegex(ValueError, "6"):
-                plan(table, req)
-            with self.assertRaises(ValueError):
                 verify(table, req, [a, b])
 
     def test_conflict_names_only_required_overlapping_pair(self):
@@ -57,27 +80,23 @@ class HardRules(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "تداخل"):
             verify(table, request("AB"), [sections[0], sections[2]])
 
-    def test_smallest_conflict_can_lie_outside_returned_core(self):
-        # A/B/C each have two possible times. D/E already conflict on their own.
+    def test_three_courses_for_two_times_are_named_together(self):
+        # A/B/C each have the same two possible times: any two fit, all three never do.
         table = timetable(*(section(c, i, 1, i * 60, i * 60 + 30)
-                            for c in "ABC" for i in (1, 2)),
-                          *(section(c, 1, 2, 300, 360) for c in "DE"))
-        full = Selection(table, "ABCDE")
-        core = [i for i, code in full.assumptions.items() if code in "ABC"]
-        solver = Mock()
-        solver.sufficient_assumptions_for_infeasibility.return_value = core
-        self.assertEqual(set(smallest_conflict(table, "ABCDE", full, solver)), set("DE"))
+                            for c in "ABC" for i in (1, 2)))
         triple = plan(table, request("ABC"))
         self.assertEqual(set(triple["conflict"]["courses"]), set("ABC"))
 
     def test_course_with_no_timed_sections_is_reported(self):
         table = timetable(section("A", 1, 1, 500, 560))
         table.credits["Z"], table.names["Z"] = 3, "غير مطروحة"
+        table.programs[TEST_PROGRAM]["Z"] = plan_row(table, "Z")
         conflict = plan(table, request("AZ"))["conflict"]
         self.assertEqual(conflict["courses"], ["Z"])
         self.assertIn("لا توجد شعبة", conflict["explanation"])
-        with self.assertRaisesRegex(ValueError, "X"):
-            plan(table, request("AX"))
+        outside = plan(table, request("AX"))["conflict"]  # X is in no study plan.
+        self.assertEqual(outside["courses"], ["X"])
+        self.assertIn("خارج نطاق خطة التخصص", outside["explanation"])
 
     def test_online_has_no_campus_day(self):
         table = timetable(section("A", 1, 2, 600, 640, None))
@@ -143,7 +162,7 @@ class Preferences(unittest.TestCase):
                           section("B", 1, 1, 660, 780), section("B", 2, 2, 540, 660),
                           section("C", 1, 1, 780, 900), section("C", 2, 2, 660, 780),
                           section("C", 3, 3, 540, 660))
-        row = dict(courses=list("ABC"), credit_limits={"min": 0, "max": 18})
+        row = student("ABC", credit_limits={"min": 0, "max": 18})
         for level, days in [("easy", 3), ("medium", 2), ("hard", 1)]:
             with self.subTest(level=level):
                 req = parse_request(row, {"difficulty": level})
@@ -156,8 +175,8 @@ class Preferences(unittest.TestCase):
     def test_personal_priorities_take_precedence_over_pace(self):
         table = timetable(section("A", 1, 1, 540, 600),
                           section("B", 1, 1, 600, 660), section("B", 2, 2, 540, 600))
-        row = dict(courses=["A", "B"], demanding=["A", "B"],
-                   preferences=[{"kind": "lunch_break", "start": 720, "end": 780},
+        row = student("AB", demanding=["A", "B"],
+                      preferences=[{"kind": "lunch_break", "start": 720, "end": 780},
                                 {"kind": "time_window", "start": 480},
                                 {"kind": "spread_demanding"}])
         req = parse_request(row, {"difficulty": "hard", "credit_limits": {"min": 0, "max": 18}})

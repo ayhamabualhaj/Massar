@@ -167,10 +167,8 @@ major and the outcome of each previous attempt. The planner reads that major's r
 - The planner works out the hours left to graduate (the plan's hours minus the hours passed),
   as the college's demand does. With 21 or fewer left, the final-term rule above applies. A
   student file may give the registrar's `remaining_hours` instead.
-- If the source already provides a list of confirmed passes, it can use `passed_courses`
-  as a shorthand. For minimum-hour rules the default total is the sum of passed courses
-  in this degree plan, including university courses. Supply the registrar's `completed_hours`
-  when recognized transfer credits or other adjustments affect the total.
+- The hours passed (for minimum-hour rules) are the sum of the passed courses in this degree
+  plan, including university courses.
 - Every strict prerequisite must have a pass. When the plan allows concurrency, a prerequisite
   can also be taken in the same schedule. For example, CS lab `0612118` needs lecture
   `0612117` either passed or selected this term. The planner checks published sections
@@ -179,7 +177,6 @@ major and the outcome of each previous attempt. The planner reads that major's r
   activities. Both count toward credits. Field training must be taken alone and is exempt
   from the term minimum.
 - The student's choices go in `settings` (see [The student's own settings](#the-students-own-settings)).
-  An older request containing only `courses` and its settings still schedules exactly those courses.
 
 All student settings, requests and results use the following weekday numbers.
 
@@ -261,10 +258,8 @@ permissions on POSIX. Git ignores `massar_data/output/student/` and local reques
   `best_possible` is the best score for that preference alone among schedules at the chosen credit distance.
   Fewer campus days and lighter days are met at their individual minimum. For the other
   preferences, zero means fully met.
-- Exit 1 / `infeasible` — no options and a minimum-cardinality set of conflicting course
-  codes with an Arabic explanation for a fixed course list. For automatic selection,
-  the reason identifies any blocking course requests or explains why the eligible offerings
-  cannot make a valid term. The solver supplies an initial conflict, and the planner
+- Exit 1 / `infeasible` — no options, with an Arabic explanation: the reason identifies any
+  blocking course requests or explains why the eligible offerings cannot make a valid term. The solver supplies an initial conflict, and the planner
   checks smaller sets across the whole request. This extra search can cost more for large
   infeasible requests.
 - Exit 2 / `invalid` — an invalid request, credit total or input export, with an error message.
@@ -273,8 +268,6 @@ permissions on POSIX. Git ignores `massar_data/output/student/` and local reques
 Eligibility reflects the project's transcribed degree plans and the supplied academic record.
 Live seats, registration holds, repeat-approval policies and elective quotas require additional
 registrar data. The planner produces a proposed schedule and does not register the student.
-Existing integrations that already provide an eligibility list can continue using
-`eligible_courses` without a `program_id`.
 
 ## Every student at once
 
