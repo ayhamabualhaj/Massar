@@ -2,7 +2,7 @@
 
 From this folder:
 
-    ../.venv/bin/python main.py                       # plan from the profile and settings.json
+    ../.venv/bin/python main.py                       # plan for the student named in settings.json
     ../.venv/bin/python main.py --difficulty easy     # override the weekly pace for one run
     ../.venv/bin/python main.py --request mine.json   # a specific request
 

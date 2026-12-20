@@ -124,12 +124,62 @@ class Attempt(Record):
     status: AttemptStatus
 
 
+PreferenceKind = Literal[
+    'preferred_days',
+    'days_off',
+    'time_window',
+    'lunch_break',
+    'max_day_span',
+    'spread_demanding',
+    'lighter_days',
+    'fewest_campus_days',
+    'short_gaps',
+    'fewer_back_to_back',
+]
+Weekday = Annotated[int, Field(ge=1, le=7)]
+ClockTime = Annotated[str, StringConstraints(pattern=r'^\d{1,2}:\d{2}$')] | Annotated[int, Field(ge=0, le=1440)]
+
+
+class Preference(Record):
+    """One wish for the week. Which of the other fields a kind needs is checked by the student planner."""
+
+    kind: PreferenceKind
+    enabled: bool = Field(True, description='false keeps the wish saved but unused.')
+    days: list[Weekday] | None = Field(None, description='preferred_days, days_off: 1 = Sunday ... 7 = Saturday.')
+    start: ClockTime | None = Field(None, description='time_window, lunch_break: "09:00" or minutes after midnight.')
+    end: ClockTime | None = Field(None, description='time_window, lunch_break: "14:00" or minutes after midnight.')
+    minutes: int | None = Field(
+        None, ge=1, le=1440, description='max_day_span: the longest day; lunch_break: the break.'
+    )
+
+
+class CreditLimits(Record):
+    min: int = Field(ge=0)
+    max: int = Field(ge=0)
+
+
+class StudentSettings(Record):
+    """What the student chose on the website. Every field is optional; a missing one uses the
+    planner's default. Only the student planner reads these: the college's demand does not."""
+
+    difficulty: Literal['easy', 'medium', 'hard'] | None = Field(None, description='The pace of the week.')
+    requested_courses: list[CourseCode] | None = Field(None, description='Eligible courses the student wants for sure.')
+    demanding: list[CourseCode] | None = Field(None, description='Courses the student finds hard, to spread out.')
+    target_credits: int | None = Field(None, ge=0, description='The credit hours the student aims for.')
+    credit_limits: CreditLimits | None = Field(
+        None, description='Fixed bounds on the scheduled hours; null lets the year rules decide.'
+    )
+    outside_hours: int | None = Field(None, ge=0, description='University-course hours already planned this term.')
+    preferences: list[Preference] | None = Field(None, description='Wishes for the week, most important first.')
+
+
 class Student(Record):
     student_id: Identifier
     program_id: Identifier
     previously_enrolled: list[Attempt] = Field(
         [], description='Every earlier attempt, oldest first. A course can appear more than once.'
     )
+    settings: StudentSettings | None = Field(None, description="The student's own choices for planning their week.")
 
 
 class StudentsFile(Record):

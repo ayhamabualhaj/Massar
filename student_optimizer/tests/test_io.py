@@ -10,8 +10,11 @@ from itertools import combinations
 from pathlib import Path
 from unittest.mock import patch
 
+from massar_data import InputError, load_input
+from massar_data.core import views
 from massar_data.testing import using_input, write_input
 from student_optimizer import load_university_timetable, parse_request, plan
+from student_optimizer.adapters.students import read_students
 from student_optimizer.adapters.university import (
     COLUMNS,
     DAY_NAMES,
@@ -251,30 +254,50 @@ class InputAndOutput(unittest.TestCase):
             # Eligible, but the timetable has no section of it this term.
             self.assertEqual(rows[2]["ضمن الجدول المقترح"], "غير مطروحة هذا الفصل")
 
-    def test_pre_run_settings_file_and_one_run_override(self):
-        settings = self.work / "pace.json"
-        source, output = self.work / "request.json", self.work / "result.json"
-        write(source, {"courses": ["0000001"]})
-        write(settings, {"difficulty": "hard", "credit_limits": {"min": 0, "max": 3},
-                         "preferences": [{"kind": "time_window", "start": "08:00"},
-                                         {"kind": "days_off", "days": [2]}]})
-        args = ["--request", str(source), "--settings", str(settings), "--output", str(output)]
+    def test_each_student_brings_their_own_settings(self):
+        own = {"difficulty": "hard", "credit_limits": {"min": 0, "max": 3}, "requested_courses": ["0000001"],
+               "preferences": [{"kind": "time_window", "start": "08:00"}, {"kind": "days_off", "days": [2]}]}
+        students = [dict(student_id="S1", program_id="CS", settings=own), dict(student_id="S2", program_id="CS")]
+        write_input(self.input, courses=[LAB], students=students, rooms=[ROOM], teachers=[TEACHER])
+        # Only the student who chose something has settings; the records stay without them,
+        # so the college's demand and the timetable check never see them.
+        self.assertEqual(views.student_settings(load_input()), {"S1": own})
+        self.assertEqual(dict(read_students())["S1"], {"program_id": "CS", "previously_enrolled": []})
+        output = self.work / "result.json"
         for extra, level in [([], "hard"), (["--difficulty", "easy"], "easy")]:
-            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-                self.assertEqual(main(args + extra), 0)
+            self.assertEqual(self.run_main(["--student", "S1", "--output", str(output), *extra])[0], 0)
             result = json.loads(output.read_text())
             self.assertEqual(result["difficulty"], level)
             item, = result["options"]
             prefs = item["preferences"]
             self.assertEqual([p["kind"] for p in prefs[:2]], ["time_window", "days_off"])
             self.assertTrue(prefs[0]["met"])
-            self.assertFalse(prefs[1]["met"])
-        write(settings, {"difficulty": "unknown"})
+            self.assertFalse(prefs[1]["met"])  # The lab meets on Monday.
+
+    def test_a_student_file_carries_settings_the_same_way(self):
+        source, output = self.work / "request.json", self.work / "result.json"
+        write(source, {"courses": ["0000001"],
+                       "settings": {"difficulty": "hard", "credit_limits": {"min": 0, "max": 3}}})
+        self.assertEqual(self.run_main(["--request", str(source), "--output", str(output)])[0], 0)
+        self.assertEqual(json.loads(output.read_text())["difficulty"], "hard")
+
+    def test_wrong_settings_are_refused_before_planning(self):
+        output = self.work / "result.json"
+        wrong = [dict(student_id="S1", program_id="CS", settings={"difficulty": "unknown"})]
+        write_input(self.input, courses=[LAB], students=wrong, rooms=[ROOM], teachers=[TEACHER])
         with patch("student_optimizer.cli.main.plan") as solver:
-            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-                self.assertEqual(main(args), 2)
+            self.assertEqual(self.run_main(["--student", "S1", "--output", str(output)])[0], 2)
             solver.assert_not_called()
-        self.assertEqual(json.loads(output.read_text())["status"], "invalid")
+        unknown = [dict(student_id="S1", program_id="CS", settings={"requested_courses": ["0000009"]})]
+        write_input(self.input, courses=[LAB], students=unknown, rooms=[ROOM], teachers=[TEACHER])
+        with self.assertRaisesRegex(InputError, "settings name course 0000009"):
+            load_input()
+        # settings.json only names the student; choices there are refused, not silently shared.
+        run = self.work / "settings.json"
+        write(run, {"student": "S1", "difficulty": "easy"})
+        with patch("student_optimizer.cli.main.DEFAULT_SETTINGS", run):
+            code, _ = self.run_main(["--output", str(output)])
+        self.assertEqual(code, 2)
 
 
 class PublishedTimetable(unittest.TestCase):

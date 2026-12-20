@@ -1,21 +1,3 @@
 {
-  "student": "02_SE_year2.json",
-
-  "difficulty": "medium",
-  "requested_courses": [],
-  "demanding": [],
-  "target_credits": null,
-  "credit_limits": null,
-  "preferences": [
-    {"kind": "preferred_days", "enabled": false, "days": [1, 3, 5]},
-    {"kind": "days_off", "enabled": false, "days": [2]},
-    {"kind": "time_window", "enabled": false, "start": "09:00", "end": "14:00"},
-    {"kind": "lunch_break", "enabled": false, "start": "12:00", "end": "14:00", "minutes": 30},
-    {"kind": "max_day_span", "enabled": false, "minutes": 300},
-    {"kind": "spread_demanding", "enabled": false},
-    {"kind": "lighter_days", "enabled": false},
-    {"kind": "fewest_campus_days", "enabled": false},
-    {"kind": "short_gaps", "enabled": false},
-    {"kind": "fewer_back_to_back", "enabled": false}
-  ]
+  "student": "02_SE_year2.json"
 }

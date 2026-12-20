@@ -26,9 +26,24 @@ The example students are files in [examples/](examples/); every other student is
 `--request FILE` reads a profile from anywhere else. An unknown name lists the example students.
 All bundled students are fictional; keep real students' records out of Git.
 
-### Choose the settings before running
+### The student's own settings
 
-Open [settings.json](settings.json) if you want to customize the schedule.
+Every student brings their own choices: the `settings` object in their record in
+[massar_data/input/students.json](../massar_data/README.md#studentsjson). On the website, the
+student enters them and the database sends them with the record. An example file in
+`examples/` keeps them under `settings` the same way:
+
+```json
+{"program_id": "CS", "previously_enrolled": [],
+ "settings": {"difficulty": "easy", "requested_courses": ["0302106"],
+              "preferences": [{"kind": "days_off", "days": [5]},
+                              {"kind": "time_window", "end": "14:00"}]}}
+```
+
+Every field is optional. A student with no `settings` gets the defaults: the `medium` pace,
+the load from the year rules, and no extra preferences. `settings.json` only names the student
+to plan for. The college's demand and the timetable check ignore these choices: they use only
+the major and the record.
 
 - Leave `requested_courses` empty for automatic selection. To require a particular eligible
   course, add its code here. The planner keeps it and fills the rest of the load automatically.
@@ -74,8 +89,8 @@ The level describes how the chosen courses fit into the week.
 For Medium, the planner measures each day from the first class start to the last class end.
 If a five-hour day is impossible, it minimizes the excess on the longest day.
 
-For more control, change `enabled` to `true` on any preference in the file. Set its days,
-times or duration and put the most important preference first. For example, to keep Monday
+For more control, add preferences to `settings.preferences`. Set their days, times or
+duration and put the most important first; `"enabled": false` keeps one saved but unused. For example, to keep Monday
 free and finish by 14:00, enable `days_off` with `[2]` and set the `time_window` end to `"14:00"`.
 Remove `start` if mornings are unrestricted. The planner satisfies the enabled preferences
 in order as far as the published sections allow, then applies the selected pace to break ties.
@@ -90,7 +105,6 @@ the full path. Both the command line and the PyCharm run configuration use this 
 |---|---|
 | `--student NAME` | An example from `examples/` or a `student_id` from `massar_data/input/students.json`, overriding `"student"` in settings.json |
 | `--request FILE` | A student profile stored somewhere else |
-| `--settings FILE` | Use a different settings file for this run |
 | `--difficulty LEVEL` | Override the level for this run, e.g. `--difficulty easy` |
 | `--output FILE` | Export to another CSV, or use a `.json` filename for full option details |
 
@@ -160,9 +174,8 @@ of each previous attempt. The planner reads that major's rules from
 - Labs use their own codes. Graduation projects and field training can be published as untimed
   activities. Both count toward credits. Field training must be taken alone and is exempt
   from the term minimum.
-- For a one-student override, use a separate settings file with `--settings FILE`. Personal
-  settings in the profile also override shared defaults. An older request containing only
-  `courses` and its settings still schedules exactly those courses.
+- The student's choices go in `settings` (see [The student's own settings](#the-students-own-settings)).
+  An older request containing only `courses` and its settings still schedules exactly those courses.
 
 All student settings, requests and results use the following weekday numbers.
 

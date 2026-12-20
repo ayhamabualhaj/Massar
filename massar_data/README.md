@@ -160,9 +160,33 @@ elective field, so for now every program must give the same two numbers (today 9
 | `student_id` | yes | stable ID. The student's course choice is seeded by it, so the same student always gets the same draw |
 | `program_id` | yes | the student's major |
 | `previously_enrolled` | no | every attempt so far, oldest first: `passed`, `failed`, `in_progress` or `unknown`. A course may appear more than once |
+| `settings` | no | what the student chose on the website for planning their week (below). Leave it out for the defaults |
 
-Only the major and the record are needed. No names, grades or personal data: the optimizers
-don't use them, so the database shouldn't send them.
+Only the major, the record and the student's own choices are needed. No names, grades or
+personal data: the optimizers don't use them, so the database shouldn't send them.
+
+`settings` holds only what the student chose; every field is optional:
+
+```json
+"settings": {"difficulty": "easy", "requested_courses": ["0302106"],
+             "preferences": [{"kind": "days_off", "days": [5]}, {"kind": "time_window", "end": "14:00"}]}
+```
+
+| Field | Meaning |
+|---|---|
+| `difficulty` | the pace of the week: `easy`, `medium` (default) or `hard` |
+| `requested_courses` | eligible courses the student wants for sure |
+| `demanding` | courses the student finds hard, to spread over the week |
+| `target_credits` | the credit hours the student aims for |
+| `credit_limits` | `{"min": …, "max": …}` fixed bounds on the scheduled hours; leave out to let the year rules decide |
+| `outside_hours` | hours of university courses the student already plans this term |
+| `preferences` | wishes for the week, most important first: `kind` (`preferred_days`, `days_off`, `time_window`, `lunch_break`, `max_day_span`, `spread_demanding`, `lighter_days`, `fewest_campus_days`, `short_gaps`, `fewer_back_to_back`), and as the kind needs `days` (1 = Sunday … 7 = Saturday), `start`/`end` (`"09:00"` or minutes after midnight), `minutes`; `"enabled": false` keeps one saved but unused |
+
+Only the student planner reads `settings`, when it plans that one student's week. The demand
+sent to the college and the timetable check use the major and the record alone, so a student's
+wishes never change which sections the college opens. The course codes must exist in
+`courses.json`; the planner checks the rest (for example that a `lunch_break` has a `start`
+and an `end`).
 
 ## teachers.json
 
@@ -298,7 +322,7 @@ These are Massar's working files. They stay with Massar and the database does no
   both demand modes use (`scheduling.json`).
 - `college_optimizer/data/forecast/`: the forecast's method, saved study plans and intake file
   (how the forecast spreads `major_students.json` over the admission years).
-- `student_optimizer/examples/` and `student_optimizer/settings.json`: the planner's example students and the run settings.
+- `student_optimizer/examples/` and `student_optimizer/settings.json`: the planner's example students and the name of the student to plan for.
 
 ## Open questions for the database team
 

@@ -121,6 +121,10 @@ def _check_links(courses, programs, students, teachers, rooms, major_students: l
         for attempt in student.previously_enrolled:
             if attempt.course_code not in known:
                 raise InputError(f'{where}: course {attempt.course_code} is not in courses.json.')
+        settings = student.settings
+        for code in (settings.requested_courses or []) + (settings.demanding or []) if settings else []:
+            if code not in known:
+                raise InputError(f'{where}: settings name course {code}, which is not in courses.json.')
     if not any(t.active for t in teachers):
         raise InputError('teachers.json: at least one active teacher is required.')
     for teacher in teachers:
