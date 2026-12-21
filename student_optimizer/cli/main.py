@@ -1,6 +1,6 @@
 """Plan one student's week from the university timetable.
 
-    python -m student_optimizer --student 2004_AI_004
+    ../.venv/bin/python main.py --student 2004_AI_004    # from student_optimizer/
 
 It plans the one student it is asked for: --student (a student_id in
 massar_data/input/students.json), or --request (a student file anywhere). On the website that

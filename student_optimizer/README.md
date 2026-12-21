@@ -113,8 +113,6 @@ the full path. Both the command line and the PyCharm run configuration use this 
 | `--difficulty LEVEL` | Override the level for this run, e.g. `--difficulty easy` |
 | `--output FILE` | Export to another CSV, or use a `.json` filename for full option details |
 
-`python -m student_optimizer` is equivalent to `main.py`.
-
 ## University timetable
 
 [massar_data/output/university_timetable.csv](../massar_data/output/university_timetable.csv)
