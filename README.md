@@ -1,11 +1,13 @@
 # Massar
 
-This repository is one project in three folders:
+This repository is one project in four folders:
 
 - **[college_optimizer/](college_optimizer/README.md)** is the faculty timetabler. It plans sections and assigns times, rooms and teachers for the IT college, then publishes a checked timetable.
 - **[student_optimizer/](student_optimizer/PLAN.md)** is the student schedule planner (planned). Each student gets a few clash-free weekly schedules built from the published college timetable, ranked by the student's own preferences.
 
 The student planner only reads the college optimizer's published output and settings. It never changes them.
+
+- **[exam_optimizer/](exam_optimizer/README.md)** is the exam planner. It plans the midterm or the final exams of the college's courses inside the period in `massar_data/input/exams.json`, with no student sitting two exams at once, and writes them to `massar_data/output/exam/`.
 
 - **[massar_data/](massar_data/README.md)** holds what goes in and what comes out. `massar_data/input/` is the university's data (courses, study plans, students, teachers, rooms), with the code that defines and checks its format; both optimizers read the data only through it. `massar_data/output/` is what they publish: the college timetable in `output/college/` (`timetable.csv`, `courses_not_offered.csv`), the university timetable `output/university_timetable.csv` (the college timetable plus the other faculties' sections, built once and shared by every student), and, in `output/student/`, the chosen student's `schedule.csv` and `eligible_courses.csv`, the timetable check (`timetable_check.csv`) and the course demand built from the student records (`course_requests.json`), which the college reads in students mode. Each optimizer writes only into its own `output/` folder and reads only from the other's. Its README and JSON Schemas are the contract with the university database: they say exactly what the database must send. Check the data with `.venv/bin/python -m massar_data check`.
 
@@ -30,7 +32,7 @@ configuration's Parameters (`--student 2004_AI_004`): change it in *Run ▸ Edit
 
 ## How the code is organized
 
-All three packages (`massar_data`, `college_optimizer`, `student_optimizer`) use the same
+All four packages (`massar_data`, `college_optimizer`, `student_optimizer`, `exam_optimizer`) use the same
 folders, directly inside the package folder:
 
 | Folder | What goes in it |
@@ -47,8 +49,8 @@ the FastAPI instead of files, only `adapters/` changes.
 `adapters/scenario.py` in the college optimizer is where the input is put together: it reads
 the files through the other adapters and passes the data to `core/`.
 
-The project is described by one `pyproject.toml` at the top: its dependencies, and its three
-packages (`massar_data`, `college_optimizer`, `student_optimizer`). Install it once with `.venv/bin/python -m pip install -e .`.
+The project is described by one `pyproject.toml` at the top: its dependencies, and its four
+packages (`massar_data`, `college_optimizer`, `student_optimizer`, `exam_optimizer`). Install it once with `.venv/bin/python -m pip install -e .`.
 [`requirements.lock`](requirements.lock) pins the exact versions tested on Linux with CPython
 3.14.8; install them first with `.venv/bin/python -m pip install -r requirements.lock` to get
 the same environment.

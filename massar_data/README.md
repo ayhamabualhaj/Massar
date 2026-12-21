@@ -27,6 +27,10 @@ unchanged.
 | [`major_students.json`](input/major_students.json) | how many students each major has (for the forecast) | 891 students |
 | [`outside_sections.json`](input/outside_sections.json) | the sections other faculties teach for the college's students (calculus, physics, English for IT...) | 16 sections, estimated times |
 
+A ninth file, [`exams.json`](input/exams.json), holds the midterm and final exam periods. Only
+the exam planner reads it (`load_exams()`), and it is not part of the input fingerprint, so
+changing an exam date never makes the college timetable look out of date. See [exams.json](#examsjson).
+
 ## output/
 
 What Massar calculates from that data. It is also the channel between the two optimizers:
@@ -41,6 +45,7 @@ on how the other's code is laid out. Nothing in `output/` ever goes back into `i
 | `output/student/course_requests.json` | the course demand built from the student records | the student planner's demand step | the college optimizer, when `demand_source` is `students` |
 | `output/student/timetable_check.csv` | every student checked against the published timetable | the student planner's check | people |
 | `output/student/schedule.csv` | the weekly schedule of the student chosen for the run | the student planner | people |
+| `output/exam/<type>_schedule.csv`, `<type>_students.csv` | the midterm or final exam schedule, and every student's exams | the exam planner | people |
 | `output/student/eligible_courses.csv` | that student's eligible courses: in the schedule, not chosen, or not offered this term | the student planner | people |
 
 ```
@@ -328,3 +333,25 @@ These are Massar's working files. They stay with Massar and the database does no
 - **Historical sections.** `college_optimizer/data/massar_section_templates.json` holds the past
   term's sections (meeting patterns, room types) that the planner starts from. If the database
   has past timetables, they could come from there too.
+
+## exams.json
+
+```json
+{"schema_version": 1, "exams": {
+  "midterm": {"start_date": "2026-11-15", "end_date": "2026-11-26", "duration_minutes": 60,
+              "weekdays_off": [6, 7, 3], "dates_off": [{"date": "2026-11-18", "reason": "يوم وطني"}]},
+  "final": null}}
+```
+
+`midterm` and `final` are separate periods; either may be `null` while its dates are not known.
+Exams run Sunday to Thursday. Friday and Saturday are off because they are listed in `weekdays_off` (6 and 7), like any other weekday off; take one out and it becomes an exam day.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `start_date`, `end_date` | yes | the period, `YYYY-MM-DD`, both included |
+| `duration_minutes` | no, default 60 (midterm) / 90 (final) | how long each exam lasts |
+| `day_start`, `day_end` | no, default `09:00` / `17:00` | the first exam starts at `day_start`, the last ends by `day_end` |
+| `break_minutes` | no, default 30 | the gap between two exams |
+| `weekdays_off` | no | weekdays with no exams for the whole period: 1 = Sunday ... 7 = Saturday. List Friday (6) and Saturday (7) here |
+| `dates_off` | no | single days with no exams, each `{"date", "reason"}`; must be inside the period |
+| `max_exams_per_day` | no, default 2 | the most exams one student may sit in a day |

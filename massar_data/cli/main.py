@@ -9,13 +9,14 @@ import json
 import sys
 from pathlib import Path
 
-from massar_data.adapters.loader import InputError, load_input
-from massar_data.models.contract import FILES
+from massar_data.adapters.loader import InputError, load_exams, load_input
+from massar_data.models.contract import EXAMS_FILE, FILES, ExamsFile
 
 
 def check(folder) -> int:
     try:
         data = load_input(folder)
+        exams = load_exams(folder)
     except InputError as error:
         print(error, file=sys.stderr)
         return 1
@@ -26,13 +27,17 @@ def check(folder) -> int:
         f'{data.rules.current_semester}, demand from {data.rules.demand_source}'
     )
     print(f'  fingerprint {data.fingerprint}')
+    for kind in ('midterm', 'final'):
+        period = getattr(exams, kind)
+        dates = f'{period.start_date} to {period.end_date}' if period else 'no dates yet'
+        print(f'  {kind} exams: {dates}')
     return 0
 
 
 def schemas() -> int:
     target = Path(__file__).resolve().parents[1] / 'schemas'
     target.mkdir(parents=True, exist_ok=True)
-    for name, model in FILES.items():
+    for name, model in {**FILES, EXAMS_FILE: ExamsFile}.items():
         schema = model.model_json_schema()
         schema['$schema'] = 'https://json-schema.org/draft/2020-12/schema'
         schema['$id'] = name.replace('.json', '.schema.json')

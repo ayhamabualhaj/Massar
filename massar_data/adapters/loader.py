@@ -9,9 +9,12 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from massar_data.models.contract import (
+    EXAMS_FILE,
     FILES,
     SCHEMA_VERSION,
     CoursesFile,
+    Exams,
+    ExamsFile,
     InputData,
     MajorStudents,
     MajorStudentsFile,
@@ -45,7 +48,7 @@ def input_folder(folder: Path | str | None = None) -> Path:
     return Path(folder or os.environ.get('MASSAR_INPUT') or DEFAULT_FOLDER).expanduser().resolve()
 
 
-def _read(folder: Path, name: str):
+def _read(folder: Path, name: str, model=None):
     path = folder / name
     try:
         raw = path.read_bytes()
@@ -59,7 +62,7 @@ def _read(folder: Path, name: str):
     if version != SCHEMA_VERSION:
         raise InputError(f'{path}: schema_version must be {SCHEMA_VERSION}, not {version!r}.')
     try:
-        return FILES[name].model_validate(document), raw
+        return (model or FILES[name]).model_validate(document), raw
     except ValidationError as error:
         problems = '\n'.join(
             f'  {".".join(str(part) for part in item["loc"])}: {item["msg"]}' for item in error.errors()[:20]
@@ -186,3 +189,13 @@ def _load(folder: Path) -> InputData:
         tuple(outside.outside_sections),
         digest.hexdigest(),
     )
+
+
+def load_exams(folder: Path | str | None = None) -> Exams:
+    """Read and check ``exams.json``: the midterm and final periods. Raises :class:`InputError`.
+
+    Read apart from :func:`load_input`: only the exam planner needs it, and the timetable's
+    fingerprint does not change when an exam date does.
+    """
+    exams, _ = _read(input_folder(folder), EXAMS_FILE, ExamsFile)
+    return exams.exams

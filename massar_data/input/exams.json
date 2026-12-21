@@ -1,0 +1,33 @@
+{
+ "schema_version": 1,
+ "exams": {
+  "midterm": {
+   "start_date": "2026-11-15",
+   "end_date": "2026-11-26",
+   "duration_minutes": 60,
+   "day_start": "09:00",
+   "day_end": "17:00",
+   "break_minutes": 30,
+   "weekdays_off": [
+    6,
+    7
+   ],
+   "dates_off": [],
+   "max_exams_per_day": 2
+  },
+  "final": {
+   "start_date": "2027-01-10",
+   "end_date": "2027-01-21",
+   "duration_minutes": 90,
+   "day_start": "09:00",
+   "day_end": "17:00",
+   "break_minutes": 30,
+   "weekdays_off": [
+    6,
+    7
+   ],
+   "dates_off": [],
+   "max_exams_per_day": 2
+  }
+ }
+}

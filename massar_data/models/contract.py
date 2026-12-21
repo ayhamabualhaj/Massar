@@ -8,6 +8,7 @@ Each file is one JSON object: ``{"schema_version": 1, "<items>": [...]}``.
 """
 
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -320,6 +321,79 @@ class OutsideSectionsFile(Record):
     outside_sections: list[OutsideSection]
 
 
+# exams.json: the exam periods, edited by the college in the front end. Read only by the exam
+# planner, through load_exams(), so changing an exam date never changes the timetable's input.
+
+ExamDate = Annotated[date, Field(strict=False, description='A date as YYYY-MM-DD.')]
+
+
+class DateOff(Record):
+    """One day inside the period with no exams: a holiday on an unusual day, a university event."""
+
+    date: ExamDate
+    reason: Text
+
+
+class ExamPeriod(Record):
+    """One exam period. Every day inside it has exams except the weekdays in weekdays_off
+    (Friday and Saturday go there) and the dates in dates_off."""
+
+    start_date: ExamDate = Field(description='The first day of the period.')
+    end_date: ExamDate = Field(description='The last day of the period (included).')
+    duration_minutes: int = Field(ge=15, le=300, description='How long each exam lasts.')
+    day_start: ClockTime = Field('09:00', description='When the first exam of a day may start.')
+    day_end: ClockTime = Field('17:00', description='When the last exam of a day must be over.')
+    break_minutes: int = Field(30, ge=0, le=240, description='The gap between two exams in the same room.')
+    weekdays_off: list[Day] = Field(
+        [], description='Weekdays with no exams for the whole period, such as Friday (6) and Saturday (7): '
+        '1 = Sunday ... 7 = Saturday.'
+    )
+    dates_off: list[DateOff] = Field([], description='Single days inside the period with no exams.')
+    max_exams_per_day: int = Field(2, ge=1, le=10, description='The most exams one student may sit in a day.')
+
+    @model_validator(mode='after')
+    def _sensible(self):
+        if self.end_date < self.start_date:
+            raise ValueError('end_date must not be before start_date')
+        if len(set(self.weekdays_off)) != len(self.weekdays_off):
+            raise ValueError('a weekday is listed twice in weekdays_off')
+        days = [off.date for off in self.dates_off]
+        if len(set(days)) != len(days):
+            raise ValueError('a date is listed twice in dates_off')
+        outside = sorted(str(day) for day in days if not self.start_date <= day <= self.end_date)
+        if outside:
+            raise ValueError(f'dates_off outside the period: {outside}')
+        start = int(self.day_start[:2]) * 60 + int(self.day_start[3:])
+        end = int(self.day_end[:2]) * 60 + int(self.day_end[3:])
+        if end - start < self.duration_minutes:
+            raise ValueError('no exam fits between day_start and day_end')
+        return self
+
+
+class MidtermPeriod(ExamPeriod):
+    duration_minutes: int = Field(60, ge=15, le=300, description='How long each exam lasts: 1 hour.')
+
+
+class FinalPeriod(ExamPeriod):
+    duration_minutes: int = Field(90, ge=15, le=300, description='How long each exam lasts: 1.5 hours.')
+
+
+class Exams(Record):
+    """The two exam periods, planned separately. Null while a period's dates are not known."""
+
+    midterm: MidtermPeriod | None = None
+    final: FinalPeriod | None = None
+
+
+class ExamsFile(Record):
+    schema_version: Literal[1]
+    exams: Exams
+
+
+EXAMS_FILE = 'exams.json'
+"""Kept out of FILES: only the exam planner reads it (``load_exams``), and it is not in the fingerprint."""
+
+
 FILES = {
     'courses.json': CoursesFile,
     'programs.json': ProgramsFile,
@@ -347,4 +421,4 @@ class InputData:
     major_students: tuple[MajorStudents, ...]
     outside_sections: tuple[OutsideSection, ...]
     fingerprint: str
-    """SHA-256 of the eight files, so a run can record exactly which data it used."""
+    """SHA-256 of the eight files (exams.json is not one of them), so a run can record exactly which data it used."""
