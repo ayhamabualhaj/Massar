@@ -75,9 +75,11 @@ class Selection:
             self.model.add(measured >= low).only_enforce_if([v.Not() for v in training])
             if request.college_target and request.load_rule == "first_year":
                 # A first year aims at college hours alone: related courses (calculus,
-                # physics, ...) join only when requested, or a neat week could pull one in.
+                # physics, ...) join only when requested or failed before, or a neat week
+                # could pull one in.
+                wanted = {*request.courses, *request.retake_courses}
                 for code, take in self.enrolled.items():
-                    if types.get(code) == "related" and code not in request.courses:
+                    if types.get(code) == "related" and code not in wanted:
                         self.model.add(take == 0)
             elif not request.college_target:
                 measured = total

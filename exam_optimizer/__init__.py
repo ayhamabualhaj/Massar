@@ -1,1 +1,1 @@
-"""The exam planner: midterm and final exam schedules for the college's courses."""
+"""The exam planner: the exam schedule (midterms or finals) for the college's courses."""

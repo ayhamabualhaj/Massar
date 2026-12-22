@@ -85,7 +85,8 @@ def outside_sections(data: InputData) -> list[dict]:
     course name added (``course_name``). Used by the student planner."""
     names = {course.code: course.name for course in data.courses}
     return [
-        dict(section.model_dump(), course_name=names[section.course_code]) for section in data.outside_sections
+        dict(section.model_dump(), course_name=names[section.course_code])
+        for section in data.outside_sections
     ]
 
 

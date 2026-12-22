@@ -1,4 +1,5 @@
 """Forecast study plans: field training is taken alone."""
+
 import unittest
 
 from college_optimizer.adapters import inputs
@@ -27,7 +28,9 @@ class FieldTrainingTests(unittest.TestCase):
         required = {q['course_code'] for r in self.rows for q in r['requirements']}
         # Move a course that nothing depends on into the training semester; only the
         # field-training rule is then broken.
-        other = next(c for c, t in sorted(plan.items()) if c != '0612390' and c not in required and t < training)
+        other = next(
+            c for c, t in sorted(plan.items()) if c != '0612390' and c not in required and t < training
+        )
         broken = dict(plan, **{other: training})
         with self.assertRaisesRegex(InputError, 'field training'):
             _check_study_plan(self.rows, broken, self.config)

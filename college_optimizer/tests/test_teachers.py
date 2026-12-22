@@ -1,4 +1,5 @@
 """Teacher settings, outside-IT courses, and teacher assignment on the large-scenario planner."""
+
 import copy
 import tempfile
 import unittest
@@ -59,23 +60,39 @@ class TeacherSettingsTests(unittest.TestCase):
         self.assertEqual(staff['qualifications']['0615434'], ['T03'])
 
     def test_inactive_teachers_and_limits(self):
-        staff = _staff([_teacher('A', 'دكتور', ['0612102'], max_extra_hours=0),
-                        dict(_teacher('B', courses=['0612102']), active=False)])
+        staff = _staff(
+            [
+                _teacher('A', 'دكتور', ['0612102'], max_extra_hours=0),
+                dict(_teacher('B', courses=['0612102']), active=False),
+            ]
+        )
         self.assertEqual([t['id'] for t in staff['teachers']], ['A'])
         self.assertEqual(staff['teachers'][0]['max_weekly_minutes'], 720)  # doctor: 12 h base, no extra
         self.assertEqual(staff['qualifications'], {'0612102': ['A']})
 
     def test_teachers_who_do_not_want_extra_hours_teach_their_base_only(self):
-        staff = _staff([_teacher('A', courses=['0612102'], max_extra_hours=6, wants_extra_hours=True),
-                        _teacher('B', courses=['0612102'], max_extra_hours=6, wants_extra_hours=False),
-                        _teacher('C', courses=['0612102'], max_extra_hours=6)])
+        staff = _staff(
+            [
+                _teacher('A', courses=['0612102'], max_extra_hours=6, wants_extra_hours=True),
+                _teacher('B', courses=['0612102'], max_extra_hours=6, wants_extra_hours=False),
+                _teacher('C', courses=['0612102'], max_extra_hours=6),
+            ]
+        )
         limits = {t['id']: (t['max_extra_minutes'], t['max_weekly_minutes']) for t in staff['teachers']}
         self.assertEqual(limits, {'A': (360, 1260), 'B': (0, 900), 'C': (360, 1260)})  # missing = wants
 
     def test_invalid_teachers_are_rejected(self):
-        for change in [dict(active=2), dict(active='1'), dict(base_weekly_hours='abc'), dict(rank='بروف'),
-                       dict(wants_extra_hours=2), dict(base_weekly_hours=61), dict(courses=['0699999']),
-                       dict(courses=['0612102', '0612102']), dict(hours=3)]:
+        for change in [
+            dict(active=2),
+            dict(active='1'),
+            dict(base_weekly_hours='abc'),
+            dict(rank='بروف'),
+            dict(wants_extra_hours=2),
+            dict(base_weekly_hours=61),
+            dict(courses=['0699999']),
+            dict(courses=['0612102', '0612102']),
+            dict(hours=3),
+        ]:
             with self.subTest(change=change), self.assertRaises(InputError):
                 _staff([dict(_teacher('A'), **change)])
 
@@ -85,8 +102,11 @@ class TeacherSettingsTests(unittest.TestCase):
 
 
 def _staffed(data, teachers, qualifications=None):
-    staff = dict(teachers=[dict(id=t, name_ar=t, blackouts=[], max_weekly_minutes=None) for t in teachers],
-                 qualifications=qualifications or {}, source='test')
+    staff = dict(
+        teachers=[dict(id=t, name_ar=t, blackouts=[], max_weekly_minutes=None) for t in teachers],
+        qualifications=qualifications or {},
+        source='test',
+    )
     return with_teachers(data, staff)
 
 
@@ -97,11 +117,15 @@ class TeacherAssignmentTests(unittest.TestCase):
         sections = {s['id']: s for s in staffed['sections']}
         self.assertEqual(sections['C_1']['teacher_ids'], ['B'])
         data['sections'][0]['course_code'] = 'X'
-        self.assertEqual(_staffed(data, ['A', 'B'], {'C': ['B']})['teacher_assignment']['courses_any_teacher'], ['X'])
+        self.assertEqual(
+            _staffed(data, ['A', 'B'], {'C': ['B']})['teacher_assignment']['courses_any_teacher'], ['X']
+        )
 
     def _large(self):
         data = fixture((240,), capacity=100)
-        data['groups'] = [dict(id=f'G{i}', students=60, section_ids=['C_1'], splittable=True) for i in range(4)]
+        data['groups'] = [
+            dict(id=f'G{i}', students=60, section_ids=['C_1'], splittable=True) for i in range(4)
+        ]
         data['solver_workers'] = 1
         return data
 
@@ -115,7 +139,9 @@ class TeacherAssignmentTests(unittest.TestCase):
     def test_unstaffable_sections_are_not_reported_as_a_timetable(self):
         data = self._large()
         data['patterns']['P']['starts'] = [510]  # all three sections must run at once
-        data['rooms'] += [dict(id=f'R{i}', name_ar='قاعة', type='classroom', capacity=100, blackouts=[]) for i in (2, 3)]
+        data['rooms'] += [
+            dict(id=f'R{i}', name_ar='قاعة', type='classroom', capacity=100, blackouts=[]) for i in (2, 3)
+        ]
         # The section search already sees that one teacher cannot teach three
         # sections at once, so no plan (and no timetable) is reported.
         result = solve(_staffed(data, ['A']), seconds=10)
@@ -162,6 +188,7 @@ class TeacherAssignmentTests(unittest.TestCase):
 
     def test_plan_from_looser_teacher_limits_is_only_a_starting_point(self):
         from college_optimizer.core.shared.scheduling.planning import solve_sections
+
         data = self._large()
         data['rooms'].append(dict(id='SMALL', name_ar='قاعة', type='classroom', capacity=60, blackouts=[]))
         data['patterns']['P']['starts'] = [510, 570, 630, 690]
@@ -179,22 +206,32 @@ class TeacherAssignmentTests(unittest.TestCase):
         self.assertTrue(second['has_solution'], second['diagnostics'])
         self.assertEqual(len(second['planned_sections']), 3)
 
-
     def test_previous_sections_are_restaffed_when_no_new_plan_is_found(self):
         from college_optimizer.core.shared.scheduling.planning import _restaff_previous
+
         data = self._large()
         previous = solve(data, seconds=10)  # A plan made before teachers were set.
         self.assertTrue(previous['has_solution'], previous['diagnostics'])
         staffed = _staffed(data, ['A', 'B', 'C'])
-        result = dict(mode='minimum_sections_compact', has_solution=False, diagnostics=[],
-                      required_sections_lower_bound=3)
+        result = dict(
+            mode='minimum_sections_compact',
+            has_solution=False,
+            diagnostics=[],
+            required_sections_lower_bound=3,
+        )
         _restaff_previous(staffed, previous, result, 10, 1, False)
         self.assertTrue(result['has_solution'], result['diagnostics'])
         self.assertTrue(result['validation']['valid'])
         self.assertTrue(all(a['teacher_id'] in 'ABC' for a in result['assignments']))
         # Different student numbers: the previous sections no longer fit and are not used.
-        changed = _staffed(dict(data, groups=[dict(g, students=50) for g in data['groups']],
-                                sections=[dict(s, students=200) for s in data['sections']]), ['A', 'B', 'C'])
+        changed = _staffed(
+            dict(
+                data,
+                groups=[dict(g, students=50) for g in data['groups']],
+                sections=[dict(s, students=200) for s in data['sections']],
+            ),
+            ['A', 'B', 'C'],
+        )
         result = dict(mode='minimum_sections_compact', has_solution=False, diagnostics=[])
         _restaff_previous(changed, previous, result, 10, 1, False)
         self.assertFalse(result['has_solution'])
@@ -205,7 +242,9 @@ class LoadRuleTests(unittest.TestCase):
 
     def _data(self, sections, spread=None):
         data = fixture((10,) * sections)
-        data['rooms'] += [dict(id=f'R{i}', name_ar='قاعة', type='classroom', capacity=40, blackouts=[]) for i in (2, 3)]
+        data['rooms'] += [
+            dict(id=f'R{i}', name_ar='قاعة', type='classroom', capacity=40, blackouts=[]) for i in (2, 3)
+        ]
         data['solver_workers'] = 1
         data = _staffed(data, ['A', 'B', 'C'])
         for teacher in data['teachers']:  # every section is 120 minutes a week
@@ -260,8 +299,9 @@ class LoadRuleTests(unittest.TestCase):
         # Spread 0: B, C at base with no extra would block A's extra unless sharing is off.
         data = self._data(4, spread=0)
         for section in data['sections']:
-            section['teacher_ids'] = ['A'] if section['id'] in ('C_1', 'C_2') else (
-                ['B'] if section['id'] == 'C_3' else ['C'])
+            section['teacher_ids'] = (
+                ['A'] if section['id'] in ('C_1', 'C_2') else (['B'] if section['id'] == 'C_3' else ['C'])
+            )
         data['teacher_extra_after_base'] = False
         self.assertFalse(solve(data, seconds=10, plan_sections=False)['has_solution'])
         data['teacher_extra_shared_evenly'] = False
@@ -276,8 +316,11 @@ class LoadRuleTests(unittest.TestCase):
         assignments = copy.deepcopy(result['assignments'])
         for assignment in assignments:  # give A two sections and C none: C is below base
             if assignment['teacher_id'] == 'C':
-                assignment['teacher_id'] = 'B' if any(x['teacher_id'] == 'A' and x['start'] == assignment['start']
-                                                      for x in assignments) else 'A'
+                assignment['teacher_id'] = (
+                    'B'
+                    if any(x['teacher_id'] == 'A' and x['start'] == assignment['start'] for x in assignments)
+                    else 'A'
+                )
         report = inspect_solution(ctx, assignments)
         self.assertFalse(report['valid'])
         self.assertTrue(any('below base teaching load' in e for e in report['errors']), report['errors'])

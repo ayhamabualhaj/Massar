@@ -1,7 +1,5 @@
 """Improve a validated timetable's preferences: fewer student gaps, late meetings and shifts."""
 
-
-
 from college_optimizer.core.shared.budget import phase_time
 from college_optimizer.core.shared.errors import InputError
 from college_optimizer.core.shared.scheduling import fixed

@@ -1,4 +1,5 @@
 """The forecast's group report accounts for closed and missed courses instead of stopping the run."""
+
 import copy
 import csv
 import tempfile
@@ -23,16 +24,25 @@ def _solved(data, missed_group, missed_section):
     groups = copy.deepcopy(data['groups'])
     group = next(g for g in groups if g['id'] == missed_group['id'])
     group['section_ids'] = [sid for sid in group['section_ids'] if sid != missed_section['id']]
-    missed = [dict(group_id=group['id'], course_code=missed_section['course_code'], students=group['students'])]
-    return dict(has_solution=True, status='FEASIBLE', planned_sections=data['sections'],
-                planned_groups=groups, missed_courses=missed)
+    missed = [
+        dict(group_id=group['id'], course_code=missed_section['course_code'], students=group['students'])
+    ]
+    return dict(
+        has_solution=True,
+        status='FEASIBLE',
+        planned_sections=data['sections'],
+        planned_groups=groups,
+        missed_courses=missed,
+    )
 
 
 class GroupReportTests(unittest.TestCase):
     def test_closed_course_students_are_reported_not_rejected(self):
         data = copy.deepcopy(SNAPSHOT)
         sections = {s['id']: s for s in data['sections']}
-        code = sections[next(g for g in data['groups'] if len(g['section_ids']) > 1)['section_ids'][0]]['course_code']
+        code = sections[next(g for g in data['groups'] if len(g['section_ids']) > 1)['section_ids'][0]][
+            'course_code'
+        ]
         for section in data['sections']:
             if section['course_code'] == code:
                 section['students'] = 1  # too small for any room, so the course is closed
@@ -52,8 +62,9 @@ class GroupReportTests(unittest.TestCase):
         before = _coverage(data, dict(has_solution=False, status='UNKNOWN'))[section['course_code']]
         row = _coverage(data, _solved(data, group, section))[section['course_code']]
         self.assertEqual(int(row['طلبة لم تتسع لهم الجداول']), group['students'])
-        self.assertEqual(int(row['طلبة المجموعات في الجدول']),
-                         int(before['طلبة المجموعات في الجدول']) - group['students'])
+        self.assertEqual(
+            int(row['طلبة المجموعات في الجدول']), int(before['طلبة المجموعات في الجدول']) - group['students']
+        )
 
     def test_groups_that_lose_students_without_a_reason_still_stop_the_run(self):
         data = copy.deepcopy(SNAPSHOT)

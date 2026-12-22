@@ -23,9 +23,15 @@ def placed(data, rooms_and_starts):
     for section in data['sections']:
         room, start = rooms_and_starts[section['id']]
         days = data['patterns'][section['pattern_id']]['days']
-        assignments.append(dict(
-            event_id=section['id'], source_ids=[section['id']], start=start, room_id=room,
-            meetings=[dict(day=day, start=start, end=start + 60) for day in days]))
+        assignments.append(
+            dict(
+                event_id=section['id'],
+                source_ids=[section['id']],
+                start=start,
+                room_id=room,
+                meetings=[dict(day=day, start=start, end=start + 60) for day in days],
+            )
+        )
     validation = inspect_solution(prepare(data), assignments)
     assert validation['valid'], validation['errors']
     return dict(has_solution=True, assignments=assignments, validation=validation, diagnostics=[])
@@ -56,16 +62,27 @@ class RoomFitTests(unittest.TestCase):
 class CloseSmallCoursesTests(unittest.TestCase):
     def test_a_course_under_the_share_of_its_smallest_room_is_closed(self):
         data = rooms_fixture()  # Smallest room: 20 seats. C has 10 students (50%), D has 60.
-        data['groups'] = [dict(id='G', students=10, section_ids=['C_1', 'D_1'], splittable=True,
-                               course_codes=['C', 'D']),
-                          dict(id='H', students=10, section_ids=['C_1'], splittable=True)]
+        data['groups'] = [
+            dict(id='G', students=10, section_ids=['C_1', 'D_1'], splittable=True, course_codes=['C', 'D']),
+            dict(id='H', students=10, section_ids=['C_1'], splittable=True),
+        ]
         self.assertIs(close_small_courses(data, 0), data)
         self.assertIs(close_small_courses(data, 0.5), data)  # Exactly 50% stays open.
         closed = close_small_courses(data, 0.6)
         self.assertEqual([s['id'] for s in closed['sections']], ['D_1'])
         self.assertEqual(closed['groups'], [dict(data['groups'][0], section_ids=['D_1'], course_codes=['D'])])
-        self.assertEqual(closed['closed_courses'], [dict(course_code='C', room_requirement='lecture',
-                                                         weekly_minutes=120, students=10, smallest_room=20)])
+        self.assertEqual(
+            closed['closed_courses'],
+            [
+                dict(
+                    course_code='C',
+                    room_requirement='lecture',
+                    weekly_minutes=120,
+                    students=10,
+                    smallest_room=20,
+                )
+            ],
+        )
         self.assertEqual(len(data['sections']), 2)  # The input is not changed.
 
     def test_online_courses_stay_open(self):
@@ -93,6 +110,7 @@ if __name__ == '__main__':
 class EvenSplitFillTests(unittest.TestCase):
     def test_a_course_too_big_for_one_room_may_split_evenly_under_the_fill(self):
         from college_optimizer.core.shared.sections import minimum_enrollment
+
         # 80 students, biggest room 78: two sections of 40, although 75% of 69 seats is 52.
         self.assertEqual(minimum_enrollment(69, 80, 0.75, largest=78), 40)
         self.assertEqual(minimum_enrollment(69, 80, 0.75), 52)  # Without the biggest room: as before.
@@ -103,6 +121,7 @@ class EvenSplitFillTests(unittest.TestCase):
 class CourseRoomTests(unittest.TestCase):
     def test_the_room_column_sets_where_each_course_may_meet(self):
         from college_optimizer.core.shared.sections import with_course_rooms
+
         data = rooms_fixture()
         changed = with_course_rooms(data, {'C': 'classroom', 'D': 'lab', 'X': 'lab'})
         requirements = {s['id']: s['room_requirement'] for s in changed['sections']}
@@ -114,6 +133,7 @@ class CourseRoomTests(unittest.TestCase):
 class TrainingSupervisorTests(unittest.TestCase):
     def test_field_training_shows_its_one_supervisor(self):
         from college_optimizer.adapters.reports.timetable import _training_supervisor
+
         training = dict(room_free_activity=True, activity_type='field_training', teacher_ids=['T02'])
         self.assertEqual(_training_supervisor(training), 'T02')
         self.assertIsNone(_training_supervisor(dict(training, teacher_ids=['T02', 'T03'])))
@@ -125,25 +145,43 @@ class NotOfferedTests(unittest.TestCase):
         from types import SimpleNamespace
 
         from college_optimizer.core.shared.not_offered import not_offered_rows
+
         data = rooms_fixture()
         data['closed_courses'] = [dict(course_code='L', students=2)]
         data['sections'].append(dict(data['sections'][0], id='M_1', course_code='M', students=4))
-        courses = [SimpleNamespace(code=c, name=f'name {c}', offered=on)
-                   for c, on in (('C', True), ('D', True), ('L', True), ('M', True), ('N', True), ('O', False))]
+        courses = [
+            SimpleNamespace(code=c, name=f'name {c}', offered=on)
+            for c, on in (('C', True), ('D', True), ('L', True), ('M', True), ('N', True), ('O', False))
+        ]
         result = dict(has_solution=True, planned_sections=data['sections'][:2])
         rows = not_offered_rows(courses, data, result)
-        self.assertEqual([(r['رقم المادة'], r['عدد الطلبة'], r['السبب']) for r in rows],
-                         [('L', 2, 'عدد طلبة قليل'), ('M', 4, 'لم تتسع لها الجداول'),
-                          ('N', 0, 'لا يوجد طلبة'), ('O', '', 'غير مفعّلة')])
+        self.assertEqual(
+            [(r['رقم المادة'], r['عدد الطلبة'], r['السبب']) for r in rows],
+            [
+                ('L', 2, 'عدد طلبة قليل'),
+                ('M', 4, 'لم تتسع لها الجداول'),
+                ('N', 0, 'لا يوجد طلبة'),
+                ('O', '', 'غير مفعّلة'),
+            ],
+        )
 
 
 class NoRoomTests(unittest.TestCase):
     def test_no_room_is_only_for_activities_without_class_meetings(self):
         from college_optimizer.core.shared.errors import InputError
         from college_optimizer.core.shared.sections import with_course_rooms
+
         data = rooms_fixture()
-        data['sections'].append(dict(id='P', course_code='P', name_ar='مشروع تخرج', status='no_meeting_days',
-                                     room_free_activity=True, students=5))
+        data['sections'].append(
+            dict(
+                id='P',
+                course_code='P',
+                name_ar='مشروع تخرج',
+                status='no_meeting_days',
+                room_free_activity=True,
+                students=5,
+            )
+        )
         self.assertEqual(with_course_rooms(data, {'P': 'no_room'})['sections'], data['sections'])
         with self.assertRaisesRegex(InputError, 'no_room is for graduation projects'):
             with_course_rooms(data, {'C': 'no_room'})
@@ -152,6 +190,7 @@ class NoRoomTests(unittest.TestCase):
 class OnlineRoomTests(unittest.TestCase):
     def test_online_moves_a_course_out_of_its_room_and_back(self):
         from college_optimizer.core.shared.sections import with_course_rooms
+
         data = rooms_fixture()
         online = with_course_rooms(data, {'C': 'online'})
         section = next(s for s in online['sections'] if s['id'] == 'C_1')

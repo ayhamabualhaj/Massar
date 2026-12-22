@@ -65,7 +65,7 @@ def load_limits(difficulty, completed=None, remaining=None, outside=None):
     college = shares[rule][:2] if rule in shares else None
     if outside is None:
         if rule == "first_year":
-            # Aim for 6 college hours; related courses join only when requested.
+            # Aim for 6 college hours; related courses join only when requested or failed before.
             c_low, _, c_target = FIRST_YEAR_COLLEGE
             return Load(term, (c_low, high, c_target), college, True, rule)
         if rule == "regular":

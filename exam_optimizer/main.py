@@ -1,4 +1,4 @@
-"""Exam planner entry point: python main.py --type midterm (or final)."""
+"""Exam planner entry point: python main.py --profile midterm (or final; profiles are in massar_data/input/exams.json)."""
 
 import sys
 

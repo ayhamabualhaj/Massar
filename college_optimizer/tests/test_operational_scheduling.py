@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -21,9 +22,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def with_rules(**rules):
     """An edit for copy_input that changes some of the college's rules."""
+
     def edit(name, body):
         return dict(body, **rules) if name == 'rules.json' else None
+
     return edit
+
+
+def setUpModule():
+    # These tests check where runs go by default, so the developer's own setting must not apply.
+    os.environ.pop('MASSAR_STATE_DIR', None)
 
 
 class DepartmentTests(unittest.TestCase):
@@ -35,13 +43,18 @@ class DepartmentTests(unittest.TestCase):
             source.write_text(json.dumps(fixture((10,))))
             out = root / 'out'
             args = ['--input', str(source), '--fixed-sections', '--output', str(out)]
-            with patch('college_optimizer.cli.main.__file__', str(root / 'cli/main.py')), patch.dict(
-                    'os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}), using_input(folder):
+            with (
+                patch('college_optimizer.cli.main.__file__', str(root / 'cli/main.py')),
+                patch.dict('os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}),
+                using_input(folder),
+            ):
                 for flags, seconds in [([], 30), (['--total-seconds', '12'], 12), (['--seconds', '45'], 45)]:
                     with self.subTest(flags=flags):
                         self.assertEqual(main(args + flags), 0)
                         result = next((root / 'state').glob('*/result.json'))
-                        self.assertEqual(json.loads(result.read_text())['run_metadata']['time_budget_seconds'], seconds)
+                        self.assertEqual(
+                            json.loads(result.read_text())['run_metadata']['time_budget_seconds'], seconds
+                        )
                 copy_input(folder, with_rules(time_limit_minutes=-1))
                 self.assertEqual(main(args), 2)
                 error = next((root / 'state').glob('*/runs/*/error.json'))
@@ -51,8 +64,11 @@ class DepartmentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             folder = copy_input(root / 'input', with_rules(demand_source='students'))
-            with patch('college_optimizer.cli.main.__file__', str(root / 'cli/main.py')), patch.dict(
-                    'os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}), using_input(folder):
+            with (
+                patch('college_optimizer.cli.main.__file__', str(root / 'cli/main.py')),
+                patch.dict('os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}),
+                using_input(folder),
+            ):
                 self.assertEqual(main(['--output', str(root / 'out')]), 2)
                 error = next((root / 'state').glob('*/runs/*/error.json'))
                 self.assertIn('student records program was not found', json.loads(error.read_text())['error'])
@@ -70,53 +86,96 @@ class DepartmentTests(unittest.TestCase):
 
     def test_shared_headcount_cannot_hide_overbooking(self):
         data = fixture((20, 20), capacity=10)
-        data['shared_classes'] = [dict(id='SH', section_ids=['C_1','C_2'], students=1)]
+        data['shared_classes'] = [dict(id='SH', section_ids=['C_1', 'C_2'], students=1)]
         with self.assertRaisesRegex(InputError, 'shared enrollment'):
             solve(data, plan_sections=False)
 
     def test_training_alone_for_registrations(self):
         data = fixture()
-        data['sections'].append(dict(id='FT', course_code='FT', section_number=1, name_ar='Renamed',
-            status='no_meeting_days', room_free_activity=True, activity_type='field_training'))
+        data['sections'].append(
+            dict(
+                id='FT',
+                course_code='FT',
+                section_number=1,
+                name_ar='Renamed',
+                status='no_meeting_days',
+                room_free_activity=True,
+                activity_type='field_training',
+            )
+        )
         with self.assertRaisesRegex(InputError, 'taken alone'):
-            with_course_requests(data, [dict(id='anon', students=1, course_codes=['FT','C'])])
+            with_course_requests(data, [dict(id='anon', students=1, course_codes=['FT', 'C'])])
 
     def test_teacher_reach_counts_only_open_sections(self):
         data = fixture((10,), capacity=30)
         data['rooms'].append(dict(data['rooms'][0], id='SMALL', capacity=5))
         data['sections'][0]['teacher_ids'] = ['A']
-        data['sections'].append(dict(data['sections'][0], id='B1', course_code='B', students=5, teacher_ids=['B']))
-        data.update(teachers_enabled=True, teachers=[
-            dict(id='A', base_weekly_minutes=240, max_extra_minutes=0, max_weekly_minutes=240),
-            dict(id='B', base_weekly_minutes=60, max_extra_minutes=60, max_weekly_minutes=120)])
+        data['sections'].append(
+            dict(data['sections'][0], id='B1', course_code='B', students=5, teacher_ids=['B'])
+        )
+        data.update(
+            teachers_enabled=True,
+            teachers=[
+                dict(id='A', base_weekly_minutes=240, max_extra_minutes=0, max_weekly_minutes=240),
+                dict(id='B', base_weekly_minutes=60, max_extra_minutes=60, max_weekly_minutes=120),
+            ],
+        )
         result = solve(data, optimize=False)
         self.assertTrue(result['section_plan']['minimum_proven'])
         self.assertEqual(result['section_plan']['opened_sections'], 2)
 
     def test_supervision_counts_toward_load(self):
-        data = fixture((10,10))
-        data.update(teachers_enabled=True, teachers=[dict(id='A',max_weekly_minutes=300)],
-                    supervision=[dict(section_id='project',teacher_id='A',weekly_minutes=60)])
+        data = fixture((10, 10))
+        data.update(
+            teachers_enabled=True,
+            teachers=[dict(id='A', max_weekly_minutes=300)],
+            supervision=[dict(section_id='project', teacher_id='A', weekly_minutes=60)],
+        )
         for s in data['sections']:
-            s['teacher_ids']=['A']
-        data['sections'].append(dict(id='project',name_ar='Project',course_code='P',section_number=1,
-            status='no_meeting_days',room_free_activity=True,activity_type='graduation_project',students=3))
-        result=solve(data,plan_sections=False)
+            s['teacher_ids'] = ['A']
+        data['sections'].append(
+            dict(
+                id='project',
+                name_ar='Project',
+                course_code='P',
+                section_number=1,
+                status='no_meeting_days',
+                room_free_activity=True,
+                activity_type='graduation_project',
+                students=3,
+            )
+        )
+        result = solve(data, plan_sections=False)
         self.assertTrue(result['has_solution'])
-        data['teachers'][0]['max_weekly_minutes']=299
-        self.assertFalse(solve(data,plan_sections=False)['has_solution'])
+        data['teachers'][0]['max_weekly_minutes'] = 299
+        self.assertFalse(solve(data, plan_sections=False)['has_solution'])
 
     def test_project_supervisors_are_added_after_solving_and_checked(self):
         data = fixture((10, 10))
-        data.update(teachers_enabled=True, supervision=[], teachers=[
-            dict(id='A', base_weekly_minutes=300, max_extra_minutes=0),
-            dict(id='B', base_weekly_minutes=60, max_extra_minutes=60)])
+        data.update(
+            teachers_enabled=True,
+            supervision=[],
+            teachers=[
+                dict(id='A', base_weekly_minutes=300, max_extra_minutes=0),
+                dict(id='B', base_weekly_minutes=60, max_extra_minutes=60),
+            ],
+        )
         for s in data['sections']:
             s['teacher_ids'] = ['A']
         for n in (1, 2):
-            data['sections'].append(dict(id=f'project_{n}', name_ar='Project', course_code='P',
-                section_number=n, status='no_meeting_days', room_free_activity=True,
-                activity_type='graduation_project', students=5, teacher_ids=['A', 'B']))
+            data['sections'].append(
+                dict(
+                    id=f'project_{n}',
+                    name_ar='Project',
+                    course_code='P',
+                    section_number=n,
+                    status='no_meeting_days',
+                    room_free_activity=True,
+                    activity_type='graduation_project',
+                    students=5,
+                    teacher_ids=['A', 'B'],
+                )
+            )
         result = solve(data, plan_sections=False)
         self.assertTrue(result['has_solution'])
         assign_project_supervision(data, result)
@@ -134,9 +193,18 @@ class DepartmentTests(unittest.TestCase):
         for s in data['sections']:
             s['teacher_ids'] = ['A']
         for n in range(1, 5):
-            data['sections'].append(dict(id=f'project_{n}', name_ar='Project', course_code='P',
-                section_number=n, status='no_meeting_days', room_free_activity=True,
-                activity_type='graduation_project', students=5))
+            data['sections'].append(
+                dict(
+                    id=f'project_{n}',
+                    name_ar='Project',
+                    course_code='P',
+                    section_number=n,
+                    status='no_meeting_days',
+                    room_free_activity=True,
+                    activity_type='graduation_project',
+                    students=5,
+                )
+            )
             data['supervision'].append(dict(section_id=f'project_{n}', teacher_id='A', weekly_minutes=60))
         with self.assertRaisesRegex(InputError, 'A: supervises 4 graduation project teams; the limit is 3'):
             prepare(data)
@@ -145,12 +213,12 @@ class DepartmentTests(unittest.TestCase):
 
     def test_invalid_import_records_error_without_publication(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path=Path(tmp)
-            (path/'input.json').write_text('{')
-            self.assertEqual(main(['--input',str(path/'input.json'),'--output',str(path/'out')]),2)
-            [error]=list(path.glob('extra information/out/runs/*/error.json'))
+            path = Path(tmp)
+            (path / 'input.json').write_text('{')
+            self.assertEqual(main(['--input', str(path / 'input.json'), '--output', str(path / 'out')]), 2)
+            [error] = list(path.glob('extra information/out/runs/*/error.json'))
             self.assertIn('input.json', json.loads(error.read_text())['error'])
-            self.assertFalse((path/'out/timetable.csv').exists())
+            self.assertFalse((path / 'out/timetable.csv').exists())
 
 
 if __name__ == '__main__':

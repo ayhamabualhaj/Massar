@@ -1,33 +1,83 @@
 {
  "schema_version": 1,
- "exams": {
+ "profiles": {
   "midterm": {
    "start_date": "2026-11-15",
    "end_date": "2026-11-26",
    "duration_minutes": 60,
    "day_start": "09:00",
    "day_end": "17:00",
-   "break_minutes": 30,
+   "break_minutes": 0,
    "weekdays_off": [
     6,
     7
    ],
    "dates_off": [],
-   "max_exams_per_day": 2
+   "max_exams_per_day": 2,
+   "rooms_busy_with_lectures": true,
+   "computer_exams": [
+    "0511234",
+    "0511336",
+    "0512443",
+    "0612118",
+    "0612215",
+    "0612223",
+    "0612317",
+    "0612329",
+    "0612333",
+    "0612347",
+    "0612414",
+    "0612491",
+    "0613102",
+    "0613434",
+    "0613457",
+    "0613491",
+    "0614491",
+    "0615204",
+    "0615206",
+    "0615208",
+    "0615435",
+    "0615491"
+   ]
   },
   "final": {
    "start_date": "2027-01-10",
    "end_date": "2027-01-21",
-   "duration_minutes": 90,
+   "duration_minutes": 60,
    "day_start": "09:00",
    "day_end": "17:00",
-   "break_minutes": 30,
+   "break_minutes": 0,
    "weekdays_off": [
     6,
     7
    ],
    "dates_off": [],
-   "max_exams_per_day": 2
+   "max_exams_per_day": 2,
+   "rooms_busy_with_lectures": false,
+   "computer_exams": [
+    "0511234",
+    "0511336",
+    "0512443",
+    "0612118",
+    "0612215",
+    "0612223",
+    "0612317",
+    "0612329",
+    "0612333",
+    "0612347",
+    "0612414",
+    "0612491",
+    "0613102",
+    "0613434",
+    "0613457",
+    "0613491",
+    "0614491",
+    "0615204",
+    "0615206",
+    "0615208",
+    "0615435",
+    "0615491"
+   ]
   }
  }
 }

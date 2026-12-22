@@ -178,7 +178,7 @@ def _restaff_previous(data, hints, result, seconds, workers, optimize):
 
     previous = _previous_sections(data, hints)
     if previous is None:
-        return
+        return None
     ctx, hint, effective = previous
     _refresh_teachers(effective, data)
     starts = [{k: v for k, v in a.items() if k != 'teacher_id'} for a in hints.get('assignments', [])]
@@ -187,10 +187,10 @@ def _restaff_previous(data, hints, result, seconds, workers, optimize):
             effective, optimize=optimize, seconds=max(0.001, seconds), hints=starts, workers=workers
         )
     except TimeoutError:
-        return
+        return None
     if not stage['has_solution']:
         result['diagnostics'].append(f'The previous sections could not be re-staffed ({stage["status"]}).')
-        return
+        return None
     lower = result.get('required_sections_lower_bound') or 0
     result.update(
         status='FEASIBLE',
@@ -342,5 +342,3 @@ def _compact_plan(data, optimize, seconds, hints, beginning, workers):
         result, effective = retry, alternative
     result['staffing_retried'] = True
     return result, effective
-
-

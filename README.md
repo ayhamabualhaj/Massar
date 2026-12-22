@@ -3,24 +3,31 @@
 This repository is one project in four folders:
 
 - **[college_optimizer/](college_optimizer/README.md)** is the faculty timetabler. It plans sections and assigns times, rooms and teachers for the IT college, then publishes a checked timetable.
-- **[student_optimizer/](student_optimizer/PLAN.md)** is the student schedule planner (planned). Each student gets a few clash-free weekly schedules built from the published college timetable, ranked by the student's own preferences.
+- **[student_optimizer/](student_optimizer/README.md)** is the student schedule planner. Each student gets one clash-free weekly schedule built from the published college timetable, arranged by the student's own preferences.
 
 The student planner only reads the college optimizer's published output and settings. It never changes them.
 
-- **[exam_optimizer/](exam_optimizer/README.md)** is the exam planner. It plans the midterm or the final exams of the college's courses inside the period in `massar_data/input/exams.json`, with no student sitting two exams at once, and writes them to `massar_data/output/exam/`.
+- **[exam_optimizer/](exam_optimizer/README.md)** is the exam planner. It plans the exams of the college's courses for one profile (midterm or final) in `massar_data/input/exams.json`: computer exams in labs, paper exams in classrooms, and during midterms only the rooms with no lecture, with no student sitting two exams at once, and writes them to `massar_data/output/exam/`.
 
-- **[massar_data/](massar_data/README.md)** holds what goes in and what comes out. `massar_data/input/` is the university's data (courses, study plans, students, teachers, rooms), with the code that defines and checks its format; both optimizers read the data only through it. `massar_data/output/` is what they publish: the college timetable in `output/college/` (`timetable.csv`, `courses_not_offered.csv`), the university timetable `output/university_timetable.csv` (the college timetable plus the other faculties' sections, built once and shared by every student), and, in `output/student/`, the chosen student's `schedule.csv` and `eligible_courses.csv`, the timetable check (`timetable_check.csv`) and the course demand built from the student records (`course_requests.json`), which the college reads in students mode. Each optimizer writes only into its own `output/` folder and reads only from the other's. Its README and JSON Schemas are the contract with the university database: they say exactly what the database must send. Check the data with `.venv/bin/python -m massar_data check`.
+- **[massar_data/](massar_data/README.md)** holds what goes in and what comes out. `massar_data/input/` is the university's data (courses, study plans, students, teachers, rooms), with the code that defines and checks its format; all three planners read the data only through it. `massar_data/output/` is what they publish: the college timetable in `output/college/` (`timetable.csv`, `courses_not_offered.csv`), the university timetable `output/university_timetable.csv` (the college timetable plus the other faculties' sections, built once and shared by every student), and, in `output/student/`, the chosen student's `schedule.csv` and `eligible_courses.csv`, the timetable check (`timetable_check.csv`) and the course demand built from the student records (`course_requests.json`), which the college reads in students mode. Each optimizer writes only into its own `output/` folder and reads only from the other's. Its README and JSON Schemas are the contract with the university database: they say exactly what the database must send. Check the data with `.venv/bin/python -m massar_data check`.
 
-Both projects use the virtual environment at `.venv/` in this folder. Each has a `main.py`. Run either one from this folder:
+The three planners share the virtual environment at `.venv/` in this folder. Each has a `main.py`. Run them from this folder:
 
 ```bash
-.venv/bin/python main.py                              # both: publish the timetable, then plan the student
+.venv/bin/python main.py                              # publish the college and university timetables
+.venv/bin/python main.py --student 2004_AI_004        # ... then plan that student
+.venv/bin/python main.py --exams midterm              # ... then plan that exam profile
 cd college_optimizer && ../.venv/bin/python main.py   # only build and publish the college timetable
-cd student_optimizer && ../.venv/bin/python main.py   # only plan a student's week from it
+cd student_optimizer && ../.venv/bin/python main.py   # only plan a student's week from it (add --student ID)
+cd exam_optimizer && ../.venv/bin/python main.py --profile midterm   # only plan the exams
 ```
 
+On a new clone (or after someone edits `timetable.csv` by hand) the college optimizer stops at
+the start, because the existing timetable was not published on this computer. Add
+`--replace-edited` to let the run replace it.
+
 The root `main.py` runs the college optimizer and, when it succeeds and a student is given
-with `--student 2004_AI_004`, the student planner for that student. With `demand_source` set to `students` in
+with `--student 2004_AI_004`, the student planner for that student. A wrong student or profile name stops it before the first step. With `demand_source` set to `students` in
 `massar_data/input/rules.json`, it first chooses every student's courses from the
 student records, builds the timetable from them, and checks every student against it. The college solver can take up to
 `time_limit_minutes` in `massar_data/input/rules.json`. To try another student without

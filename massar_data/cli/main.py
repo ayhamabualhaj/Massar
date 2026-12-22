@@ -27,10 +27,10 @@ def check(folder) -> int:
         f'{data.rules.current_semester}, demand from {data.rules.demand_source}'
     )
     print(f'  fingerprint {data.fingerprint}')
-    for kind in ('midterm', 'final'):
-        period = getattr(exams, kind)
-        dates = f'{period.start_date} to {period.end_date}' if period else 'no dates yet'
-        print(f'  {kind} exams: {dates}')
+    for name, profile in exams.items():
+        print(
+            f'  exam profile {name}: {profile.start_date} to {profile.end_date}, {profile.duration_minutes} minutes'
+        )
     return 0
 
 

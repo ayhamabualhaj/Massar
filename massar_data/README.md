@@ -1,8 +1,7 @@
 # Massar data: input and output
 
-[`input/`](input) holds the data Massar takes from the university database. Both optimizers (the
-college timetabler and the student planner) read these eight files and nothing else for this
-data. The Python files next to it define the format and check it. The database team's job is to write these files in this exact format. Massar's job is
+[`input/`](input) holds the data Massar takes from the university database. The planners
+(college, student and exam) read these files and nothing else for this data. The Python files next to it define the format and check it. The database team's job is to write these files in this exact format. Massar's job is
 everything after that.
 
 The database holds two kinds of data, and both arrive in these files: the university's records
@@ -27,25 +26,25 @@ unchanged.
 | [`major_students.json`](input/major_students.json) | how many students each major has (for the forecast) | 891 students |
 | [`outside_sections.json`](input/outside_sections.json) | the sections other faculties teach for the college's students (calculus, physics, English for IT...) | 16 sections, estimated times |
 
-A ninth file, [`exams.json`](input/exams.json), holds the midterm and final exam periods. Only
+A ninth file, [`exams.json`](input/exams.json), holds the exam profiles (midterm, final). Only
 the exam planner reads it (`load_exams()`), and it is not part of the input fingerprint, so
 changing an exam date never makes the college timetable look out of date. See [exams.json](#examsjson).
 
 ## output/
 
-What Massar calculates from that data. It is also the channel between the two optimizers:
-each one writes only into its own folder and reads only from the other's, so neither depends
+What Massar calculates from that data. It is also the channel between the planners:
+each one writes only into its own folder and reads only from the others', so neither depends
 on how the other's code is laid out. Nothing in `output/` ever goes back into `input/`.
 
 | File | What it holds | Written by | Read by |
 |---|---|---|---|
-| [`output/college/timetable.csv`](output/college/timetable.csv) | the published college timetable | the college optimizer, after a run passes every check | the student planner |
+| [`output/college/timetable.csv`](output/college/timetable.csv) | the published college timetable | the college optimizer, after a run passes every check | the student planner, the exam planner |
 | `output/college/courses_not_offered.csv` | courses the run did not offer, and why | the college optimizer | people |
 | [`output/university_timetable.csv`](output/university_timetable.csv) | the college timetable plus the outside sections (`input/outside_sections.json`): every section an IT student can choose from. The same for every student, so it is built once | the student side, right after the college publishes; rebuilt automatically when older than its sources | the student planner, the check, the website |
 | `output/student/course_requests.json` | the course demand built from the student records | the student planner's demand step | the college optimizer, when `demand_source` is `students` |
-| `output/student/timetable_check.csv` | every student checked against the published timetable | the student planner's check | people |
+| `output/student/timetable_check.csv` | every student checked against the published timetable | the student planner's check | the exam planner, people |
 | `output/student/schedule.csv` | the weekly schedule of the student chosen for the run | the student planner | people |
-| `output/exam/<type>_schedule.csv`, `<type>_students.csv` | the midterm or final exam schedule, and every student's exams | the exam planner | people |
+| `output/exam/<profile>/schedule.csv`, `rooms.csv`, `students.csv` (`midterm/`, `final/`) | the exam schedule of one profile, each room's exams, and every student's exams | the exam planner | people |
 | `output/student/eligible_courses.csv` | that student's eligible courses: in the schedule, not chosen, or not offered this term | the student planner | people |
 
 ```
@@ -59,7 +58,7 @@ output/student/schedule.csv        ◄── plan a student ◄─────�
 
 The demand is rebuilt before every students-mode college run, and each run keeps its own copy
 in the college's run store. The college timetable and the university timetable are tracked in
-Git; `output/student/` is not (it changes every run).
+Git; `output/student/` and `output/exam/` are not (they change with every run and list every student).
 Each run's full details (result, input snapshot, reports) stay in the optimizer's private run
 store, not here.
 
@@ -256,7 +255,6 @@ default shown. Switches are JSON `true` or `false`.
 | `minimum_course_fill_percent` | 0 to 99 | 0 | a course is not opened at all when its students fill less than this share of the smallest room it may use. Online courses, projects and field training always stay open |
 | `students_may_miss_courses` | switch | `false` | `true` lets a student group leave out a course that cannot fit its week (taken later or outside the college) instead of opening extra sections. The search still misses as few as it can, and lists them under `missed_courses` |
 | `sections_may_have_no_teacher` | switch | `false` | `true` publishes a section no qualified teacher has room for without a teacher (`غير مسند`) instead of stopping. It happens only when no full staffing exists |
-| `registration_percent` | 1 to 100 | 100 | no longer used: demand in `students` mode is each student's own course list |
 
 ## major_students.json
 
@@ -337,21 +335,27 @@ These are Massar's working files. They stay with Massar and the database does no
 ## exams.json
 
 ```json
-{"schema_version": 1, "exams": {
+{"schema_version": 1, "profiles": {
   "midterm": {"start_date": "2026-11-15", "end_date": "2026-11-26", "duration_minutes": 60,
-              "weekdays_off": [6, 7, 3], "dates_off": [{"date": "2026-11-18", "reason": "يوم وطني"}]},
-  "final": null}}
+              "weekdays_off": [6, 7], "dates_off": [{"date": "2026-11-18", "reason": "يوم وطني"}],
+              "rooms_busy_with_lectures": true, "computer_exams": ["0612112"]},
+  "final":   {"start_date": "2027-01-10", "end_date": "2027-01-21", "duration_minutes": 60,
+              "weekdays_off": [6, 7]}}}
 ```
 
-`midterm` and `final` are separate periods; either may be `null` while its dates are not known.
-Exams run Sunday to Thursday. Friday and Saturday are off because they are listed in `weekdays_off` (6 and 7), like any other weekday off; take one out and it becomes an exam day.
+Each profile is planned on its own (`--profile midterm`). Profile names use letters, digits,
+`_` and `-`; add as many as needed. Every day of the period has exams except the weekdays in
+`weekdays_off` (Friday and Saturday are off because they are listed) and the dates in `dates_off`.
 
 | Field | Required | Meaning |
 |---|---|---|
 | `start_date`, `end_date` | yes | the period, `YYYY-MM-DD`, both included |
-| `duration_minutes` | no, default 60 (midterm) / 90 (final) | how long each exam lasts |
+| `duration_minutes` | yes | how long each exam lasts |
+| `start_times` | no | the times an exam may start each day, such as `["08:30", "10:00"]`; at least one exam length apart. When given, `day_start`, `day_end` and `break_minutes` are not used |
 | `day_start`, `day_end` | no, default `09:00` / `17:00` | the first exam starts at `day_start`, the last ends by `day_end` |
-| `break_minutes` | no, default 30 | the gap between two exams |
+| `break_minutes` | no, default 0 | the gap between two exams; 0 runs them back to back |
 | `weekdays_off` | no | weekdays with no exams for the whole period: 1 = Sunday ... 7 = Saturday. List Friday (6) and Saturday (7) here |
 | `dates_off` | no | single days with no exams, each `{"date", "reason"}`; must be inside the period |
 | `max_exams_per_day` | no, default 2 | the most exams one student may sit in a day |
+| `rooms_busy_with_lectures` | no, default `false` | `true` while lectures still run (midterms): a room with a lecture at that time is not used. Students may miss a lecture for an exam |
+| `computer_exams` | no | courses (all in `courses.json`) whose exam is on computers, in a lab (`rooms.json` type `computer_lab`); every other exam is on paper, in a classroom |

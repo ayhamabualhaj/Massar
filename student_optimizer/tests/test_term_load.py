@@ -1,9 +1,11 @@
 """Term-load rules: whole-term limits and the scheduled and college shares."""
 import unittest
+from dataclasses import replace
 
-from student_optimizer import parse_request
+from student_optimizer import parse_request, plan
 from student_optimizer.core.load import load_limits, outside_suggestion, resolve_load
 from student_optimizer.core.planner import _credit_rule
+from test_planner import section, timetable
 
 
 def profile(settings=None, **fields):
@@ -97,6 +99,16 @@ class TermLoad(unittest.TestCase):
         self.assertEqual(req.target_credits, 12)
         with self.assertRaisesRegex(ValueError, "3–9"):
             resolve_load(profile({"target_credits": 12}), completed=0)
+
+    def test_first_year_retakes_a_failed_related_course(self):
+        table = timetable(section("A", 1, 1, 500, 560), section("B", 1, 2, 500, 560),
+                          section("R", 1, 3, 500, 560))
+        table = replace(table, course_types={"R": "related"})
+        def courses(history):
+            result = plan(table, parse_request({"program_id": "T", "previously_enrolled": history}))
+            return {s["code"] for s in result["options"][0]["sections"]}
+        self.assertEqual(courses([]), {"A", "B"})  # A new student: related only when requested.
+        self.assertEqual(courses([{"course_code": "R", "status": "failed"}]), {"A", "B", "R"})
 
     def test_explicit_limits_override_the_rules(self):
         req = profile({"credit_limits": {"min": 12, "max": 18}}, remaining_hours=21)

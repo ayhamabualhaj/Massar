@@ -118,7 +118,9 @@ def prepare_scenario(
     projected_again = bool(recorded.get('enabled'))
     fresh = saved is None or projected_again
     if fresh and fixed_sections:
-        raise ScenarioOptionError('--fixed-sections requires a fixed section input, not an intake-demand snapshot.')
+        raise ScenarioOptionError(
+            '--fixed-sections requires a fixed section input, not an intake-demand snapshot.'
+        )
     if saved is None:
         rules = inputs.rules()
         shared, college_rules = reference.settings(), _college_rules(rules)

@@ -1,8 +1,9 @@
 """Read what the exam planner needs from massar_data.
 
-- ``input/exams.json``: the period (dates, days off, exam length);
+- ``input/exams.json``: the exam profiles (dates, days off, exam length, computer exams...);
 - ``input/courses.json`` and ``input/rooms.json``: course names and kinds, the rooms;
-- ``output/college/timetable.csv``: the courses that run this term (each gets an exam);
+- ``output/college/timetable.csv``: the courses that run this term (each gets an exam) and the
+  rooms their lectures take each week;
 - ``output/student/timetable_check.csv``: each student's courses this term (who sits which exam).
 """
 
@@ -10,26 +11,65 @@ import csv
 from collections import defaultdict
 from pathlib import Path
 
-from exam_optimizer.models.exams import Exam, Room
-from massar_data import InputError, load_exams, load_input, output_folder
-from massar_data.models.contract import ExamPeriod
+from exam_optimizer.core.calendar import minutes
+from exam_optimizer.models.exams import Exam, Lecture, Room
+from massar_data import OUTPUT_FOLDER, InputError, input_folder, load_exams, load_input, output_folder
+from massar_data.models.contract import ExamProfile
 
 COLLEGE_TIMETABLE = output_folder('college') / 'timetable.csv'
 TIMETABLE_CHECK = output_folder('student') / 'timetable_check.csv'
+CHECK_INPUTS = ('students.json', 'programs.json', 'courses.json', 'outside_sections.json')
+STUDENT_CODE = OUTPUT_FOLDER.parents[1] / 'student_optimizer'
 NO_EXAM_KINDS = ('field_training', 'graduation_project')
 """Courses with no written exam."""
+LAB_TYPE = 'computer_lab'
+"""The rooms.json type of the rooms computer exams are held in."""
+WEEKDAYS = {
+    'أحد': 1,
+    'إثنين': 2,
+    'اثنين': 2,
+    'ثلاثاء': 3,
+    'أربعاء': 4,
+    'اربعاء': 4,
+    'خميس': 5,
+    'جمعة': 6,
+    'سبت': 7,
+}
 
 
-def period(kind: str) -> ExamPeriod:
-    """The midterm or final period from exams.json. Raises InputError when it has no dates yet."""
-    found = getattr(load_exams(), kind)
-    if found is None:
-        raise InputError(f'exams.json: the {kind} period has no dates yet.')
-    return found
+def profile_names() -> list[str]:
+    return list(load_exams())
+
+
+def profile(name: str) -> ExamProfile:
+    """One profile of exams.json by name. Raises InputError for an unknown name."""
+    profiles = load_exams()
+    if name not in profiles:
+        raise InputError(f'exams.json has no profile {name!r}; profiles: {", ".join(profiles)}.')
+    return profiles[name]
 
 
 def rooms() -> list[Room]:
-    return [Room(room.room_id, room.name, room.capacity) for room in load_input().rooms]
+    return [
+        Room(room.room_id, room.name, room.capacity, room.type == LAB_TYPE) for room in load_input().rooms
+    ]
+
+
+def lectures(timetable: Path = COLLEGE_TIMETABLE) -> list[Lecture]:
+    """Every weekly lecture in a college room, from the published timetable. Rows with no room
+    (online, projects) or a room not in rooms.json take no room."""
+    by_name = {room.name: room.room_id for room in load_input().rooms}
+    found = []
+    for row in _rows(timetable):
+        room_id = by_name.get(row['القاعة'].strip())
+        if room_id is None:
+            continue
+        start, end = minutes(row['من']), minutes(row['إلى'])
+        for day in row['الأيام'].split('،'):
+            if day.strip() not in WEEKDAYS:
+                raise ValueError(f'{timetable}: unknown day {day!r} for {row["رقم المادة"]}.')
+            found.append(Lecture(room_id, WEEKDAYS[day.strip()], start, end))
+    return found
 
 
 def _rows(path: Path) -> list[dict]:
@@ -75,13 +115,26 @@ def student_courses(check: Path = TIMETABLE_CHECK) -> dict[str, list[str]]:
     return courses
 
 
-def check_is_older_than_timetable() -> bool:
-    """True when the timetable was published after the check ran, so the check may be out of date."""
-    return TIMETABLE_CHECK.exists() and TIMETABLE_CHECK.stat().st_mtime < COLLEGE_TIMETABLE.stat().st_mtime
+def _check_sources() -> list[Path]:
+    """What the timetable check is worked out from: the timetable, the input files and the
+    student planner's own rules (its code)."""
+    files = [COLLEGE_TIMETABLE, *(input_folder() / name for name in CHECK_INPUTS)]
+    for folder in ('core', 'models', 'adapters', 'cli'):
+        files += sorted((STUDENT_CODE / folder).rglob('*.py'))
+    return files
 
 
-def exams(student_courses: dict[str, list[str]], timetable: Path = COLLEGE_TIMETABLE) -> list[Exam]:
-    """One exam per course in the timetable that has a written exam and at least one student."""
+def newer_than_check(check: Path = TIMETABLE_CHECK, sources: list[Path] | None = None) -> list[Path]:
+    """The sources changed after the check ran. Any means its course lists may be out of date."""
+    ran = check.stat().st_mtime
+    return [p for p in (_check_sources() if sources is None else sources) if p.stat().st_mtime > ran]
+
+
+def exams(
+    student_courses: dict[str, list[str]], computer_exams: list[str], timetable: Path = COLLEGE_TIMETABLE
+) -> list[Exam]:
+    """One exam per course in the timetable that has a written exam and at least one student.
+    The courses in ``computer_exams`` are on computers; the rest on paper."""
     catalog = {course.code: course for course in load_input().courses}
     counts = defaultdict(int)
     for own in student_courses.values():
@@ -92,5 +145,5 @@ def exams(student_courses: dict[str, list[str]], timetable: Path = COLLEGE_TIMET
         course = catalog.get(code)
         if course is None or course.kind in NO_EXAM_KINDS or not counts[code]:
             continue
-        result.append(Exam(code, course.name, counts[code]))
+        result.append(Exam(code, course.name, counts[code], code in computer_exams))
     return result

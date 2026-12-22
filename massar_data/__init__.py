@@ -3,7 +3,7 @@
 from massar_data import load_input, output_folder
 data = load_input()               # massar_data/input/, or $MASSAR_INPUT, checked against the contract
 output_folder('college')          # massar_data/output/college/: the published college timetable
-exams = load_exams()              # massar_data/input/exams.json: the midterm and final periods
+exams = load_exams()              # massar_data/input/exams.json: the exam profiles (midterm, final)
 """
 
 from massar_data.adapters.loader import (

@@ -13,7 +13,7 @@ from massar_data.models.contract import (
     FILES,
     SCHEMA_VERSION,
     CoursesFile,
-    Exams,
+    ExamProfile,
     ExamsFile,
     InputData,
     MajorStudents,
@@ -191,11 +191,16 @@ def _load(folder: Path) -> InputData:
     )
 
 
-def load_exams(folder: Path | str | None = None) -> Exams:
-    """Read and check ``exams.json``: the midterm and final periods. Raises :class:`InputError`.
+def load_exams(folder: Path | str | None = None) -> dict[str, ExamProfile]:
+    """Read and check ``exams.json``: the exam profiles by name. Raises :class:`InputError`.
 
     Read apart from :func:`load_input`: only the exam planner needs it, and the timetable's
     fingerprint does not change when an exam date does.
     """
     exams, _ = _read(input_folder(folder), EXAMS_FILE, ExamsFile)
-    return exams.exams
+    known = {course.code for course in load_input(folder).courses}
+    for name, profile in exams.profiles.items():
+        unknown = sorted(set(profile.computer_exams) - known)
+        if unknown:
+            raise InputError(f'{EXAMS_FILE}: {name}: computer_exams not in courses.json: {unknown}.')
+    return exams.profiles

@@ -142,7 +142,9 @@ def write_group_reports(data, result, directory, allow_unscheduled=False):
     closed_codes = {row['course_code'] for row in data.get('closed_courses', [])}
     for code in set(in_input) | set(assigned):
         if assigned[code] != in_input[code] - missed[code]:
-            raise ValueError(f'{code}: exported group enrollment differs from the input groups less missed courses.')
+            raise ValueError(
+                f'{code}: exported group enrollment differs from the input groups less missed courses.'
+            )
     coverage = []
     closed_total = 0
     for row in data['group_inference']['course_coverage']:

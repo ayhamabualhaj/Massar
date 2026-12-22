@@ -1,4 +1,5 @@
 """Minimum section fill."""
+
 import unittest
 from pathlib import Path
 
@@ -24,8 +25,9 @@ class MinimumFillTests(unittest.TestCase):
     def test_planner_never_opens_an_under_filled_section(self):
         # 105 students and 100-seat rooms: without the rule a 5-student section is allowed.
         data = fixture((105,), capacity=100)
-        data['groups'] = [dict(id=f'G{i}', students=n, section_ids=['C_1'], splittable=True)
-                          for i, n in enumerate((100, 5))]
+        data['groups'] = [
+            dict(id=f'G{i}', students=n, section_ids=['C_1'], splittable=True) for i, n in enumerate((100, 5))
+        ]
         data['minimum_section_fill'] = 0.2
         result = solve(data, seconds=5)
         self.assertTrue(result['has_solution'], result['diagnostics'])

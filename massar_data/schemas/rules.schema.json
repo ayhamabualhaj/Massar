@@ -85,14 +85,6 @@
           "description": "True lets a section be published without a teacher when none is free.",
           "title": "Sections May Have No Teacher",
           "type": "boolean"
-        },
-        "registration_percent": {
-          "default": 100,
-          "description": "Forecast only: the share of projected students expected to register.",
-          "maximum": 100,
-          "minimum": 1,
-          "title": "Registration Percent",
-          "type": "integer"
         }
       },
       "required": [

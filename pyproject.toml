@@ -14,8 +14,8 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["massar_data", "college_optimizer", "student_optimizer", "exam_optimizer"]
 exclude = [
-    "college_optimizer/data", "college_optimizer/tests", "college_optimizer/extra information", "college_optimizer/college_output",
-    "student_optimizer/tests", "student_optimizer/examples", "exam_optimizer/tests",
+    "college_optimizer/data", "college_optimizer/tests", "college_optimizer/extra information",
+    "student_optimizer/tests", "exam_optimizer/tests",
 ]
 dev-mode-exact = true  # an editable install exposes these four packages and nothing else
 
@@ -40,4 +40,5 @@ ignore = [
 known-first-party = ["college_optimizer", "exam_optimizer", "massar_data", "student_optimizer"]
 
 [tool.ruff.lint.per-file-ignores]
-"college_optimizer/adapters/reports/output.py" = ["PLC0415"]  # fcntl/msvcrt are imported per operating system
+"college_optimizer/adapters/runs.py" = ["PLC0415"]  # msvcrt is imported only on Windows
+"**/tests/**" = ["PLC0415", "SIM117"]  # tests import late and nest their contexts on purpose

@@ -928,9 +928,7 @@ def _retained_result(result, data, ctx, hints, lower, beginning):
     retained['section_plan'] = section_summary(
         ctx, effective, lower, None, result['search_statistics']['search_seconds']
     )
-    retained['planning_status'] = (
-        'OPTIMAL' if retained['section_plan']['minimum_proven'] else 'FEASIBLE'
-    )
+    retained['planning_status'] = 'OPTIMAL' if retained['section_plan']['minimum_proven'] else 'FEASIBLE'
 
     retained.update(
         status='OPTIMAL' if len(hints['planned_sections']) == lower else 'FEASIBLE',

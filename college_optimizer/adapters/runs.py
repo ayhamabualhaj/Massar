@@ -329,6 +329,25 @@ def _same_table(active, archived):
     return parsed is not None and parsed == rows(archived)
 
 
+def check_replaceable(out: Path, timetable: Path, replace_edited: bool = False) -> None:
+    """Raise :class:`PublishError` when the active timetable is not the one this store published
+    (edited by hand, or published on another computer). Checked before the search too, so a run
+    of hours is not refused at its end."""
+    if replace_edited or not timetable.exists():
+        return
+    marker = out / 'PUBLISHED_RUN.txt'
+    if not marker.is_file():
+        raise PublishError(
+            f'{timetable} was not published on this computer (a new clone, or a file put there by hand). '
+            'Use --replace-edited to let this run replace it.'
+        )
+    archived = out / 'runs' / marker.read_text(encoding='utf-8').strip() / 'timetable.csv'
+    if not archived.is_file() or not _same_table(timetable, archived):
+        raise PublishError(
+            'Active timetable differs from its archived export. Save edits or use --replace-edited.'
+        )
+
+
 def publish_run(
     run_dir: Path,
     out: Path,
@@ -366,7 +385,6 @@ def _publish(run_dir, out, reports_destination, timetable, replace_edited):
     manifest_path = out / MANIFEST
     stale = []
     marker = out / 'PUBLISHED_RUN.txt'
-    previous = None
     if marker.is_file():
         name = marker.read_text().strip()
         if Path(name).name != name or name in ('.', '..'):
@@ -378,18 +396,7 @@ def _publish(run_dir, out, reports_destination, timetable, replace_edited):
                 for _, dest in _publish_plan(previous, out, reports_destination, timetable)
                 if str(dest) not in destinations and dest.is_file()
             ]
-    if (
-        timetable.exists()
-        and not replace_edited
-        and (
-            not previous
-            or not (previous / 'timetable.csv').is_file()
-            or not _same_table(timetable, previous / 'timetable.csv')
-        )
-    ):
-        raise PublishError(
-            'Active timetable differs from its archived export. Save edits or use --replace-edited.'
-        )
+    check_replaceable(out, timetable, replace_edited)
 
     # The previous commit may have completed just before its backup cleanup.
     for destination in [*(d for _, d in pairs), *stale, marker, manifest_path]:

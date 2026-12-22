@@ -8,7 +8,6 @@ The college optimizer (``--requests``) is not given those exact lists: hundreds 
 lists are too hard to fit in one week. Instead, students are grouped by major and study year.
 In each group, every course counts the students whose own course list holds it (the
 students who could take it, up to their largest load, decide only which courses are core).
-``registration_percent`` in rules.json is not used here: the exact lists are the demand.
 Each group's courses are then sent as nested requests: the most registered courses together,
 the fewer registered ones added on top for fewer students. The exact lists are kept for
 ``cli/check.py``, which tests every student against the new timetable.
@@ -222,8 +221,7 @@ def course_requests(catalog, students):
     for (program, year), counts in sorted(could_take.items()):
         # The students whose own list holds the course: cli/check.py tests exactly those lists,
         # so fewer seats would leave some of them without one, and more would open sections
-        # nobody needs. (An estimate from registration_percent of the students who could take
-        # it was too few for first-year courses and too many for the rest.)
+        # nobody needs.
         registered = {c: chosen[program, year][c] for c in counts}
         alone = {c for c in registered if catalog.kinds.get(c) == "field_training"}
         for code in alone:

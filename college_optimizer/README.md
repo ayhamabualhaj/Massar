@@ -1,6 +1,6 @@
 # Massar
 
-Massar plans college sections, assigns rooms and instructors, and checks student schedules. The bundled five-major forecast estimates demand for 891 students. Its saved November 22 run opened **115 timed sections** against a capacity lower bound of **109**, with teacher constraints enabled and zero modeled violations. Global optimality was unproven. The checked-in timetable retains its edited column order.
+Massar plans college sections, assigns rooms and instructors, and checks student schedules. The published timetable (run #18, December 12, built from the 891 student records) opens **100 sections** against a capacity lower bound of **99**, with every section staffed and zero hard rule violations. Global optimality was unproven.
 
 ## Run
 
@@ -38,7 +38,7 @@ Set `time_limit_minutes` in [`massar_data/input/rules.json`](../massar_data/READ
 
 The default planning export is `massar_data/output/college/timetable.csv` (with `courses_not_offered.csv` next to it). New default run archives and detailed reports go under `$XDG_STATE_HOME/massar` (normally `~/.local/state/massar`). Set `MASSAR_STATE_DIR` to choose private storage for this checkout. For an explicit external `--output /path/name` with no state override, the run store is `/path/extra information/name/`. Outputs inside the checkout and explicit state overrides use the private store. For registrations, choose a restricted directory. New files are created with owner-only permissions on POSIX systems. Operators control access, backups and retention of copies outside Massar.
 
-Each run has its own snapshot, result, reports and file checksums. Publication uses a filesystem lock and recovery journal. Readers that need a consistent set of files should read `PUBLISHED_RUN.txt` once and open the corresponding `runs/<id>/` directory. A failed or unverified run cannot replace the active schedule. An existing timetable that differs from its previous archived export requires `--replace-edited`.
+Each run has its own snapshot, result, reports and file checksums. Publication uses a filesystem lock and recovery journal. Readers that need a consistent set of files should read `PUBLISHED_RUN.txt` once and open the corresponding `runs/<id>/` directory. A failed or unverified run cannot replace the active schedule. An existing timetable that differs from its previous archived export requires `--replace-edited`, and so does a timetable this computer never published (a new clone). The run checks this before it searches.
 
 After every run, each section moves to the smallest free room that fits it; its time, teacher and students stay the same, and the new rooms pass the same check. The run prints the section fill (`section_fill` in the result) and writes `courses_not_offered.csv` next to `timetable.csv`: every course the college schedules with no section this term, with the students who asked for it and the reason: `عدد طلبة قليل` (closed by `minimum_course_fill_percent`), `لم تتسع لها الجداول` (requested, but every student missed it), `لا يوجد طلبة` (nobody needs it this term) or `غير مفعّلة` (`offered` is false).
 

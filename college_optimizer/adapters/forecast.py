@@ -92,7 +92,9 @@ def forecast_demand(reference, curriculum, policy, cached_projection):
         major_student_totals=totals,
         major_student_totals_source='massar_data/input/major_students.json',
     )
-    data = with_intake_enrollments(reference, curriculum, intakes, policy=policy, cached_projection=cached_projection)
+    data = with_intake_enrollments(
+        reference, curriculum, intakes, policy=policy, cached_projection=cached_projection
+    )
 
     # A second projection can use meeting patterns inferred from the first pass.
     if policy.get('estimate_missing_profile_meetings'):
@@ -105,6 +107,10 @@ def forecast_demand(reference, curriculum, policy, cached_projection):
             reference = add_course_requirements(
                 reference, curriculum, courses, policy.get('room_free_course_codes', [])
             )
-            data = with_intake_enrollments(reference, curriculum, intakes, policy=policy, cached_projection=projection)
-    print(f'Estimated students: {data["enrollment_projection"]["estimated_students"]}; cohort groups: {len(data["groups"])}')
+            data = with_intake_enrollments(
+                reference, curriculum, intakes, policy=policy, cached_projection=projection
+            )
+    print(
+        f'Estimated students: {data["enrollment_projection"]["estimated_students"]}; cohort groups: {len(data["groups"])}'
+    )
     return data, reference

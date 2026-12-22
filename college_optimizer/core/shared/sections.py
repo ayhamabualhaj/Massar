@@ -114,13 +114,16 @@ def with_course_rooms(data: Data, rooms: dict) -> Data:
             sections.append(section)
             continue
         if choice and section['status'] == SCHEDULED and section.get('delivery') in ('in_person', 'online'):
-            section = dict(
-                section,
-                delivery='online' if choice == 'online' else 'in_person',
-                room_requirement=COURSE_ROOM_REQUIREMENTS[choice],
-                room_requirement_status='input_courses_json',
+            sections.append(
+                dict(
+                    section,
+                    delivery='online' if choice == 'online' else 'in_person',
+                    room_requirement=COURSE_ROOM_REQUIREMENTS[choice],
+                    room_requirement_status='input_courses_json',
+                )
             )
-        sections.append(section)
+        else:
+            sections.append(section)
     compatibility = dict(data['compatibility'], classroom_only=['classroom'])
     return dict(data, sections=sections, compatibility=compatibility)
 
@@ -162,10 +165,10 @@ def close_small_courses(data: Data, fill: float) -> Data:
         kept = [sid for sid in group['section_ids'] if sid not in removed]
         if not kept:
             continue
-        group = dict(group, section_ids=kept)
+        smaller = dict(group, section_ids=kept)
         if 'course_codes' in group:
-            group['course_codes'] = [c for c in group['course_codes'] if c in {codes_left[s] for s in kept}]
-        groups.append(group)
+            smaller['course_codes'] = [c for c in group['course_codes'] if c in {codes_left[s] for s in kept}]
+        groups.append(smaller)
     options = {sid: v for sid, v in data.get('section_pattern_options', {}).items() if sid not in removed}
     report = [
         dict(

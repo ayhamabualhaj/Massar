@@ -104,10 +104,14 @@ class Program(Record):
     name: Text
     plan_year: int = Field(ge=2000, le=2100)
     major_elective_credits: int = Field(
-        ge=0, le=60, description='Credit hours of major electives (تخصص اختياري) a student must pass to graduate.'
+        ge=0,
+        le=60,
+        description='Credit hours of major electives (تخصص اختياري) a student must pass to graduate.',
     )
     university_elective_credits: int = Field(
-        ge=0, le=60, description='Credit hours of university electives (جامعة اختياري) a student must pass to graduate.'
+        ge=0,
+        le=60,
+        description='Credit hours of university electives (جامعة اختياري) a student must pass to graduate.',
     )
     courses: list[PlanCourse]
 
@@ -138,7 +142,9 @@ PreferenceKind = Literal[
     'fewer_back_to_back',
 ]
 Weekday = Annotated[int, Field(ge=1, le=7)]
-ClockTime = Annotated[str, StringConstraints(pattern=r'^\d{1,2}:\d{2}$')] | Annotated[int, Field(ge=0, le=1440)]
+ClockTime = (
+    Annotated[str, StringConstraints(pattern=r'^\d{1,2}:\d{2}$')] | Annotated[int, Field(ge=0, le=1440)]
+)
 
 
 class Preference(Record):
@@ -146,9 +152,15 @@ class Preference(Record):
 
     kind: PreferenceKind
     enabled: bool = Field(True, description='false keeps the wish saved but unused.')
-    days: list[Weekday] | None = Field(None, description='preferred_days, days_off: 1 = Sunday ... 7 = Saturday.')
-    start: ClockTime | None = Field(None, description='time_window, lunch_break: "09:00" or minutes after midnight.')
-    end: ClockTime | None = Field(None, description='time_window, lunch_break: "14:00" or minutes after midnight.')
+    days: list[Weekday] | None = Field(
+        None, description='preferred_days, days_off: 1 = Sunday ... 7 = Saturday.'
+    )
+    start: ClockTime | None = Field(
+        None, description='time_window, lunch_break: "09:00" or minutes after midnight.'
+    )
+    end: ClockTime | None = Field(
+        None, description='time_window, lunch_break: "14:00" or minutes after midnight.'
+    )
     minutes: int | None = Field(
         None, ge=1, le=1440, description='max_day_span: the longest day; lunch_break: the break.'
     )
@@ -164,14 +176,22 @@ class StudentSettings(Record):
     planner's default. Only the student planner reads these: the college's demand does not."""
 
     difficulty: Literal['easy', 'medium', 'hard'] | None = Field(None, description='The pace of the week.')
-    requested_courses: list[CourseCode] | None = Field(None, description='Eligible courses the student wants for sure.')
-    demanding: list[CourseCode] | None = Field(None, description='Courses the student finds hard, to spread out.')
+    requested_courses: list[CourseCode] | None = Field(
+        None, description='Eligible courses the student wants for sure.'
+    )
+    demanding: list[CourseCode] | None = Field(
+        None, description='Courses the student finds hard, to spread out.'
+    )
     target_credits: int | None = Field(None, ge=0, description='The credit hours the student aims for.')
     credit_limits: CreditLimits | None = Field(
         None, description='Fixed bounds on the scheduled hours; null lets the year rules decide.'
     )
-    outside_hours: int | None = Field(None, ge=0, description='University-course hours already planned this term.')
-    preferences: list[Preference] | None = Field(None, description='Wishes for the week, most important first.')
+    outside_hours: int | None = Field(
+        None, ge=0, description='University-course hours already planned this term.'
+    )
+    preferences: list[Preference] | None = Field(
+        None, description='Wishes for the week, most important first.'
+    )
 
 
 class Student(Record):
@@ -180,7 +200,9 @@ class Student(Record):
     previously_enrolled: list[Attempt] = Field(
         [], description='Every earlier attempt, oldest first. A course can appear more than once.'
     )
-    settings: StudentSettings | None = Field(None, description="The student's own choices for planning their week.")
+    settings: StudentSettings | None = Field(
+        None, description="The student's own choices for planning their week."
+    )
 
 
 class StudentsFile(Record):
@@ -259,9 +281,6 @@ class Rules(Record):
     sections_may_have_no_teacher: bool = Field(
         False, description='True lets a section be published without a teacher when none is free.'
     )
-    registration_percent: int = Field(
-        100, ge=1, le=100, description='Forecast only: the share of projected students expected to register.'
-    )
 
 
 class RulesFile(Record):
@@ -305,7 +324,9 @@ class OutsideSection(Record):
     teacher: Text | None = Field(None, description='Null while the teacher is not known.')
     students: int | None = Field(None, ge=0, description='Students registered so far, or null.')
     max_students: int | None = Field(None, gt=0, description='Its seat limit, or null when not known.')
-    note: Text | None = Field(None, description='Shown to the student, for example that the time is an estimate.')
+    note: Text | None = Field(
+        None, description='Shown to the student, for example that the time is an estimate.'
+    )
 
     @model_validator(mode='after')
     def _sensible(self):
@@ -321,8 +342,9 @@ class OutsideSectionsFile(Record):
     outside_sections: list[OutsideSection]
 
 
-# exams.json: the exam periods, edited by the college in the front end. Read only by the exam
-# planner, through load_exams(), so changing an exam date never changes the timetable's input.
+# exams.json: the exam profiles (midterm, final...), edited by the college in the front end.
+# Read only by the exam planner, through load_exams(), so changing an exam date never changes
+# the timetable's input.
 
 ExamDate = Annotated[date, Field(strict=False, description='A date as YYYY-MM-DD.')]
 
@@ -334,22 +356,41 @@ class DateOff(Record):
     reason: Text
 
 
-class ExamPeriod(Record):
-    """One exam period. Every day inside it has exams except the weekdays in weekdays_off
-    (Friday and Saturday go there) and the dates in dates_off."""
+class ExamProfile(Record):
+    """One kind of exam period (midterm, final...) with every setting it needs. Every day inside
+    the period has exams except the weekdays in weekdays_off (Friday and Saturday go there) and
+    the dates in dates_off."""
 
     start_date: ExamDate = Field(description='The first day of the period.')
     end_date: ExamDate = Field(description='The last day of the period (included).')
     duration_minutes: int = Field(ge=15, le=300, description='How long each exam lasts.')
+    start_times: list[ClockTime] | None = Field(
+        None,
+        description='The times an exam may start each day, such as the lecture blocks, at least one '
+        'exam length apart. '
+        'Null works them out from day_start, day_end and break_minutes.',
+    )
     day_start: ClockTime = Field('09:00', description='When the first exam of a day may start.')
     day_end: ClockTime = Field('17:00', description='When the last exam of a day must be over.')
-    break_minutes: int = Field(30, ge=0, le=240, description='The gap between two exams in the same room.')
+    break_minutes: int = Field(
+        0, ge=0, le=240, description='The gap between two exams; 0 runs them back to back.'
+    )
     weekdays_off: list[Day] = Field(
-        [], description='Weekdays with no exams for the whole period, such as Friday (6) and Saturday (7): '
-        '1 = Sunday ... 7 = Saturday.'
+        [],
+        description='Weekdays with no exams for the whole period, such as Friday (6) and Saturday (7): '
+        '1 = Sunday ... 7 = Saturday.',
     )
     dates_off: list[DateOff] = Field([], description='Single days inside the period with no exams.')
     max_exams_per_day: int = Field(2, ge=1, le=10, description='The most exams one student may sit in a day.')
+    rooms_busy_with_lectures: bool = Field(
+        False,
+        description='True while lectures still run (midterms): a room with a lecture at that time on '
+        'that weekday in the college timetable is not used. Students may miss a lecture for an exam.',
+    )
+    computer_exams: list[CourseCode] = Field(
+        [],
+        description='Courses whose exam is on computers, held in labs. Every other exam is on paper, in classrooms.',
+    )
 
     @model_validator(mode='after')
     def _sensible(self):
@@ -363,6 +404,25 @@ class ExamPeriod(Record):
         outside = sorted(str(day) for day in days if not self.start_date <= day <= self.end_date)
         if outside:
             raise ValueError(f'dates_off outside the period: {outside}')
+        if len(set(self.computer_exams)) != len(self.computer_exams):
+            raise ValueError('a course is listed twice in computer_exams')
+        if self.start_times is not None:
+            if not self.start_times or len(set(self.start_times)) != len(self.start_times):
+                raise ValueError('start_times must list each time once, at least one')
+            late = [
+                t for t in self.start_times if int(t[:2]) * 60 + int(t[3:]) + self.duration_minutes > 24 * 60
+            ]
+            if late:
+                raise ValueError(f'an exam starting at {late} ends after midnight')
+            times = sorted(self.start_times)
+            starts = [int(t[:2]) * 60 + int(t[3:]) for t in times]
+            for i in range(1, len(starts)):
+                if starts[i] - starts[i - 1] < self.duration_minutes:
+                    raise ValueError(
+                        f'start_times {times[i - 1]} and {times[i]} are closer than one exam '
+                        f'({self.duration_minutes} minutes), so their exams would overlap'
+                    )
+            return self
         start = int(self.day_start[:2]) * 60 + int(self.day_start[3:])
         end = int(self.day_end[:2]) * 60 + int(self.day_end[3:])
         if end - start < self.duration_minutes:
@@ -370,24 +430,11 @@ class ExamPeriod(Record):
         return self
 
 
-class MidtermPeriod(ExamPeriod):
-    duration_minutes: int = Field(60, ge=15, le=300, description='How long each exam lasts: 1 hour.')
-
-
-class FinalPeriod(ExamPeriod):
-    duration_minutes: int = Field(90, ge=15, le=300, description='How long each exam lasts: 1.5 hours.')
-
-
-class Exams(Record):
-    """The two exam periods, planned separately. Null while a period's dates are not known."""
-
-    midterm: MidtermPeriod | None = None
-    final: FinalPeriod | None = None
-
-
 class ExamsFile(Record):
     schema_version: Literal[1]
-    exams: Exams
+    profiles: dict[Identifier, ExamProfile] = Field(
+        min_length=1, description='Each exam profile by name, such as midterm and final.'
+    )
 
 
 EXAMS_FILE = 'exams.json'

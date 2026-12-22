@@ -1,6 +1,5 @@
 """Run section planning or schedule a fixed list of sections."""
 
-
 from college_optimizer.core.shared.errors import need
 from college_optimizer.core.shared.scheduling import fixed
 from college_optimizer.core.shared.scheduling.planning import solve_sections

@@ -12,6 +12,9 @@ after another.
 
     python -m student_optimizer.cli.check
 
+It exits with 0 when every student gets their courses, 3 when some cannot (a finding to read,
+not a failure) and 2 when the data cannot be read. A crash exits with 1, as in any Python program.
+
 The report goes to massar_data/output/student/timetable_check.csv. The published timetable
 is checked as the planner reads it: with the outside sections, from the shared
 massar_data/output/university_timetable.csv.
@@ -47,6 +50,7 @@ from student_optimizer.core.timetable_check import (
     swap_student,
 )
 
+EXIT_SOME_STUDENTS_STOPPED = 3
 DEFAULT_OUTPUT = output_folder("student") / "timetable_check.csv"
 
 
@@ -127,7 +131,7 @@ def main(argv=None):
         for code, (count, available) in sorted(short.items(), key=lambda item: item[1][1] - item[1][0]):
             print(f"  {code} {table.names.get(code, '')}: {count} students, {available} seats")
     print(f"Per student: {args.output}")
-    return 0 if statuses[FULL] + statuses[NOTHING] == total else 1
+    return 0 if statuses[FULL] + statuses[NOTHING] == total else EXIT_SOME_STUDENTS_STOPPED
 
 
 if __name__ == "__main__":

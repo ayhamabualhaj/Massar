@@ -4,15 +4,15 @@ from datetime import date
 from pydantic import ValidationError
 
 from exam_optimizer.core import calendar
-from massar_data.models.contract import ExamsFile, FinalPeriod, MidtermPeriod
+from massar_data.models.contract import ExamProfile, ExamsFile
 
 # 2027-01-10 is a Sunday; the two weeks run to Saturday 2027-01-23.
-WEEKS = dict(start_date='2027-01-10', end_date='2027-01-23')
+WEEKS = dict(start_date='2027-01-10', end_date='2027-01-23', duration_minutes=60)
 
 
-def period(kind=MidtermPeriod, **fields):
-    """A period with Friday (6) and Saturday (7) off, as in exams.json, unless weekdays_off says otherwise."""
-    return kind.model_validate({**WEEKS, 'weekdays_off': [6, 7], **fields})
+def period(**fields):
+    """A 60-minute period with Friday (6) and Saturday (7) off, as in exams.json, unless the fields say otherwise."""
+    return ExamProfile.model_validate({**WEEKS, 'weekdays_off': [6, 7], **fields})
 
 
 class ExamDays(unittest.TestCase):
@@ -42,18 +42,14 @@ class ExamDays(unittest.TestCase):
         self.assertNotIn(date(2027, 1, 12), calendar.exam_days(holiday))
         self.assertEqual(calendar.day_off_reason(holiday, date(2027, 1, 12)), 'عطلة رسمية')
 
-    def test_exam_lengths_and_start_times(self):
-        self.assertEqual(period().duration_minutes, 60)
-        self.assertEqual(period(FinalPeriod).duration_minutes, 90)
+    def test_start_times_follow_the_exam_length(self):
+        hourly = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00']
+        self.assertEqual([calendar.clock(t) for t in calendar.start_times(period())], hourly)
         self.assertEqual(
-            [calendar.clock(t) for t in calendar.start_times(period())],
+            [calendar.clock(t) for t in calendar.start_times(period(break_minutes=30))],
             ['09:00', '10:30', '12:00', '13:30', '15:00'],
         )
-        self.assertEqual(
-            [calendar.clock(t) for t in calendar.start_times(period(FinalPeriod))],
-            ['09:00', '11:00', '13:00', '15:00'],
-        )
-        self.assertEqual(len(calendar.slots(period())), 50)
+        self.assertEqual(len(calendar.slots(period())), 80)
 
 
 class PeriodChecks(unittest.TestCase):
@@ -67,12 +63,30 @@ class PeriodChecks(unittest.TestCase):
             dict(weekdays_off=[8]),
         ):
             with self.subTest(fields=fields), self.assertRaises(ValidationError):
-                MidtermPeriod.model_validate(dict(WEEKS, **fields))
+                ExamProfile.model_validate(dict(WEEKS, **fields))
 
-    def test_a_period_may_have_no_dates_yet(self):
-        exams = ExamsFile.model_validate(dict(schema_version=1, exams=dict(final=WEEKS))).exams
-        self.assertIsNone(exams.midterm)
-        self.assertEqual(exams.final.duration_minutes, 90)
+    def test_start_times_can_be_given(self):
+        given = period(start_times=['13:00', '08:30', '10:00'])
+        self.assertEqual(
+            [calendar.clock(t) for t in calendar.start_times(given)], ['08:30', '10:00', '13:00']
+        )
+        # 08:30 and 09:00 would overlap: each exam lasts 60 minutes.
+        for bad in ([], ['08:30', '08:30'], ['23:30'], ['08:30', '09:00']):
+            with self.subTest(start_times=bad), self.assertRaises(ValidationError):
+                period(start_times=bad)
+
+    def test_profiles_by_name(self):
+        profiles = ExamsFile.model_validate(
+            dict(schema_version=1, profiles=dict(midterm=WEEKS, final=dict(WEEKS, duration_minutes=90)))
+        ).profiles
+        self.assertEqual(list(profiles), ['midterm', 'final'])
+        self.assertFalse(profiles['final'].rooms_busy_with_lectures)
+        with self.assertRaises(ValidationError):
+            ExamsFile.model_validate(dict(schema_version=1, profiles={}))
+
+    def test_exam_length_is_required(self):
+        with self.assertRaises(ValidationError):
+            ExamProfile.model_validate(dict(start_date='2027-01-10', end_date='2027-01-23'))
 
 
 if __name__ == '__main__':

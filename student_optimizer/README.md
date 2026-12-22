@@ -60,7 +60,7 @@ the major and the record.
 
   | Situation | Whole term (min–max, target) | Scheduled part |
   |---|---|---|
-  | First year (under 24 completed hours) | 9–12, 12 | college courses 3–9, target 6; related courses such as calculus only when requested |
+  | First year (under 24 completed hours) | 9–12, 12 | college courses 3–9, target 6; related courses such as calculus only when requested or failed before |
   | Regular term, `easy` | 9–12, 12 | college courses 6–12, target 9 |
   | Regular term, `medium` | 13–15, 15 | college courses 6–15, target 12 |
   | Regular term, `hard` | 16–18, 18 | college courses 6–18, target 15 |
@@ -247,8 +247,8 @@ the student can still take. For a registration profile, its `enrollment`
 object lists academic eligibility, eligible courses offered this term, those not offered
 (`not_offered_courses`), concurrent requirements,
 earned hours and the reasons other IT courses are unavailable. The Run console also lists
-offered eligible courses and any courses that must accompany them. The scheduled courses are in `options[0].sections`. Output files have owner-only
-permissions on POSIX. Git ignores `massar_data/output/student/` and local requests.
+offered eligible courses and any courses that must accompany them. The scheduled courses are in `options[0].sections`. Output files are normal
+readable files. Git ignores `massar_data/output/student/` and local requests.
 
 - Exit 0 / `ok` — one independently checked schedule. The JSON `options` array contains one
   item with the selected sections, Sunday-through-Saturday timetable, campus days and reasons
@@ -286,7 +286,7 @@ The root `main.py` runs them when `demand_source` is `students` in
   `massar_data/output/student/timetable_check.csv`. It reports how many students get their
   full list, which courses stop the rest, and the courses wanted by more students than their
   sections' seats; each student's own course list is in its `wanted_courses` column. It checks
-  the timetable as the planner reads it (`massar_data/output/university_timetable.csv`). It exits with 1 when some students cannot get their courses.
+  the timetable as the planner reads it (`massar_data/output/university_timetable.csv`). It exits with 3 when some students cannot get their courses.
 
 ## Library and tests
 
@@ -297,7 +297,7 @@ result = plan(load_university_timetable(university_timetable()), parse_request(r
 ```
 
 ```bash
-python -m unittest discover -s tests -v
+../.venv/bin/python -m unittest discover -s tests -v
 ```
 
 The real-data tests build the university timetable from the reference run's timetable

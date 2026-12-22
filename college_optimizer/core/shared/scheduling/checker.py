@@ -134,7 +134,6 @@ def _check_group_clashes(ctx, scheduled, errors, metrics):
 
         for day, meetings in daily_meetings.items():
             for first, second in combinations(meetings, 2):
-                earlier, later = sorted((first, second))
                 if _overlap(first, second):
                     errors.append(f'Student clash {group_id}, day {day}: {first[2]}, {second[2]}.')
 

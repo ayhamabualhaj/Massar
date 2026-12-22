@@ -19,6 +19,7 @@ from college_optimizer.adapters import inputs
 from college_optimizer.adapters.runs import (
     DEFAULT_OUTPUT,
     PublishError,
+    check_replaceable,
     new_run_dir,
     previous_solution,
     prune_runs,
@@ -37,7 +38,7 @@ from college_optimizer.core.shared.not_offered import not_offered_rows
 from college_optimizer.core.shared.scheduling.checker import check_saved_timetable
 from college_optimizer.core.shared.scheduling.solver import solve
 from college_optimizer.core.shared.scheduling.supervision import assign_project_supervision
-from massar_data import output_folder
+from massar_data import input_folder, output_folder
 
 DEFAULT_SECONDS = 900
 MAX_SECONDS = 24 * 3600
@@ -136,6 +137,8 @@ def _requests_from_students(root):
     code = subprocess.run(
         [sys.executable, '-m', 'student_optimizer.cli.demand', '--output', str(requests)],
         cwd=student,
+        # It runs in another folder, where a relative $MASSAR_INPUT would point elsewhere.
+        env={**os.environ, 'MASSAR_INPUT': str(input_folder())},
         check=False,
     ).returncode
     need(code == 0, f'building the course demand from the student records stopped with exit code {code}.')
@@ -151,6 +154,9 @@ def _run(root, args, out, state, run_dir):
     Returns 0 when it was published, 2 otherwise.
     """
     started = time.monotonic()
+    reports = state / 'reports'
+    recover_interrupted_publish(state, reports, out / 'timetable.csv')
+    check_replaceable(state, out / 'timetable.csv', args.replace_edited)
     scenario = prepare_scenario(args.input, args.requests, fixed_sections=args.fixed_sections)
     data = scenario.data
     data['solver_memory_limit_mb'] = args.memory_mb
@@ -169,8 +175,6 @@ def _run(root, args, out, state, run_dir):
     )
     # A fingerprint lets us recognize the exact input used for an earlier timetable.
     input_sha256 = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
-    reports = state / 'reports'
-    recover_interrupted_publish(state, reports, out / 'timetable.csv')
     if args.reuse_exact:
         marker = state / 'PUBLISHED_RUN.txt'
         if marker.is_file():
@@ -215,9 +219,7 @@ def _run(root, args, out, state, run_dir):
         # The massar_data/input/ files this run read: the university data behind the timetable.
         input_folder_sha256=inputs.fingerprint() if args.input is None else None,
         preparation_seconds=preparation_seconds,
-        code_sha256=hashlib.sha256(
-            b''.join(p.read_bytes() for p in sorted(_code_files(root)))
-        ).hexdigest(),
+        code_sha256=hashlib.sha256(b''.join(p.read_bytes() for p in sorted(_code_files(root)))).hexdigest(),
         demand_source=scenario.demand_source,
         constraints=dict(rooms=True, student_groups=True, teachers=data['teachers_enabled']),
     )
@@ -271,7 +273,11 @@ def _run(root, args, out, state, run_dir):
 def _argument_parser():
     """Define the options you can pass when starting Massar and their default values."""
     parser = argparse.ArgumentParser(description='Estimate course demand and plan a timetable.')
-    parser.add_argument('--input', type=Path, help='A section list to schedule as is, such as a run\'s input_snapshot.json (default: build the demand with the forecast).')
+    parser.add_argument(
+        '--input',
+        type=Path,
+        help="A section list to schedule as is, such as a run's input_snapshot.json (default: build the demand with the forecast).",
+    )
     parser.add_argument('--requests', type=Path, help='JSON list of explicit student course-request bundles.')
     parser.add_argument(
         '--output',

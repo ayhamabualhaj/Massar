@@ -1,8 +1,8 @@
 # Scheduling model and scenario history
 
-> **Historical record.** The sections below describe earlier scenarios in the order they were run. Words such as “current” or “active” refer to the time each section was written. The 2,300-student scenarios are **not** the current scenario. The current scenario is the five-major, 891-student intake described in the [project overview](../README.md), and its status is in `extra information/college_output/result.json`.
+> **Historical record.** The sections below describe earlier scenarios in the order they were run. Words such as “current” or “active” refer to the time each section was written. The 2,300-student scenarios are **not** the current scenario. The current scenario is the five-major, 891-student intake described in the [project overview](../../../README.md), and its status is in `extra information/college_output/result.json`.
 
-These notes record the assumptions and results of successive runs. Counts and headings such as “active” refer to the scenario described in that section. See the [project overview](../README.md) for the current saved timetable.
+These notes record the assumptions and results of successive runs. Counts and headings such as “active” refer to the scenario described in that section. See the [project overview](../../../README.md) for the current saved timetable.
 
 ## Degree-plan student groups
 

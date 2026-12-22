@@ -96,7 +96,7 @@ def fit_rooms(result, effective, workers=1, seconds=ROOM_FIT_SECONDS):
         or (old_score is not None and validation['weighted_score'] > old_score)
     ):
         return
-    changed = sum(a['room_id'] != b['room_id'] for a, b in zip(assignments, moved))
+    changed = sum(a['room_id'] != b['room_id'] for a, b in zip(assignments, moved, strict=True))
     result.update(assignments=moved, validation=validation)
     result['room_fit'] = dict(
         seats_before=before, seats_after=after, sections_moved=changed, status=solver.status_name(status)

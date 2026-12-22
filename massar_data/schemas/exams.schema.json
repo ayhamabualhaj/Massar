@@ -23,38 +23,9 @@
       "title": "DateOff",
       "type": "object"
     },
-    "Exams": {
+    "ExamProfile": {
       "additionalProperties": false,
-      "description": "The two exam periods, planned separately. Null while a period's dates are not known.",
-      "properties": {
-        "midterm": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/MidtermPeriod"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "final": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/FinalPeriod"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        }
-      },
-      "title": "Exams",
-      "type": "object"
-    },
-    "FinalPeriod": {
-      "additionalProperties": false,
+      "description": "One kind of exam period (midterm, final...) with every setting it needs. Every day inside\nthe period has exams except the weekdays in weekdays_off (Friday and Saturday go there) and\nthe dates in dates_off.",
       "properties": {
         "start_date": {
           "description": "The first day of the period.",
@@ -69,12 +40,28 @@
           "type": "string"
         },
         "duration_minutes": {
-          "default": 90,
-          "description": "How long each exam lasts: 1.5 hours.",
+          "description": "How long each exam lasts.",
           "maximum": 300,
           "minimum": 15,
           "title": "Duration Minutes",
           "type": "integer"
+        },
+        "start_times": {
+          "anyOf": [
+            {
+              "items": {
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The times an exam may start each day, such as the lecture blocks, at least one exam length apart. Null works them out from day_start, day_end and break_minutes.",
+          "title": "Start Times"
         },
         "day_start": {
           "default": "09:00",
@@ -91,8 +78,8 @@
           "type": "string"
         },
         "break_minutes": {
-          "default": 30,
-          "description": "The gap between two exams in the same room.",
+          "default": 0,
+          "description": "The gap between two exams; 0 runs them back to back.",
           "maximum": 240,
           "minimum": 0,
           "title": "Break Minutes",
@@ -126,95 +113,30 @@
           "minimum": 1,
           "title": "Max Exams Per Day",
           "type": "integer"
+        },
+        "rooms_busy_with_lectures": {
+          "default": false,
+          "description": "True while lectures still run (midterms): a room with a lecture at that time on that weekday in the college timetable is not used. Students may miss a lecture for an exam.",
+          "title": "Rooms Busy With Lectures",
+          "type": "boolean"
+        },
+        "computer_exams": {
+          "default": [],
+          "description": "Courses whose exam is on computers, held in labs. Every other exam is on paper, in classrooms.",
+          "items": {
+            "pattern": "^\\d{7}$",
+            "type": "string"
+          },
+          "title": "Computer Exams",
+          "type": "array"
         }
       },
       "required": [
         "start_date",
-        "end_date"
+        "end_date",
+        "duration_minutes"
       ],
-      "title": "FinalPeriod",
-      "type": "object"
-    },
-    "MidtermPeriod": {
-      "additionalProperties": false,
-      "properties": {
-        "start_date": {
-          "description": "The first day of the period.",
-          "format": "date",
-          "title": "Start Date",
-          "type": "string"
-        },
-        "end_date": {
-          "description": "The last day of the period (included).",
-          "format": "date",
-          "title": "End Date",
-          "type": "string"
-        },
-        "duration_minutes": {
-          "default": 60,
-          "description": "How long each exam lasts: 1 hour.",
-          "maximum": 300,
-          "minimum": 15,
-          "title": "Duration Minutes",
-          "type": "integer"
-        },
-        "day_start": {
-          "default": "09:00",
-          "description": "When the first exam of a day may start.",
-          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-          "title": "Day Start",
-          "type": "string"
-        },
-        "day_end": {
-          "default": "17:00",
-          "description": "When the last exam of a day must be over.",
-          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-          "title": "Day End",
-          "type": "string"
-        },
-        "break_minutes": {
-          "default": 30,
-          "description": "The gap between two exams in the same room.",
-          "maximum": 240,
-          "minimum": 0,
-          "title": "Break Minutes",
-          "type": "integer"
-        },
-        "weekdays_off": {
-          "default": [],
-          "description": "Weekdays with no exams for the whole period, such as Friday (6) and Saturday (7): 1 = Sunday ... 7 = Saturday.",
-          "items": {
-            "description": "1 = Sunday ... 7 = Saturday.",
-            "maximum": 7,
-            "minimum": 1,
-            "type": "integer"
-          },
-          "title": "Weekdays Off",
-          "type": "array"
-        },
-        "dates_off": {
-          "default": [],
-          "description": "Single days inside the period with no exams.",
-          "items": {
-            "$ref": "#/$defs/DateOff"
-          },
-          "title": "Dates Off",
-          "type": "array"
-        },
-        "max_exams_per_day": {
-          "default": 2,
-          "description": "The most exams one student may sit in a day.",
-          "maximum": 10,
-          "minimum": 1,
-          "title": "Max Exams Per Day",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "start_date",
-        "end_date"
-      ],
-      "title": "MidtermPeriod",
+      "title": "ExamProfile",
       "type": "object"
     }
   },
@@ -225,13 +147,21 @@
       "title": "Schema Version",
       "type": "integer"
     },
-    "exams": {
-      "$ref": "#/$defs/Exams"
+    "profiles": {
+      "description": "Each exam profile by name, such as midterm and final.",
+      "minProperties": 1,
+      "patternProperties": {
+        "^[A-Za-z0-9_-]{1,64}$": {
+          "$ref": "#/$defs/ExamProfile"
+        }
+      },
+      "title": "Profiles",
+      "type": "object"
     }
   },
   "required": [
     "schema_version",
-    "exams"
+    "profiles"
   ],
   "title": "ExamsFile",
   "type": "object",

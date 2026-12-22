@@ -1,4 +1,4 @@
-> **Historical audit (16 November 2026).** It describes the earlier 2,300-student scenario, not the current five-major, 891-student scenario; see the [project overview](../README.md) for the current one.
+> **Historical audit (16 November 2026).** It describes the earlier 2,300-student scenario, not the current five-major, 891-student scenario; see the [project overview](../../../README.md) for the current one.
 >
 > Subsequent correction: the 2,300-student scenario needs 14,996 physical student-hours/week but the modeled rooms/windows provide 14,940. The new seat-weighted certificate proves infeasibility before student expansion. The earlier room-hour-only capacity estimates below missed this necessary bound. Room and population assumptions remain estimates.
 

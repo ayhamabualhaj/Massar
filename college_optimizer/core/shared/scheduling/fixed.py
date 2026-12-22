@@ -230,7 +230,9 @@ def _add_hints(model, hints, starts, room_choices, teacher_choices):
 def _failure_diagnostics(status, memory_stopped, memory_limit, model):
     """Why the search found no timetable."""
     if memory_stopped:
-        return [f'Search stopped at the {memory_limit} MB process memory budget; feasibility remains unknown.']
+        return [
+            f'Search stopped at the {memory_limit} MB process memory budget; feasibility remains unknown.'
+        ]
     messages = {
         'INFEASIBLE': 'Hard constraints cannot all be satisfied.',
         'UNKNOWN': 'No solution or infeasibility proof before search stopped.',
