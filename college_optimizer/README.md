@@ -10,7 +10,7 @@ Use Python 3.11 or later and select the repository virtual environment (`../.ven
 python -m venv ../.venv
 ../.venv/bin/python -m pip install -r ../requirements.lock   # the tested versions (optional)
 ../.venv/bin/python -m pip install -e ..        # the whole project (one pyproject.toml at the top)
-../.venv/bin/python main.py --output /tmp/massar-preview
+../.venv/bin/python ../scripts/college/college_timetable.py --output /tmp/massar-preview
 ../.venv/bin/python -m unittest discover -s tests -v
 ```
 
@@ -26,7 +26,7 @@ Set `time_limit_minutes` in [`massar_data/input/rules.json`](../massar_data/READ
 - **University data and the college's choices.** Courses, study plans, students, teachers, rooms and the college's rules (term, time limit, fill limits, students per major) come from [`massar_data/input/`](../massar_data/README.md), the folder the database fills; college staff edit their choices in the front end. Check it with `../.venv/bin/python -m massar_data check`.
 - **Two demand modes.** `demand_source` in `massar_data/input/rules.json` chooses where course demand comes from: `students` (each student's chosen courses) or `forecast` (projected from the students per major). Both start from the same section templates and settings (`data/scheduling.json`) and finish with the same rules, teachers and checks. Each run saves its full derived input as `input_snapshot.json`.
 - **Forecast.** Everything only the forecast uses is kept apart, so it can be removed by deleting it: `core/forecast/`, [`adapters/forecast.py`](adapters/forecast.py), `adapters/forecast_reports.py` and `adapters/forecast_groups.py`, `data/forecast/` and `tests/forecast/`, plus the two forecast branches in `adapters/scenario.py` and `adapters/runs.py`. In `core/`, students mode has `core/students/` (the students' course lists turned into demand) and both modes use `core/shared/` (the timetable engine and everything else). `data/forecast/` holds the method (`forecast.json`), the past admissions per major (`intakes.csv`) and each major's saved study plan and paths (`study_plans.json`, reused while the degree plans are unchanged; building them again takes minutes and gives slightly different demand). The student totals are in `massar_data/input/major_students.json`.
-- **Course requests.** In `students` mode a run reads `massar_data/output/student/course_requests.json`, which the student side's demand step writes; the [pipeline](../pipeline/README.md) runs both in order. The run stops when that file is missing or older than the student data.
+- **Course requests.** In `students` mode a run reads `massar_data/output/student/course_requests.json`, which the student side's demand step writes; [`run_college.py`](../scripts/README.md) runs both in order. The run stops when that file is missing or older than the student data.
 - **Registrations.** Supply `--requests requests.json`. Each record has a unique opaque `id`, a positive `students` count and a list of `course_codes` strings. Preserve leading zeros. For example, `[{"id":"group-a","students":4,"course_codes":["0612102"]}]`. Field training occupies its own semester. Graduation projects can accompany other courses.
 - **Section lists.** Supply `--input input.json --fixed-sections` for an approved list, including explicitly shared classes. Fixed and planning modes accept `--workers`.
 - **No manual overrides.** The solver decides every section's time, room and teacher itself. There is no way to pin a section, cap a course, add travel time between buildings or set a teacher's preferred hours.
@@ -45,7 +45,7 @@ After every run, each section moves to the smallest free room that fits it; its 
 
 Saving an input file does not change the published timetable. The next run uses the new values and saves its effective input as `input_snapshot.json` in its run folder.
 
-Runs are stored outside the repository, so a fresh clone has none; tests there use the copy in `extra information/college_output/`. After publishing a timetable you intend to commit, update that copy with `../.venv/bin/python -m college_optimizer.cli.refresh_reference` (it refuses if the published run did not produce the current `massar_data/output/college/timetable.csv`).
+Runs are stored outside the repository, so a fresh clone has none; tests there use the copy in `extra information/college_output/`. After publishing a timetable you intend to commit, update that copy with `.venv/bin/python scripts/college/refresh_reference.py` (it refuses if the published run did not produce the current `massar_data/output/college/timetable.csv`).
 
 Use `--seed-run PATH_TO_ARCHIVED_RUN` to start section planning from an earlier validated run. Massar checks the seed against current demand and constraints. For exact reuse, `--reuse-exact` revalidates the matching saved input and assignments. New searches use a wall-clock budget by default. For repeatable fresh searches under a pinned runtime, use `--deterministic-work N` for one worker and a deterministic CP-SAT work limit per phase, including study-plan generation. This mode ignores prior hints. Run metadata includes a source fingerprint and runtime versions. Resource exhaustion can still interrupt a run.
 

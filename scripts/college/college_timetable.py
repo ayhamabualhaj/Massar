@@ -44,12 +44,13 @@ EXIT_OK = 0
 EXIT_NO_TIMETABLE = 2
 
 
-CODE_FOLDERS = ('core', 'models', 'adapters', 'cli')
+CODE_FOLDERS = ('core', 'models', 'adapters')
 
 
 def _code_files(root: Path) -> list[Path]:
-    """The optimizer's own Python files (not its tests, data or history)."""
+    """The optimizer's own Python files and this command (not its tests, data or history)."""
     files = [root / '__init__.py', *(p for folder in CODE_FOLDERS for p in (root / folder).rglob('*.py'))]
+    files.append(Path(__file__).resolve())
     return [p for p in files if p.is_file()]
 
 
@@ -60,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
     independently validated timetable replaces the active output. Returns the process
     exit status: 0 when a validated timetable was published, 2 otherwise.
     """
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2] / 'college_optimizer'
     parser = _argument_parser()
     # args holds the options for this run, including defaults for any you left out.
     args = parser.parse_args(argv)

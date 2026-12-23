@@ -26,7 +26,9 @@ from massar_data.models.contract import ExamProfile
 
 COLLEGE_TIMETABLE = output_folder('college') / 'timetable.csv'
 CONFIRMED_COURSES = output_folder('student') / 'confirmed_courses.csv'
-STUDENT_CODE = OUTPUT_FOLDER.parents[1] / 'student_optimizer'
+PROJECT = OUTPUT_FOLDER.parents[1]
+STUDENT_CODE = PROJECT / 'student_optimizer'
+CONFIRM_COMMAND = PROJECT / 'scripts/exam/confirmed_courses.py'
 NO_EXAM_KINDS = ('field_training', 'graduation_project')
 """Courses with no written exam."""
 LAB_TYPE = 'computer_lab'
@@ -105,8 +107,7 @@ def student_courses(confirmed: Path = CONFIRMED_COURSES) -> dict[str, list[str]]
     """
     if not confirmed.exists():
         raise FileNotFoundError(
-            f'{confirmed} is missing. Run the confirmed courses step first: '
-            'python -m student_optimizer.cli.confirmed_courses'
+            f'{confirmed} is missing. Run python scripts/exam/run_exam.py, which makes it first.'
         )
     courses = {}
     for row in _rows(confirmed):
@@ -125,9 +126,9 @@ def student_courses(confirmed: Path = CONFIRMED_COURSES) -> dict[str, list[str]]
 
 def _confirmed_sources() -> list[Path]:
     """What the confirmed courses are worked out from: the timetable, the input files and the
-    student planner's own rules (its code)."""
-    files = [COLLEGE_TIMETABLE, *(input_folder() / name for name in DEMAND_FILES)]
-    for folder in ('core', 'models', 'adapters', 'cli'):
+    student planner's own rules (its code and the command)."""
+    files = [COLLEGE_TIMETABLE, CONFIRM_COMMAND, *(input_folder() / name for name in DEMAND_FILES)]
+    for folder in ('core', 'models', 'adapters'):
         files += sorted((STUDENT_CODE / folder).rglob('*.py'))
     return files
 

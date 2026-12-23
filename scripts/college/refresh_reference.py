@@ -2,10 +2,10 @@
 
 Runs are stored privately (~/.local/state/massar/...), so a fresh clone has none. Tests in a
 fresh clone fall back to ``extra information/college_output/``, which must therefore be the
-same run as ``massar_data/output/college/timetable.csv``. Run this from ``college_optimizer/`` after
+same run as ``massar_data/output/college/timetable.csv``. Run this after
 publishing a timetable you intend to commit:
 
-    ../.venv/bin/python -m college_optimizer.cli.refresh_reference
+    .venv/bin/python scripts/college/refresh_reference.py
 """
 
 import shutil
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from college_optimizer.adapters.runs import DEFAULT_OUTPUT, run_store, verify_run
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / 'college_optimizer'
 
 REFERENCE = ROOT / 'extra information' / 'college_output'
 TIMETABLE = DEFAULT_OUTPUT / 'timetable.csv'
@@ -26,7 +26,7 @@ def main() -> int:
     store = run_store(ROOT, DEFAULT_OUTPUT)
     marker = store / 'PUBLISHED_RUN.txt'
     if not marker.is_file():
-        print(f'No published run in {store}. Run main.py first.', file=sys.stderr)
+        print(f'No published run in {store}. Run scripts/college/run_college.py first.', file=sys.stderr)
         return 1
     name = marker.read_text(encoding='utf-8').strip()
     run = store / 'runs' / name

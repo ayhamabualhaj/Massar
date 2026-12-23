@@ -56,8 +56,8 @@ output/student/confirmed_courses.csv ◄── confirmed courses ◄────
 output/student/student_schedule.csv  ◄── plan a student ◄──────────────┘
 ```
 
-The [pipeline](../pipeline/README.md) rebuilds the demand before every students-mode college run. The college run
-alone only reads it, and stops when it is missing or older than the student data. Each run keeps its own copy
+[`run_college.py`](../scripts/README.md) rebuilds the demand before every students-mode college run. `college_timetable.py`
+run alone only reads it, and stops when it is missing or older than the student data. Each run keeps its own copy
 in the college's run store. The college timetable and the university timetable are tracked in
 Git; `output/student/` and `output/exam/` are not (they change with every run and list every student).
 Each run's full details (result, input snapshot, reports) stay in the optimizer's private run

@@ -1,10 +1,10 @@
 """Build the university timetable every student is planned from.
 
-    python -m student_optimizer.cli.university
+    .venv/bin/python scripts/college/university_timetable.py
 
 It combines the college timetable published in massar_data/output/college/ with the
 outside-college sections in massar_data/input/outside_sections.json, and writes
-massar_data/output/university_timetable.csv. pipeline/main.py runs it right after the college
+massar_data/output/university_timetable.csv. run_college.py runs it right after the college
 publishes. The planner and the confirmed courses step also rebuild it on their own when it is out of date.
 """
 import sys

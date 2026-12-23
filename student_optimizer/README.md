@@ -7,14 +7,14 @@ It runs locally using the repository's Python 3.11+ environment and OR-Tools.
 
 ## Run
 
-Run the college optimizer first (`college_optimizer/main.py`) so
+Run the college optimizer first (`scripts/college/run_college.py`) so
 `massar_data/output/college/timetable.csv` is published. Then, from this folder:
 
 ```bash
-../.venv/bin/python main.py --student 2004_AI_004
+../.venv/bin/python ../scripts/student/run_student.py --student 2004_AI_004
 ```
 
-In PyCharm, click **Run** on the **Student planner** configuration.
+In PyCharm, use a run configuration for `scripts/student/run_student.py`.
 
 ### Choose the student
 
@@ -101,7 +101,7 @@ Remove `start` if mornings are unrestricted. The planner satisfies the enabled p
 in order as far as the published sections allow, then applies the selected pace to break ties.
 All these choices are soft. Course inclusion, clashes and credit checks still apply.
 
-By default, `main.py` rebuilds the [university timetable](#university-timetable) and plans from
+By default, `run_student.py` rebuilds the [university timetable](#university-timetable) and plans from
 it. It saves the chosen student's Arabic timetable in
 `massar_data/output/student/student_schedule.csv` and prints
 the full path. Both the command line and the PyCharm run configuration use this location.
@@ -117,8 +117,8 @@ the full path. Both the command line and the PyCharm run configuration use this 
 
 [massar_data/output/university_timetable.csv](../massar_data/output/university_timetable.csv)
 is the IT students' timetable for the whole university. It is the same for every student, so
-it is built once, right after the college publishes (`pipeline/main.py` runs
-`python -m student_optimizer.cli.university`), and every student is planned from it. The
+it is built once, right after the college publishes (`run_college.py` runs
+`scripts/college/university_timetable.py`), and every student is planned from it. The
 planner and the confirmed courses step rebuild it on their own when it is missing or older than one of its
 sources (the college timetable, `outside_sections.json` or `courses.json`). It is built from:
 
@@ -213,8 +213,8 @@ folder. The shared `university_timetable.csv` is described above; the rest is pe
 massar_data/output/student/
 ├── student_schedule.csv    the chosen student's weekly schedule
 ├── eligible_courses.csv    why the schedule looks like that
-├── confirmed_courses.csv   the courses each student can really take (cli.confirmed_courses)
-└── course_requests.json    the demand the college reads (cli.demand)
+├── confirmed_courses.csv   the courses each student can really take (scripts/exam/confirmed_courses.py)
+└── course_requests.json    the demand the college reads (scripts/college/demand.py)
 ```
 
 A planner run replaces the first two, so switching students never leaves another student's
@@ -271,12 +271,12 @@ registrar data. The planner produces a proposed schedule and does not register t
 
 These two steps use all the students in `massar_data/input/students.json` (today generated test data, see
 [massar_data/mock_students/README.md](../massar_data/mock_students/README.md)).
-The [pipeline](../pipeline/README.md) runs them when `demand_source` is `students` in
-`massar_data/input/rules.json`; each also runs alone:
+`run_college.py` runs the first when `demand_source` is `students` in `massar_data/input/rules.json`, and
+`run_exam.py` runs the second (see [scripts](../scripts/README.md)); each also runs alone:
 
 ```bash
-../.venv/bin/python -m student_optimizer.cli.demand               # every student's next-term courses
-../.venv/bin/python -m student_optimizer.cli.confirmed_courses    # confirm them against the published timetable
+../.venv/bin/python ../scripts/college/demand.py            # every student's next-term courses
+../.venv/bin/python ../scripts/exam/confirmed_courses.py    # confirm them against the published timetable
 ```
 
 - `demand` writes `massar_data/output/student/course_requests.json` (students with the same

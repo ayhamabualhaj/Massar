@@ -93,7 +93,7 @@ class RegistrationRepairTests(unittest.TestCase):
                 [
                     sys.executable,
                     '-B',
-                    str(ROOT / 'main.py'),
+                    str(ROOT.parent / 'scripts/college/college_timetable.py'),
                     '--requests',
                     str(request),
                     '--output',
@@ -129,7 +129,7 @@ class RegistrationRepairTests(unittest.TestCase):
                 [
                     sys.executable,
                     '-B',
-                    str(ROOT / 'main.py'),
+                    str(ROOT.parent / 'scripts/college/college_timetable.py'),
                     '--input',
                     str(directory / 'input.json'),
                     '--requests',

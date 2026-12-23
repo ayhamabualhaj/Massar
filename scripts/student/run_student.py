@@ -1,6 +1,8 @@
 """Plan one student's week from the university timetable.
 
-    ../.venv/bin/python main.py --student 2004_AI_004    # from student_optimizer/
+    .venv/bin/python scripts/student/run_student.py --student 2004_AI_004
+    .venv/bin/python scripts/student/run_student.py --student 2004_AI_004 --difficulty easy   # this run only
+    .venv/bin/python scripts/student/run_student.py --request mine.json    # a student file from anywhere
 
 It plans the one student it is asked for: --student (a student_id in
 massar_data/input/students.json), or --request (a student file anywhere). On the website that
@@ -28,8 +30,7 @@ from student_optimizer.adapters.university import (
 )
 from student_optimizer.core.request import LEVEL_NAMES
 
-STUDENT_DIR = Path(__file__).resolve().parents[1]
-COLLEGE_DIR = STUDENT_DIR.parent / "college_optimizer"
+COLLEGE_DIR = Path(__file__).resolve().parents[2] / "college_optimizer"
 # The chosen student's schedule and eligible courses are published in
 # massar_data/output/student/, next to the demand and the confirmed courses.
 STUDENT_OUTPUT = output_folder("student")
@@ -155,7 +156,7 @@ def main(argv=None):
         table = load_university_timetable(university)
         if COLLEGE_TIMETABLE.is_file() and (newer := students_changed_since()):
             print(f"تنبيه: تغيّر الملف {newer} بعد بناء جدول الكلية، فالجدول مبني على بيانات قديمة. "
-                  "لتحديثه شغّل: python pipeline/main.py", file=sys.stderr)
+                  "لتحديثه شغّل: python scripts/college/run_college.py", file=sys.stderr)
     except (OSError, KeyError, TypeError, AttributeError, json.JSONDecodeError, UnicodeError):
         result = dict(status="invalid", options=[], message="تعذّرت قراءة بيانات الطلب أو الكلية.")
     except ValueError as error:
@@ -187,3 +188,7 @@ def main(argv=None):
         return 2
     print(_summary(result))
     return 0 if result["options"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

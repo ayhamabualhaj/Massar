@@ -1,10 +1,10 @@
 """Turn the student records into the college's course requests.
 
-    python -m student_optimizer.cli.demand
+    .venv/bin/python scripts/college/demand.py
 
 The course requests go to massar_data/output/student/course_requests.json, where the college
 optimizer reads them. Each student's own course list is in confirmed_courses.csv,
-which ``cli/confirmed_courses.py`` writes once the timetable exists.
+which ``scripts/exam/confirmed_courses.py`` writes once the timetable exists.
 
 The choice itself is in ``student_optimizer/core/course_demand.py``.
 """

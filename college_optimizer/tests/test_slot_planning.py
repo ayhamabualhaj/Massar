@@ -298,7 +298,7 @@ class CompactSlotTests(unittest.TestCase):
             command = [
                 sys.executable,
                 '-B',
-                str(Path(__file__).resolve().parents[1] / 'main.py'),
+                str(Path(__file__).resolve().parents[2] / 'scripts/college/college_timetable.py'),
                 '--input',
                 str(source),
                 '--output',

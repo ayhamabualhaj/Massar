@@ -4,10 +4,9 @@ Plans the exams of the IT college for one **profile** in `massar_data/input/exam
 `midterm` or `final` (or any other profile you add). Each profile holds all its own settings.
 
 ```bash
-.venv/bin/python -m exam_optimizer.cli.main --profile midterm
-.venv/bin/python -m exam_optimizer.cli.main --profile final --seconds 120
-.venv/bin/python -m exam_optimizer.cli.main --profile final --new   # ignore the saved schedule
-.venv/bin/python pipeline/main.py --exams midterm   # from the top folder: after the college timetable
+.venv/bin/python scripts/exam/run_exam.py --profile midterm
+.venv/bin/python scripts/exam/run_exam.py --profile final --seconds 120
+.venv/bin/python scripts/exam/run_exam.py --profile final --new   # ignore the saved schedule
 ```
 
 ## What it reads
@@ -19,9 +18,9 @@ Plans the exams of the IT college for one **profile** in `massar_data/input/exam
 | `massar_data/output/college/timetable.csv` | the courses that run this term (each gets one exam) and, for midterms, the rooms their lectures take |
 | `massar_data/output/student/confirmed_courses.csv` | each student's courses: who sits which exam |
 
-Run the confirmed courses step first (`python -m student_optimizer.cli.confirmed_courses`). The pipeline
-does this for you when you pass `--exams`. The planner stops when the timetable, the student data or
-the student planner's code changed after it ran, so no student is planned from an old list. Field training and graduation projects have no exam.
+`run_exam.py` first confirms every student's courses (`confirmed_courses.py`), then plans the exams (`exam_plan.py`).
+`exam_plan.py` can also be run alone. It then stops when the timetable, the student data or
+the student planner's code changed after the courses were confirmed, so no student is planned from an old list. Field training and graduation projects have no exam.
 All sections of a course sit the same exam together.
 
 ## A profile
@@ -86,6 +85,6 @@ One folder per profile, `massar_data/output/exam/midterm/` and `massar_data/outp
 | `core/rooms.py` | seats each exam in free rooms of its kind once its time is known |
 | `core/checker.py` | checks the finished schedule against every rule |
 | `adapters/` | reads massar_data, writes the CSV files |
-| `cli/main.py` | the command |
+| [`scripts/exam/`](../scripts/README.md) | the commands (`run_exam.py` runs both) |
 
 Tests: `cd exam_optimizer && ../.venv/bin/python -m unittest discover -s tests`

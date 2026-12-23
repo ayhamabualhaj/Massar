@@ -4,7 +4,7 @@ The demand chose them before the timetable existed; this finds which ones each s
 really take. The exam planner reads the result.
 
 For each student this takes the course list the timetable was built for (the same choice as
-``core/course_demand.py``) and asks the planner for a week with all of those courses, using the real
+``student_optimizer/core/course_demand.py``) and asks the planner for a week with all of those courses, using the real
 sections. The report says how many students get their full list and, for the rest, which
 courses stop them. A student who cannot get the exact list is tried again with swaps, as at
 real registration: the courses that stop them are dropped one at a time and the planner fills
@@ -13,7 +13,7 @@ compared per course (students who want it against the seats in its sections), be
 check each student picks sections on their own; real registration fills sections one student
 after another.
 
-    python -m student_optimizer.cli.confirmed_courses
+    .venv/bin/python scripts/exam/confirmed_courses.py
 
 It exits with 0 when every student gets their courses, 3 when some cannot (a finding to read,
 not a failure) and 2 when the data cannot be read. A crash exits with 1, as in any Python program.
@@ -92,7 +92,7 @@ def main(argv=None):
         return 2
     if newer := students_changed_since(args.timetable):
         print(f"Warning: {newer} changed after this timetable was built, so it was planned for the "
-              "old students. Run the pipeline to build a new one: python pipeline/main.py",
+              "old students. Build a new one: python scripts/college/run_college.py",
               file=sys.stderr)
 
     rows, statuses, blocking, dropped_count = [], Counter(), Counter(), Counter()

@@ -6,23 +6,28 @@ requires-python = ">=3.11"
 dependencies = ["ortools", "pydantic>=2.7"]
 
 # One project, five packages: the university data and its check, the college timetabler, the
-# student planner, the exam planner and the pipeline that runs them in order. `pip install -e .` makes all five importable from anywhere.
+# student planner, the exam planner and the scripts that run them. `pip install -e .` makes all five importable from anywhere.
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["massar_data", "college_optimizer", "student_optimizer", "exam_optimizer", "pipeline"]
+packages = ["massar_data", "college_optimizer", "student_optimizer", "exam_optimizer", "scripts"]
 exclude = [
     "college_optimizer/data", "college_optimizer/tests", "college_optimizer/extra information",
-    "student_optimizer/tests", "exam_optimizer/tests",
+    "student_optimizer/tests", "exam_optimizer/tests", "scripts/tests",
 ]
 dev-mode-exact = true  # an editable install exposes these five packages and nothing else
 
 [tool.ruff]
 line-length = 110
 target-version = "py311"
-extend-exclude = ["student_optimizer", "college_optimizer/extra information"]
+extend-exclude = [
+    "student_optimizer", "college_optimizer/extra information",
+    # The student side's commands keep its style.
+    "scripts/student/run_student.py", "scripts/college/demand.py",
+    "scripts/college/university_timetable.py", "scripts/exam/confirmed_courses.py",
+]
 
 [tool.ruff.format]
 quote-style = "single"
@@ -37,7 +42,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["college_optimizer", "exam_optimizer", "massar_data", "pipeline", "student_optimizer"]
+known-first-party = ["college_optimizer", "exam_optimizer", "massar_data", "scripts", "student_optimizer"]
 
 [tool.ruff.lint.per-file-ignores]
 "college_optimizer/adapters/runs.py" = ["PLC0415"]  # msvcrt is imported only on Windows

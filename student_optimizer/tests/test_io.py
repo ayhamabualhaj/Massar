@@ -26,8 +26,8 @@ from student_optimizer.adapters.university import (
     students_changed_since,
     write_university_timetable,
 )
-from student_optimizer.cli.main import main
 from student_optimizer.core.checker import verify
+from scripts.student.run_student import main
 
 PROJECT = Path(__file__).resolve().parents[1]
 # The reference run's college timetable: tests read it, not the live publication, so a new
@@ -82,7 +82,7 @@ class InputAndOutput(unittest.TestCase):
         self.rows = [college_row()]
         self.save()
         # The planner reads the university timetable built from this test's college timetable.
-        self.enterContext(patch("student_optimizer.cli.main.university_timetable", self.build))
+        self.enterContext(patch("scripts.student.run_student.university_timetable", self.build))
         # A new student of write_input's plan CS, which holds every course.
         self.row = dict(program_id="CS", previously_enrolled=[], requested_courses=["0000001"],
                         credit_limits={"min": 0, "max": 2}, preferences=[{"kind": "fewest_campus_days"}, {"kind": "short_gaps"}])
@@ -205,8 +205,7 @@ class InputAndOutput(unittest.TestCase):
             if expected == 1:
                 self.save([])
             write(source, request)
-            with patch("student_optimizer.cli.main.STUDENT_DIR", self.work), \
-                    patch("student_optimizer.cli.main.STUDENT_OUTPUT", path.parent), redirect_stdout(io.StringIO()):
+            with patch("scripts.student.run_student.STUDENT_OUTPUT", path.parent), redirect_stdout(io.StringIO()):
                 with redirect_stderr(io.StringIO()):
                     self.assertEqual(main(args), expected)
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
@@ -256,8 +255,7 @@ class InputAndOutput(unittest.TestCase):
         path = self.work / "student_output/eligible_courses.csv"
         for row, status in [(profile, 0), (dict(profile, requested_courses=["0000001"]), 1), ({}, 2)]:
             write(source, row)
-            with patch("student_optimizer.cli.main.STUDENT_DIR", self.work), \
-                    patch("student_optimizer.cli.main.STUDENT_OUTPUT", self.work / "student_output"), \
+            with patch("scripts.student.run_student.STUDENT_OUTPUT", self.work / "student_output"), \
                     redirect_stdout(io.StringIO()):
                 with redirect_stderr(io.StringIO()):
                     self.assertEqual(main(args), status)
@@ -305,7 +303,7 @@ class InputAndOutput(unittest.TestCase):
         output = self.work / "result.json"
         wrong = [dict(student_id="S1", program_id="CS", settings={"difficulty": "unknown"})]
         write_input(self.input, courses=[LAB], students=wrong, rooms=[ROOM], teachers=[TEACHER])
-        with patch("student_optimizer.cli.main.plan") as solver:
+        with patch("scripts.student.run_student.plan") as solver:
             self.assertEqual(self.run_main(["--student", "S1", "--output", str(output)])[0], 2)
             solver.assert_not_called()
         unknown = [dict(student_id="S1", program_id="CS", settings={"requested_courses": ["0000009"]})]
@@ -315,7 +313,7 @@ class InputAndOutput(unittest.TestCase):
 
     def test_the_student_must_be_named(self):
         # Only the student who asks is planned: with no --student or --request, nothing is.
-        with patch("student_optimizer.cli.main.plan") as solver:
+        with patch("scripts.student.run_student.plan") as solver:
             code, _ = self.run_main(["--output", str(self.work / "result.json")])
             solver.assert_not_called()
         self.assertEqual(code, 2)

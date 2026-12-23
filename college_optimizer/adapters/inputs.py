@@ -29,18 +29,18 @@ def _input() -> massar_data.InputData:
 
 COURSE_REQUESTS = massar_data.output_folder('student') / 'course_requests.json'
 """The course demand from the student records, written by the student side's demand step."""
-RUN_PIPELINE = 'Run the pipeline from the top folder: python pipeline/main.py'
+BUILD_DEMAND = 'From the top folder, run python scripts/college/run_college.py, which builds it first'
 
 
 def saved_course_requests() -> Path:
     """The saved course demand, for students mode. The college only reads it: a missing file, or one
     older than the student data, stops the run instead of planning from old demand."""
     if not COURSE_REQUESTS.is_file():
-        raise InputError(f'demand_source is students, but {COURSE_REQUESTS} is missing. {RUN_PIPELINE}')
+        raise InputError(f'demand_source is students, but {COURSE_REQUESTS} is missing. {BUILD_DEMAND}')
     newer = massar_data.newer_inputs(COURSE_REQUESTS, massar_data.DEMAND_FILES)
     if newer:
         raise InputError(
-            f'{COURSE_REQUESTS} is out of date: {newer[0].name} changed after it was written. {RUN_PIPELINE}'
+            f'{COURSE_REQUESTS} is out of date: {newer[0].name} changed after it was written. {BUILD_DEMAND}'
         )
     return COURSE_REQUESTS
 

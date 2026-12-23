@@ -1,8 +1,8 @@
 """Plan the exams of one profile in massar_data/input/exams.json.
 
-    python -m exam_optimizer.cli.main --profile midterm
-    python -m exam_optimizer.cli.main --profile final --seconds 120
-    python -m exam_optimizer.cli.main --profile final --new      # ignore the saved schedule
+    .venv/bin/python scripts/exam/exam_plan.py --profile midterm
+    .venv/bin/python scripts/exam/exam_plan.py --profile final --seconds 120
+    .venv/bin/python scripts/exam/exam_plan.py --profile final --new      # ignore the saved schedule
 
 Each profile (midterm, final...) holds its own settings: dates, days off, exam length, start
 times, which exams are on computers, and whether lectures still take rooms. Each course in the
@@ -69,8 +69,8 @@ def main(argv=None) -> int:
     if newer:
         print(
             f'Exam planner: the confirmed courses are out of date ({newer[0].name} changed after them), so '
-            'some students could miss an exam. Run this step again first: '
-            'python -m student_optimizer.cli.confirmed_courses',
+            'some students could miss an exam. Run both steps: '
+            f'python scripts/exam/run_exam.py --profile {args.profile}',
             file=sys.stderr,
         )
         return 2

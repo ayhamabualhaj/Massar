@@ -8,7 +8,6 @@ from unittest.mock import patch
 from test_planning import fixture
 
 from college_optimizer.adapters.inputs import saved_course_requests
-from college_optimizer.cli.main import main
 from college_optimizer.core.shared.errors import InputError
 from college_optimizer.core.shared.scheduling.checker import check_saved_timetable
 from college_optimizer.core.shared.scheduling.solver import solve
@@ -16,6 +15,7 @@ from college_optimizer.core.shared.scheduling.supervision import assign_project_
 from college_optimizer.core.shared.validation import prepare
 from college_optimizer.core.students.requests import with_course_requests
 from massar_data.testing import copy_input, using_input
+from scripts.college.college_timetable import main
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -44,7 +44,10 @@ class DepartmentTests(unittest.TestCase):
             out = root / 'out'
             args = ['--input', str(source), '--fixed-sections', '--output', str(out)]
             with (
-                patch('college_optimizer.cli.main.__file__', str(root / 'cli/main.py')),
+                patch(
+                    'scripts.college.college_timetable.__file__',
+                    str(root / 'scripts/college/college_timetable.py'),
+                ),
                 patch.dict('os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}),
                 using_input(folder),
             ):
@@ -68,7 +71,10 @@ class DepartmentTests(unittest.TestCase):
 
             def refusal():
                 with (
-                    patch('college_optimizer.cli.main.__file__', str(root / 'cli/main.py')),
+                    patch(
+                        'scripts.college.college_timetable.__file__',
+                        str(root / 'scripts/college/college_timetable.py'),
+                    ),
                     patch('college_optimizer.adapters.inputs.COURSE_REQUESTS', requests),
                     patch.dict('os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}),
                     using_input(folder),
@@ -79,7 +85,7 @@ class DepartmentTests(unittest.TestCase):
                 )
                 return json.loads(errors[-1].read_text())['error']
 
-            self.assertIn('is missing. Run the pipeline', refusal())
+            self.assertIn('is missing. From the top folder, run', refusal())
             requests.write_text('[]')
             written = requests.stat().st_mtime
             for file in folder.iterdir():

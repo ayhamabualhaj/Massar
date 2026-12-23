@@ -10,13 +10,13 @@ In each group, every course counts the students whose own course list holds it (
 students who could take it, up to their largest load, decide only which courses are core).
 Each group's courses are then sent as nested requests: the most registered courses together,
 the fewer registered ones added on top for fewer students. The exact lists are kept for
-``cli/confirmed_courses.py``, which tests every student against the new timetable.
+``scripts/exam/confirmed_courses.py``, which tests every student against the new timetable.
 
 Only a student's major and record are used; personal settings such as requested courses or
 credit limits are for planning one student's week, not for the college's demand.
 
 Reading the records and writing the results is in ``adapters/students.py``; the command is
-``python -m student_optimizer.cli.demand``.
+``scripts/college/demand.py``.
 """
 import random
 from collections import Counter, defaultdict
@@ -191,7 +191,7 @@ def course_requests(catalog, students):
     are requested together, so the timetable keeps them free of clashes. Every other course
     is requested on its own, summed over all groups, with its lab or lecture partners: the
     timetable gives it enough seats, but may place it at the same time as another course a
-    student wants. ``cli/confirmed_courses.py`` shows which students that stops.
+    student wants. ``scripts/exam/confirmed_courses.py`` shows which students that stops.
     """
     elective_counts, candidate_counts = Counter(), Counter()
     choices = {}
@@ -219,7 +219,7 @@ def course_requests(catalog, students):
     credits = catalog.table.credits
     others = Counter()  # non-core course -> expected students over all groups
     for (program, year), counts in sorted(could_take.items()):
-        # The students whose own list holds the course: cli/confirmed_courses.py tests exactly those lists,
+        # The students whose own list holds the course: confirmed_courses.py tests exactly those lists,
         # so fewer seats would leave some of them without one, and more would open sections
         # nobody needs.
         registered = {c: chosen[program, year][c] for c in counts}
