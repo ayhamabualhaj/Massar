@@ -1,8 +1,8 @@
 """The input contract: the shape of every file in ``massar_data/input/``.
 
 These models are the one definition of the data the database sends. The JSON Schemas in
-``massar_data/schemas/`` are generated from them (``python -m massar_data schemas``), the check
-(``python -m massar_data check``) validates with them, and both optimizers read through them.
+``massar_data/schemas/`` are generated from them (``python -m massar_data.cli.main schemas``), the check
+(``python -m massar_data.cli.main check``) validates with them, and both optimizers read through them.
 
 Each file is one JSON object: ``{"schema_version": 1, "<items>": [...]}``.
 """

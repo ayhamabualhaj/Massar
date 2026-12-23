@@ -1,7 +1,7 @@
 """Check the input folder, or regenerate its JSON Schemas.
 
-.venv/bin/python -m massar_data check [FOLDER]     # exit 0 when every file follows the contract
-.venv/bin/python -m massar_data schemas            # rewrite massar_data/schemas/*.schema.json
+.venv/bin/python -m massar_data.cli.main check [FOLDER]     # exit 0 when every file follows the contract
+.venv/bin/python -m massar_data.cli.main schemas            # rewrite massar_data/schemas/*.schema.json
 """
 
 import argparse
@@ -48,7 +48,9 @@ def schemas() -> int:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(prog='python -m massar_data', description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(
+        prog='python -m massar_data.cli.main', description=__doc__.splitlines()[0]
+    )
     parser.add_argument('command', choices=('check', 'schemas'))
     parser.add_argument('folder', nargs='?', help='check only; default: massar_data/input/, or $MASSAR_INPUT')
     args = parser.parse_args(argv)

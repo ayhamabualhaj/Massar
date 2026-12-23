@@ -72,7 +72,7 @@ schemas work with FastAPI and Pydantic directly.
 
 1. Write all eight files. Each one is a UTF-8 JSON object:
    `{"schema_version": 1, "<items>": [ ... ]}` (in `rules.json`, `rules` is an object, not a list).
-2. Check them: `.venv/bin/python -m massar_data check` (or `check /path/to/folder`). It prints
+2. Check them: `.venv/bin/python -m massar_data.cli.main check` (or `check /path/to/folder`). It prints
    `valid` and exits with 0, or names the file, the record and the problem and exits with 1.
 3. Replace the eight files together. A half-replaced folder (new students, old courses) can be
    valid but wrong. Write to a new folder, check it, then swap it in. `MASSAR_INPUT=/path`
