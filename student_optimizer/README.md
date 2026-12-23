@@ -103,7 +103,7 @@ All these choices are soft. Course inclusion, clashes and credit checks still ap
 
 By default, `main.py` rebuilds the [university timetable](#university-timetable) and plans from
 it. It saves the chosen student's Arabic timetable in
-`massar_data/output/student/schedule.csv` and prints
+`massar_data/output/student/student_schedule.csv` and prints
 the full path. Both the command line and the PyCharm run configuration use this location.
 
 | Option | Purpose |
@@ -117,9 +117,9 @@ the full path. Both the command line and the PyCharm run configuration use this 
 
 [massar_data/output/university_timetable.csv](../massar_data/output/university_timetable.csv)
 is the IT students' timetable for the whole university. It is the same for every student, so
-it is built once, right after the college publishes (the root `main.py` runs
+it is built once, right after the college publishes (`pipeline/main.py` runs
 `python -m student_optimizer.cli.university`), and every student is planned from it. The
-planner and the check rebuild it on their own when it is missing or older than one of its
+planner and the confirmed courses step rebuild it on their own when it is missing or older than one of its
 sources (the college timetable, `outside_sections.json` or `courses.json`). It is built from:
 
 1. **College courses**: every row of `massar_data/output/college/timetable.csv`.
@@ -211,20 +211,20 @@ folder. The shared `university_timetable.csv` is described above; the rest is pe
 
 ```
 massar_data/output/student/
-├── schedule.csv            the chosen student's weekly schedule
+├── student_schedule.csv    the chosen student's weekly schedule
 ├── eligible_courses.csv    why the schedule looks like that
-├── timetable_check.csv     every student checked against the timetable (cli.check)
+├── confirmed_courses.csv   the courses each student can really take (cli.confirmed_courses)
 └── course_requests.json    the demand the college reads (cli.demand)
 ```
 
 A planner run replaces the first two, so switching students never leaves another student's
-files behind, and leaves the other two alone. Open `schedule.csv` in Excel or LibreOffice to
+files behind, and leaves the other two alone. Open `student_schedule.csv` in Excel or LibreOffice to
 see the selected schedule. `eligible_courses.csv` lists every academically eligible course
 offered this term, with its name, code, credits, course type, required concurrent courses and
 whether it appears in the proposed schedule. Related courses without sections follow, then the
 eligible courses with no section this term ("غير مطروحة هذا الفصل": the college set
 `"offered": false` or did not open them), then one nameless row for the remaining university
-hours. In `schedule.csv`, the suggested university hours appear as one
+hours. In `student_schedule.csv`, the suggested university hours appear as one
 row with no time or course name. The default run refreshes both files. If no full schedule fits,
 the eligibility table still lists the individual offerings. A custom `--output` path exports
 only the requested schedule file.
@@ -271,22 +271,22 @@ registrar data. The planner produces a proposed schedule and does not register t
 
 These two steps use all the students in `massar_data/input/students.json` (today generated test data, see
 [massar_data/mock_students/README.md](../massar_data/mock_students/README.md)).
-The root `main.py` runs them when `demand_source` is `students` in
+The [pipeline](../pipeline/README.md) runs them when `demand_source` is `students` in
 `massar_data/input/rules.json`; each also runs alone:
 
 ```bash
-../.venv/bin/python -m student_optimizer.cli.demand    # every student's next-term courses
-../.venv/bin/python -m student_optimizer.cli.check    # check the published timetable against them
+../.venv/bin/python -m student_optimizer.cli.demand               # every student's next-term courses
+../.venv/bin/python -m student_optimizer.cli.confirmed_courses    # confirm them against the published timetable
 ```
 
 - `demand` writes `massar_data/output/student/course_requests.json` (students with the same
   timetable courses, grouped; the college optimizer reads it from there). Courses not offered
   in `massar_data/input/courses.json` are never chosen.
-- `check` plans every student's week with those courses on the published timetable and writes
-  `massar_data/output/student/timetable_check.csv`. It reports how many students get their
+- `confirmed_courses` plans every student's week with those courses on the published timetable and writes
+  `massar_data/output/student/confirmed_courses.csv`. It reports how many students get their
   full list, which courses stop the rest, and the courses wanted by more students than their
   sections' seats; each student's own course list is in its `wanted_courses` column. It checks
-  the timetable as the planner reads it (`massar_data/output/university_timetable.csv`). It exits with 3 when some students cannot get their courses.
+  the timetable as the planner reads it (`massar_data/output/university_timetable.csv`). It warns when the student data changed after the timetable was built. It exits with 3 when some students cannot get their courses.
 
 ## Library and tests
 

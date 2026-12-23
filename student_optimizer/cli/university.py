@@ -4,8 +4,8 @@
 
 It combines the college timetable published in massar_data/output/college/ with the
 outside-college sections in massar_data/input/outside_sections.json, and writes
-massar_data/output/university_timetable.csv. The root main.py runs it right after the college
-publishes. The planner and the check also rebuild it on their own when it is out of date.
+massar_data/output/university_timetable.csv. pipeline/main.py runs it right after the college
+publishes. The planner and the confirmed courses step also rebuild it on their own when it is out of date.
 """
 import sys
 

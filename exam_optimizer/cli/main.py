@@ -6,10 +6,11 @@
 
 Each profile (midterm, final...) holds its own settings: dates, days off, exam length, start
 times, which exams are on computers, and whether lectures still take rooms. Each course in the
-published college timetable gets one exam, sat by the students the timetable check gave it.
+published college timetable gets one exam, sat by the students the confirmed courses gave it.
 Computer exams go to labs and paper exams to classrooms; several exams may share a time and a
 room. Planning a profile again keeps the times already in its saved schedule wherever the rules
-allow, so announced dates do not change; --new plans from scratch. The results go to massar_data/output/exam/<profile>/: schedule.csv, rooms.csv and students.csv.
+allow, so announced dates do not change; --new plans from scratch. The results go to massar_data/output/exam/<profile>/:
+exam_schedule.csv, rooms.csv and students.csv.
 """
 
 import argparse
@@ -61,14 +62,15 @@ def main(argv=None) -> int:
         student_courses = inputs.student_courses()
         exam_list = inputs.exams(student_courses, period.computer_exams)
         saved = {} if args.new else outputs.saved_times(args.profile)
-        newer = inputs.newer_than_check()
+        newer = inputs.newer_than_confirmed()
     except (OSError, ValueError, KeyError) as error:  # InputError is a ValueError.
         print(f'Exam planner: {error}', file=sys.stderr)
         return 2
     if newer:
         print(
-            f'Exam planner: the timetable check is out of date ({newer[0].name} changed after it ran), so '
-            'some students could miss an exam. Run it again first: python -m student_optimizer.cli.check',
+            f'Exam planner: the confirmed courses are out of date ({newer[0].name} changed after them), so '
+            'some students could miss an exam. Run this step again first: '
+            'python -m student_optimizer.cli.confirmed_courses',
             file=sys.stderr,
         )
         return 2

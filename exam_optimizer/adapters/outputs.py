@@ -11,6 +11,9 @@ from exam_optimizer.models.exams import Placement, Room
 from massar_data import output_folder
 
 OUTPUT = output_folder('exam')
+SCHEDULE = 'exam_schedule.csv'
+OLD_SCHEDULE = 'schedule.csv'
+"""The schedule's name before it was renamed: still read, so exams announced from it keep their times."""
 EXAM_KIND = {True: 'حاسوب', False: 'ورقي'}
 
 
@@ -32,8 +35,10 @@ def _write(path: Path, header: list[str], rows: list[list]) -> Path:
 
 
 def saved_times(profile: str, folder: Path = OUTPUT) -> dict[str, tuple[str, str]]:
-    """Exam code -> (date, start) in the profile's saved ``schedule.csv``; empty when there is none."""
-    path = folder / profile / 'schedule.csv'
+    """Exam code -> (date, start) in the profile's saved ``exam_schedule.csv``; empty when there is none."""
+    path = folder / profile / SCHEDULE
+    if not path.is_file():
+        path = folder / profile / OLD_SCHEDULE
     if not path.is_file():
         return {}
     with path.open(encoding='utf-8-sig', newline='') as stream:
@@ -45,7 +50,7 @@ def _when(slot) -> list[str]:
 
 
 def write_schedule(profile: str, placements: list[Placement], folder: Path = OUTPUT) -> Path:
-    """``<profile>/schedule.csv``: one row per exam, in time order."""
+    """``<profile>/exam_schedule.csv``: one row per exam, in time order. It replaces the old name's file."""
     rows = [
         [
             p.exam.code,
@@ -68,7 +73,9 @@ def write_schedule(profile: str, placements: list[Placement], folder: Path = OUT
         'إلى',
         'القاعات',
     ]
-    return _write(folder / profile / 'schedule.csv', header, rows)
+    path = _write(folder / profile / SCHEDULE, header, rows)
+    (folder / profile / OLD_SCHEDULE).unlink(missing_ok=True)
+    return path
 
 
 def write_rooms(profile: str, placements: list[Placement], rooms: list[Room], folder: Path = OUTPUT) -> Path:

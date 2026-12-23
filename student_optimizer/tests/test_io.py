@@ -2,6 +2,7 @@
 import csv
 import io
 import json
+import os
 import stat
 import tempfile
 import unittest
@@ -22,6 +23,7 @@ from student_optimizer.adapters.university import (
     DAY_NAMES,
     IT_LOCATION,
     NONE,
+    students_changed_since,
     write_university_timetable,
 )
 from student_optimizer.cli.main import main
@@ -194,11 +196,11 @@ class InputAndOutput(unittest.TestCase):
         row = dict(self.row, requested_courses=["0000001", "0000002"])
         source = self.work / "request.json"
         args = ["--request", str(source)]
-        path = self.work / "student_output/schedule.csv"
+        path = self.work / "student_output/student_schedule.csv"
         path.parent.mkdir(parents=True)
-        # The demand and the check share this folder: a planner run must leave them alone.
+        # The demand and the confirmed courses share this folder: a planner run must leave them alone.
         (path.parent / "course_requests.json").write_text("x")
-        (path.parent / "timetable_check.csv").write_text("x")
+        (path.parent / "confirmed_courses.csv").write_text("x")
         for request, expected in [(row, 0), ({}, 2), (row, 1)]:
             if expected == 1:
                 self.save([])
@@ -210,8 +212,8 @@ class InputAndOutput(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
             self.assertFalse((self.work / "output").exists())  # Nothing is written into the code folder.
             self.assertEqual(sorted(p.name for p in path.parent.iterdir()),
-                             ["course_requests.json", "eligible_courses.csv", "schedule.csv",
-                              "timetable_check.csv"])
+                             ["confirmed_courses.csv", "course_requests.json", "eligible_courses.csv",
+                              "student_schedule.csv"])
             with path.open(encoding="utf-8-sig", newline="") as stream:
                 rows = list(csv.DictReader(stream))
             if expected:
@@ -224,6 +226,20 @@ class InputAndOutput(unittest.TestCase):
             self.assertEqual((rows[0]["الايام"], rows[0]["القاعة"]), ("أحد", "Online"))
             self.assertEqual((rows[0]["من"], rows[0]["الى"]), ("10:00", "11:00"))
             self.assertEqual((rows[1]["الايام"], rows[1]["من"]), (NONE, NONE))
+
+    def test_warns_when_the_students_changed_after_the_timetable(self):
+        built = self.college_csv.stat().st_mtime
+        for source, changed, expected in [("students", 3600, "students.json"), ("students", -3600, None),
+                                          ("students", 5, None),  # a new clone: written together
+                                          ("forecast", 3600, None)]:  # not built from the students
+            with self.subTest(source=source, changed=changed):
+                write_input(self.input, courses=[LAB], rooms=[ROOM], teachers=[TEACHER],
+                            rules=dict(current_year=2026, current_semester=1, demand_source=source))
+                for file in self.input.iterdir():
+                    os.utime(file, (built - 7200, built - 7200))
+                os.utime(self.input / "students.json", (built + changed, built + changed))
+                with using_input(self.input):
+                    self.assertEqual(students_changed_since(self.college_csv), expected)
 
     def test_eligibility_csv_with_and_without_a_feasible_schedule(self):
         courses = [dict(code=c, name=n, credit_hours=1, scheduled_by_college=True, offered=True) for c, n in

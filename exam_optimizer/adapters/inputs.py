@@ -4,7 +4,7 @@
 - ``input/courses.json`` and ``input/rooms.json``: course names and kinds, the rooms;
 - ``output/college/timetable.csv``: the courses that run this term (each gets an exam) and the
   rooms their lectures take each week;
-- ``output/student/timetable_check.csv``: each student's courses this term (who sits which exam).
+- ``output/student/confirmed_courses.csv``: each student's courses this term (who sits which exam).
 """
 
 import csv
@@ -13,12 +13,19 @@ from pathlib import Path
 
 from exam_optimizer.core.calendar import minutes
 from exam_optimizer.models.exams import Exam, Lecture, Room
-from massar_data import OUTPUT_FOLDER, InputError, input_folder, load_exams, load_input, output_folder
+from massar_data import (
+    DEMAND_FILES,
+    OUTPUT_FOLDER,
+    InputError,
+    input_folder,
+    load_exams,
+    load_input,
+    output_folder,
+)
 from massar_data.models.contract import ExamProfile
 
 COLLEGE_TIMETABLE = output_folder('college') / 'timetable.csv'
-TIMETABLE_CHECK = output_folder('student') / 'timetable_check.csv'
-CHECK_INPUTS = ('students.json', 'programs.json', 'courses.json', 'outside_sections.json')
+CONFIRMED_COURSES = output_folder('student') / 'confirmed_courses.csv'
 STUDENT_CODE = OUTPUT_FOLDER.parents[1] / 'student_optimizer'
 NO_EXAM_KINDS = ('field_training', 'graduation_project')
 """Courses with no written exam."""
@@ -89,19 +96,20 @@ def _codes(text: str) -> list[str]:
     return [code.strip() for code in text.split(';') if code.strip()]
 
 
-def student_courses(check: Path = TIMETABLE_CHECK) -> dict[str, list[str]]:
-    """Each student's courses this term, from the timetable check.
+def student_courses(confirmed: Path = CONFIRMED_COURSES) -> dict[str, list[str]]:
+    """Each student's courses this term, from the student side's confirmed courses.
 
     A student who got their full list takes it; one who got a full term only with swaps takes
     the list after the swaps; any other student takes the courses the timetable allowed
     (their list without the courses that stopped them).
     """
-    if not check.exists():
+    if not confirmed.exists():
         raise FileNotFoundError(
-            f'{check} is missing. Run the timetable check first: python -m student_optimizer.cli.check'
+            f'{confirmed} is missing. Run the confirmed courses step first: '
+            'python -m student_optimizer.cli.confirmed_courses'
         )
     courses = {}
-    for row in _rows(check):
+    for row in _rows(confirmed):
         wanted = _codes(row['wanted_courses'])
         if row['full_with_swaps'] == 'yes':
             dropped = set(_codes(row['dropped_courses']))
@@ -115,19 +123,21 @@ def student_courses(check: Path = TIMETABLE_CHECK) -> dict[str, list[str]]:
     return courses
 
 
-def _check_sources() -> list[Path]:
-    """What the timetable check is worked out from: the timetable, the input files and the
+def _confirmed_sources() -> list[Path]:
+    """What the confirmed courses are worked out from: the timetable, the input files and the
     student planner's own rules (its code)."""
-    files = [COLLEGE_TIMETABLE, *(input_folder() / name for name in CHECK_INPUTS)]
+    files = [COLLEGE_TIMETABLE, *(input_folder() / name for name in DEMAND_FILES)]
     for folder in ('core', 'models', 'adapters', 'cli'):
         files += sorted((STUDENT_CODE / folder).rglob('*.py'))
     return files
 
 
-def newer_than_check(check: Path = TIMETABLE_CHECK, sources: list[Path] | None = None) -> list[Path]:
-    """The sources changed after the check ran. Any means its course lists may be out of date."""
-    ran = check.stat().st_mtime
-    return [p for p in (_check_sources() if sources is None else sources) if p.stat().st_mtime > ran]
+def newer_than_confirmed(
+    confirmed: Path = CONFIRMED_COURSES, sources: list[Path] | None = None
+) -> list[Path]:
+    """The sources changed after the courses were confirmed. Any means the course lists may be out of date."""
+    ran = confirmed.stat().st_mtime
+    return [p for p in (_confirmed_sources() if sources is None else sources) if p.stat().st_mtime > ran]
 
 
 def exams(

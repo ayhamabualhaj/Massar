@@ -7,7 +7,7 @@ from pathlib import Path
 from massar_data.testing import copy_input, using_input
 from student_optimizer.adapters.university import load_university_timetable, write_university_timetable
 from student_optimizer.adapters.students import load_catalog, read_students
-from student_optimizer.core.demand import (
+from student_optimizer.core.course_demand import (
     COLLEGE_TARGET_SHARES,
     MAX_REQUEST_HOURS,
     OUTSIDE_HOURS_SHARES,

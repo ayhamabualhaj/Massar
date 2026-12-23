@@ -40,11 +40,11 @@ on how the other's code is laid out. Nothing in `output/` ever goes back into `i
 |---|---|---|---|
 | [`output/college/timetable.csv`](output/college/timetable.csv) | the published college timetable | the college optimizer, after a run passes every check | the student planner, the exam planner |
 | `output/college/courses_not_offered.csv` | courses the run did not offer, and why | the college optimizer | people |
-| [`output/university_timetable.csv`](output/university_timetable.csv) | the college timetable plus the outside sections (`input/outside_sections.json`): every section an IT student can choose from. The same for every student, so it is built once | the student side, right after the college publishes; rebuilt automatically when older than its sources | the student planner, the check, the website |
+| [`output/university_timetable.csv`](output/university_timetable.csv) | the college timetable plus the outside sections (`input/outside_sections.json`): every section an IT student can choose from. The same for every student, so it is built once | the student side, right after the college publishes; rebuilt automatically when older than its sources | the student planner, the confirmed courses step, the website |
 | `output/student/course_requests.json` | the course demand built from the student records | the student planner's demand step | the college optimizer, when `demand_source` is `students` |
-| `output/student/timetable_check.csv` | every student checked against the published timetable | the student planner's check | the exam planner, people |
-| `output/student/schedule.csv` | the weekly schedule of the student chosen for the run | the student planner | people |
-| `output/exam/<profile>/schedule.csv`, `rooms.csv`, `students.csv` (`midterm/`, `final/`) | the exam schedule of one profile, each room's exams, and every student's exams | the exam planner | people |
+| `output/student/confirmed_courses.csv` | the courses each student can really take in the published timetable | the student side's confirmed courses step | the exam planner, people |
+| `output/student/student_schedule.csv` | the weekly schedule of the student chosen for the run | the student planner | people |
+| `output/exam/<profile>/exam_schedule.csv`, `rooms.csv`, `students.csv` (`midterm/`, `final/`) | the exam schedule of one profile, each room's exams, and every student's exams | the exam planner | people |
 | `output/student/eligible_courses.csv` | that student's eligible courses: in the schedule, not chosen, or not offered this term | the student planner | people |
 
 ```
@@ -52,11 +52,12 @@ input/ ──► student demand ──► output/student/course_requests.json �
                                                                         │
 output/college/timetable.csv + input/outside_sections.json ──► output/university_timetable.csv (built once)
                                                                         │
-output/student/timetable_check.csv ◄── student check ◄─────────────────┤
-output/student/schedule.csv        ◄── plan a student ◄────────────────┘
+output/student/confirmed_courses.csv ◄── confirmed courses ◄───────────┤
+output/student/student_schedule.csv  ◄── plan a student ◄──────────────┘
 ```
 
-The demand is rebuilt before every students-mode college run, and each run keeps its own copy
+The [pipeline](../pipeline/README.md) rebuilds the demand before every students-mode college run. The college run
+alone only reads it, and stops when it is missing or older than the student data. Each run keeps its own copy
 in the college's run store. The college timetable and the university timetable are tracked in
 Git; `output/student/` and `output/exam/` are not (they change with every run and list every student).
 Each run's full details (result, input snapshot, reports) stay in the optimizer's private run

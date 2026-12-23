@@ -15,7 +15,7 @@ import csv
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from massar_data import OUTPUT_FOLDER, input_folder, load_input, output_folder
+from massar_data import DEMAND_FILES, OUTPUT_FOLDER, input_folder, load_input, newer_inputs, output_folder
 from massar_data.core import views
 from student_optimizer.adapters.catalog import catalog, classify, input_facts, plan_hours, untimed_section
 from student_optimizer.adapters.files import replace_safely
@@ -104,6 +104,18 @@ def university_timetable(path=UNIVERSITY_TIMETABLE, college_timetable=COLLEGE_TI
     if not is_current(path, college_timetable):
         write_university_timetable(path, college_timetable=college_timetable)
     return Path(path)
+
+
+def students_changed_since(college_timetable=COLLEGE_TIMETABLE):
+    """The student data file changed after the college timetable was built, or None.
+
+    Only when the timetable is built from the student records (``demand_source`` ``students``).
+    A minute of grace: a new clone writes both files at about the same time.
+    """
+    if load_input().rules.demand_source != "students":
+        return None
+    newer = newer_inputs(Path(college_timetable), DEMAND_FILES, grace_seconds=60)
+    return newer[0].name if newer else None
 
 
 def _minutes(text):

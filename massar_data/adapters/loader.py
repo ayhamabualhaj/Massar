@@ -39,6 +39,19 @@ def output_folder(name: str) -> Path:
     return OUTPUT_FOLDER / name
 
 
+DEMAND_FILES = ('students.json', 'programs.json', 'courses.json', 'outside_sections.json')
+"""The input files each student's courses are worked out from."""
+
+
+def newer_inputs(output: Path, names: tuple[str, ...], grace_seconds: float = 0) -> list[Path]:
+    """The input files changed after ``output`` was written: ``output`` may be out of date.
+
+    ``grace_seconds`` allows for a new clone, where Git writes every file within a few seconds.
+    """
+    written = output.stat().st_mtime + grace_seconds
+    return [path for path in (input_folder() / name for name in names) if path.stat().st_mtime > written]
+
+
 class InputError(ValueError):
     """The input folder does not match the contract. The message names the file and the record."""
 

@@ -7,7 +7,7 @@ Plans the exams of the IT college for one **profile** in `massar_data/input/exam
 .venv/bin/python -m exam_optimizer.cli.main --profile midterm
 .venv/bin/python -m exam_optimizer.cli.main --profile final --seconds 120
 .venv/bin/python -m exam_optimizer.cli.main --profile final --new   # ignore the saved schedule
-.venv/bin/python main.py --exams midterm        # from the top folder: after the college timetable
+.venv/bin/python pipeline/main.py --exams midterm   # from the top folder: after the college timetable
 ```
 
 ## What it reads
@@ -17,11 +17,11 @@ Plans the exams of the IT college for one **profile** in `massar_data/input/exam
 | `massar_data/input/exams.json` | the profiles: dates, days off, exam length, start times, computer exams, lecture rooms |
 | `massar_data/input/courses.json`, `rooms.json` | course names and kinds; the rooms, their seats and their type (`computer_lab` or classroom) |
 | `massar_data/output/college/timetable.csv` | the courses that run this term (each gets one exam) and, for midterms, the rooms their lectures take |
-| `massar_data/output/student/timetable_check.csv` | each student's courses: who sits which exam |
+| `massar_data/output/student/confirmed_courses.csv` | each student's courses: who sits which exam |
 
-Run the timetable check first (`python -m student_optimizer.cli.check`). The root `main.py`
+Run the confirmed courses step first (`python -m student_optimizer.cli.confirmed_courses`). The pipeline
 does this for you when you pass `--exams`. The planner stops when the timetable, the student data or
-the student planner's code changed after the check ran, so no student is planned from an old list. Field training and graduation projects have no exam.
+the student planner's code changed after it ran, so no student is planned from an old list. Field training and graduation projects have no exam.
 All sections of a course sit the same exam together.
 
 ## A profile
@@ -62,7 +62,7 @@ Several exams may run at the same time in different rooms, and several exams may
 room (mixing) while it has seats. A large exam is split over several rooms.
 
 As far as possible, in this order:
-- an exam already in the saved `schedule.csv` keeps its time, so announced dates stay the same (the run
+- an exam already in the saved `exam_schedule.csv` keeps its time, so announced dates stay the same (the run
   lists any that had to move; `--new` plans from scratch);
 - few students sit two exams on the same day.
 
@@ -71,7 +71,7 @@ When no schedule can keep every rule, nothing is written and the message says wh
 ## What it writes
 
 One folder per profile, `massar_data/output/exam/midterm/` and `massar_data/output/exam/final/`, each with:
-- `schedule.csv`: every exam with its type (computer or paper), date, time and rooms;
+- `exam_schedule.csv`: every exam with its type (computer or paper), date, time and rooms;
 - `rooms.csv`: every room in use at every time, with the exams sharing it (for the invigilators);
 - `students.csv`: every student's exams in time order.
 

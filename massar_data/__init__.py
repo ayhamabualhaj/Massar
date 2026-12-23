@@ -8,18 +8,21 @@ exams = load_exams()              # massar_data/input/exams.json: the exam profi
 
 from massar_data.adapters.loader import (
     DEFAULT_FOLDER,
+    DEMAND_FILES,
     OUTPUT_FOLDER,
     InputData,
     InputError,
     input_folder,
     load_exams,
     load_input,
+    newer_inputs,
     output_folder,
 )
 from massar_data.models.contract import SCHEMA_VERSION
 
 __all__ = [
     'DEFAULT_FOLDER',
+    'DEMAND_FILES',
     'OUTPUT_FOLDER',
     'SCHEMA_VERSION',
     'InputData',
@@ -27,5 +30,6 @@ __all__ = [
     'input_folder',
     'load_exams',
     'load_input',
+    'newer_inputs',
     'output_folder',
 ]

@@ -6,7 +6,6 @@ import json
 import math
 import os
 import platform
-import subprocess
 import sys
 import time
 from collections import Counter
@@ -38,7 +37,6 @@ from college_optimizer.core.shared.not_offered import not_offered_rows
 from college_optimizer.core.shared.scheduling.checker import check_saved_timetable
 from college_optimizer.core.shared.scheduling.solver import solve
 from college_optimizer.core.shared.scheduling.supervision import assign_project_supervision
-from massar_data import input_folder, output_folder
 
 DEFAULT_SECONDS = 900
 MAX_SECONDS = 24 * 3600
@@ -97,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
                         'massar_data/input/rules.json: demand_source is students, which plans sections from the '
                         'student records; --fixed-sections keeps the sections as they are.',
                     )
-                    args.requests = _requests_from_students(root)
+                    args.requests = inputs.saved_course_requests()
                 if args.seconds is None:
                     args.seconds = (
                         DEFAULT_SECONDS if args.deterministic_work else rules['time_limit_minutes'] * 60
@@ -118,31 +116,6 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_NO_TIMETABLE
     finally:
         os.umask(old_mask)
-
-
-def _requests_from_students(root):
-    """Build the course requests from the student records, as the root main.py does first.
-
-    Runs the student side's demand step (student_optimizer/cli/demand.py) and
-    returns the course requests file it wrote: massar_data/output/student/course_requests.json.
-    """
-    student = root.parent / 'student_optimizer'
-    requests = output_folder('student') / 'course_requests.json'
-    need(
-        (student / 'cli' / 'demand.py').is_file(),
-        f'massar_data/input/rules.json: demand_source is students, but the student records program was not '
-        f'found at {student}. Pass --requests, or set demand_source to forecast.',
-    )
-    print('demand_source is students: building the course demand from the student records.', flush=True)
-    code = subprocess.run(
-        [sys.executable, '-m', 'student_optimizer.cli.demand', '--output', str(requests)],
-        cwd=student,
-        # It runs in another folder, where a relative $MASSAR_INPUT would point elsewhere.
-        env={**os.environ, 'MASSAR_INPUT': str(input_folder())},
-        check=False,
-    ).returncode
-    need(code == 0, f'building the course demand from the student records stopped with exit code {code}.')
-    return requests
 
 
 def _run(root, args, out, state, run_dir):

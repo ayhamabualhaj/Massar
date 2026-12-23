@@ -3,9 +3,10 @@
     python -m student_optimizer.cli.demand
 
 The course requests go to massar_data/output/student/course_requests.json, where the college
-optimizer reads them. Each student's own course list is in the timetable check's report.
+optimizer reads them. Each student's own course list is in confirmed_courses.csv,
+which ``cli/confirmed_courses.py`` writes once the timetable exists.
 
-The choice itself is in ``student_optimizer/core/demand.py``.
+The choice itself is in ``student_optimizer/core/course_demand.py``.
 """
 import argparse
 import json
@@ -15,7 +16,7 @@ from pathlib import Path
 from massar_data import output_folder
 from student_optimizer.adapters.files import replace_safely
 from student_optimizer.adapters.students import load_catalog, read_students
-from student_optimizer.core.demand import course_requests
+from student_optimizer.core.course_demand import course_requests
 
 DEFAULT_OUTPUT = output_folder("student") / "course_requests.json"
 

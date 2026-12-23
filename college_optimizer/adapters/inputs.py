@@ -7,6 +7,8 @@ the section templates, meeting patterns and shared settings stay in ``college_op
 (read by :mod:`college_optimizer.adapters.project_data`), the forecast's own files in ``data/forecast/``.
 """
 
+from pathlib import Path
+
 import massar_data
 from college_optimizer.core.shared.errors import InputError
 from college_optimizer.models.records import Room
@@ -23,6 +25,24 @@ def _input() -> massar_data.InputData:
         return massar_data.load_input()
     except massar_data.InputError as error:
         raise InputError(str(error)) from None
+
+
+COURSE_REQUESTS = massar_data.output_folder('student') / 'course_requests.json'
+"""The course demand from the student records, written by the student side's demand step."""
+RUN_PIPELINE = 'Run the pipeline from the top folder: python pipeline/main.py'
+
+
+def saved_course_requests() -> Path:
+    """The saved course demand, for students mode. The college only reads it: a missing file, or one
+    older than the student data, stops the run instead of planning from old demand."""
+    if not COURSE_REQUESTS.is_file():
+        raise InputError(f'demand_source is students, but {COURSE_REQUESTS} is missing. {RUN_PIPELINE}')
+    newer = massar_data.newer_inputs(COURSE_REQUESTS, massar_data.DEMAND_FILES)
+    if newer:
+        raise InputError(
+            f'{COURSE_REQUESTS} is out of date: {newer[0].name} changed after it was written. {RUN_PIPELINE}'
+        )
+    return COURSE_REQUESTS
 
 
 def fingerprint() -> str:

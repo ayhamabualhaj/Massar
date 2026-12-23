@@ -1,7 +1,10 @@
-"""Check a published timetable against every student record.
+"""Confirm each student's courses against the published timetable.
+
+The demand chose them before the timetable existed; this finds which ones each student can
+really take. The exam planner reads the result.
 
 For each student this takes the course list the timetable was built for (the same choice as
-``core/demand.py``) and asks the planner for a week with all of those courses, using the real
+``core/course_demand.py``) and asks the planner for a week with all of those courses, using the real
 sections. The report says how many students get their full list and, for the rest, which
 courses stop them. A student who cannot get the exact list is tried again with swaps, as at
 real registration: the courses that stop them are dropped one at a time and the planner fills
@@ -10,12 +13,12 @@ compared per course (students who want it against the seats in its sections), be
 check each student picks sections on their own; real registration fills sections one student
 after another.
 
-    python -m student_optimizer.cli.check
+    python -m student_optimizer.cli.confirmed_courses
 
 It exits with 0 when every student gets their courses, 3 when some cannot (a finding to read,
 not a failure) and 2 when the data cannot be read. A crash exits with 1, as in any Python program.
 
-The report goes to massar_data/output/student/timetable_check.csv. The published timetable
+The report goes to massar_data/output/student/confirmed_courses.csv. The published timetable
 is checked as the planner reads it: with the outside sections, from the shared
 massar_data/output/university_timetable.csv.
 
@@ -35,10 +38,11 @@ from student_optimizer.adapters.university import (
     COLLEGE_TIMETABLE,
     load_university_timetable,
     seats_by_course,
+    students_changed_since,
     university_timetable,
     write_university_timetable,
 )
-from student_optimizer.core.demand import course_requests
+from student_optimizer.core.course_demand import course_requests
 from student_optimizer.core.timetable_check import (
     FULL,
     NONE,
@@ -51,7 +55,7 @@ from student_optimizer.core.timetable_check import (
 )
 
 EXIT_SOME_STUDENTS_STOPPED = 3
-DEFAULT_OUTPUT = output_folder("student") / "timetable_check.csv"
+DEFAULT_OUTPUT = output_folder("student") / "confirmed_courses.csv"
 
 
 def _university_timetable(college_timetable):
@@ -73,19 +77,23 @@ def _university_timetable(college_timetable):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Check a published timetable against every student record.")
+        description="Confirm each student's courses against the published timetable.")
     parser.add_argument("--timetable", type=Path, default=COLLEGE_TIMETABLE,
                         help="the college timetable.csv to check (default: the published one)")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT,
-                        help="the report, CSV (default: massar_data/output/student/timetable_check.csv)")
+                        help="the report, CSV (default: massar_data/output/student/confirmed_courses.csv)")
     args = parser.parse_args(argv)
     try:
         catalog = load_catalog()
         _, choices = course_requests(catalog, read_students())
         table, seats = _university_timetable(args.timetable)
     except (OSError, ValueError, KeyError) as error:
-        print(f"Timetable check: {error}", file=sys.stderr)
+        print(f"Confirmed courses: {error}", file=sys.stderr)
         return 2
+    if newer := students_changed_since(args.timetable):
+        print(f"Warning: {newer} changed after this timetable was built, so it was planned for the "
+              "old students. Run the pipeline to build a new one: python pipeline/main.py",
+              file=sys.stderr)
 
     rows, statuses, blocking, dropped_count = [], Counter(), Counter(), Counter()
     for name, (record, request, choice, _) in sorted(choices.items()):
@@ -111,7 +119,7 @@ def main(argv=None):
         writer.writerows(rows)
 
     total = sum(statuses[s] for s in (FULL, PARTIAL, NONE, NOTHING))
-    print(f"Timetable check ({args.timetable}): {total} students.")
+    print(f"Confirmed courses ({args.timetable}): {total} students.")
     for status in (FULL, PARTIAL, NONE, NOTHING):
         print(f"  {status}: {statuses[status]}")
     print("With swaps (dropping the courses that stop them, taking other eligible ones):")

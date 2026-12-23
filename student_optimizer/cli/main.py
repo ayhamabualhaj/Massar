@@ -6,7 +6,7 @@ It plans the one student it is asked for: --student (a student_id in
 massar_data/input/students.json), or --request (a student file anywhere). On the website that
 is the student who logged in. Their own choices (pace, wanted courses, preferences) come with
 them: the "settings" of their record, or of their file. The week goes to
-massar_data/output/student/schedule.csv (with eligible_courses.csv next to it), and a summary
+massar_data/output/student/student_schedule.csv (with eligible_courses.csv next to it), and a summary
 in Arabic is printed.
 """
 import argparse
@@ -20,13 +20,18 @@ from student_optimizer import parse_request, plan
 from student_optimizer.adapters.catalog import read_json
 from student_optimizer.adapters.files import replace_safely
 from student_optimizer.adapters.table import write_eligible_courses, write_table
-from student_optimizer.adapters.university import load_university_timetable, university_timetable
+from student_optimizer.adapters.university import (
+    COLLEGE_TIMETABLE,
+    load_university_timetable,
+    students_changed_since,
+    university_timetable,
+)
 from student_optimizer.core.request import LEVEL_NAMES
 
 STUDENT_DIR = Path(__file__).resolve().parents[1]
 COLLEGE_DIR = STUDENT_DIR.parent / "college_optimizer"
 # The chosen student's schedule and eligible courses are published in
-# massar_data/output/student/, next to the demand and the timetable check.
+# massar_data/output/student/, next to the demand and the confirmed courses.
 STUDENT_OUTPUT = output_folder("student")
 
 
@@ -111,9 +116,9 @@ def main(argv=None):
     parser.add_argument("--request", type=Path, help="ملف طلب طالب من أي مسار آخر")
     parser.add_argument("--difficulty", choices=LEVEL_NAMES,
                         help="مستوى الجدول لهذه المرة: سهل، متوسط أو مكثف")
-    default_output = STUDENT_OUTPUT / "schedule.csv"
+    default_output = STUDENT_OUTPUT / "student_schedule.csv"
     parser.add_argument("--output", type=Path, default=default_output,
-                        help="مسار ملف CSV أو JSON (افتراضياً: massar_data/output/student/schedule.csv)")
+                        help="مسار ملف CSV أو JSON (افتراضياً: massar_data/output/student/student_schedule.csv)")
     args = parser.parse_args(argv)
     try:
         # Which student to plan for: --request, else --student.
@@ -148,6 +153,9 @@ def main(argv=None):
         university = university_timetable()
         print(f"الجدول الجامعي: {university}", file=sys.stderr)
         table = load_university_timetable(university)
+        if COLLEGE_TIMETABLE.is_file() and (newer := students_changed_since()):
+            print(f"تنبيه: تغيّر الملف {newer} بعد بناء جدول الكلية، فالجدول مبني على بيانات قديمة. "
+                  "لتحديثه شغّل: python pipeline/main.py", file=sys.stderr)
     except (OSError, KeyError, TypeError, AttributeError, json.JSONDecodeError, UnicodeError):
         result = dict(status="invalid", options=[], message="تعذّرت قراءة بيانات الطلب أو الكلية.")
     except ValueError as error:

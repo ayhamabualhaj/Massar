@@ -7,14 +7,14 @@ from unittest.mock import patch
 
 from test_planning import fixture
 
-from college_optimizer.cli.main import _requests_from_students, main
+from college_optimizer.adapters.inputs import saved_course_requests
+from college_optimizer.cli.main import main
 from college_optimizer.core.shared.errors import InputError
 from college_optimizer.core.shared.scheduling.checker import check_saved_timetable
 from college_optimizer.core.shared.scheduling.solver import solve
 from college_optimizer.core.shared.scheduling.supervision import assign_project_supervision
 from college_optimizer.core.shared.validation import prepare
 from college_optimizer.core.students.requests import with_course_requests
-from massar_data import output_folder
 from massar_data.testing import copy_input, using_input
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,29 +60,35 @@ class DepartmentTests(unittest.TestCase):
                 error = next((root / 'state').glob('*/runs/*/error.json'))
                 self.assertIn('time_limit_minutes', json.loads(error.read_text())['error'])
 
-    def test_students_demand_source_needs_the_student_records_program(self):
+    def test_students_mode_only_reads_saved_course_requests(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             folder = copy_input(root / 'input', with_rules(demand_source='students'))
-            with (
-                patch('college_optimizer.cli.main.__file__', str(root / 'cli/main.py')),
-                patch.dict('os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}),
-                using_input(folder),
-            ):
-                self.assertEqual(main(['--output', str(root / 'out')]), 2)
-                error = next((root / 'state').glob('*/runs/*/error.json'))
-                self.assertIn('student records program was not found', json.loads(error.read_text())['error'])
+            requests = root / 'course_requests.json'
 
-    def test_students_demand_source_runs_the_student_demand_command(self):
-        # In this checkout the student program is found and its demand command is run there.
-        student = ROOT.parent / 'student_optimizer'
-        with patch('college_optimizer.cli.main.subprocess.run') as run:
-            run.return_value.returncode = 0
-            requests = _requests_from_students(ROOT)
-        command = run.call_args.args[0]
-        self.assertEqual(command[1:3], ['-m', 'student_optimizer.cli.demand'])
-        self.assertEqual(run.call_args.kwargs['cwd'], student)
-        self.assertEqual(requests, output_folder('student') / 'course_requests.json')
+            def refusal():
+                with (
+                    patch('college_optimizer.cli.main.__file__', str(root / 'cli/main.py')),
+                    patch('college_optimizer.adapters.inputs.COURSE_REQUESTS', requests),
+                    patch.dict('os.environ', {'MASSAR_STATE_DIR': str(root / 'state')}),
+                    using_input(folder),
+                ):
+                    self.assertEqual(main(['--output', str(root / 'out')]), 2)
+                errors = sorted(
+                    (root / 'state').glob('*/runs/*/error.json'), key=lambda p: p.stat().st_mtime_ns
+                )
+                return json.loads(errors[-1].read_text())['error']
+
+            self.assertIn('is missing. Run the pipeline', refusal())
+            requests.write_text('[]')
+            written = requests.stat().st_mtime
+            for file in folder.iterdir():
+                os.utime(file, (written - 10, written - 10))
+            os.utime(folder / 'students.json', (written + 10, written + 10))
+            self.assertIn('out of date: students.json changed', refusal())
+            os.utime(folder / 'students.json', (written - 10, written - 10))
+            with patch('college_optimizer.adapters.inputs.COURSE_REQUESTS', requests), using_input(folder):
+                self.assertEqual(saved_course_requests(), requests)
 
     def test_shared_headcount_cannot_hide_overbooking(self):
         data = fixture((20, 20), capacity=10)

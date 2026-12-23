@@ -7,7 +7,7 @@ From this folder:
     ../.venv/bin/python main.py --request mine.json                       # a student file from anywhere
 
 By default it reads the timetable that college_optimizer/main.py last published in
-massar_data/output/college/ and writes massar_data/output/student/schedule.csv.
+massar_data/output/college/ and writes massar_data/output/student/student_schedule.csv.
 """
 from student_optimizer.cli.main import main
 

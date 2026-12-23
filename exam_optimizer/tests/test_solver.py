@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 
 from exam_optimizer.adapters import outputs
-from exam_optimizer.adapters.inputs import newer_than_check, student_courses
+from exam_optimizer.adapters.inputs import newer_than_confirmed, student_courses
 from exam_optimizer.core import calendar, checker, rooms
 from exam_optimizer.core.availability import free_rooms
 from exam_optimizer.core.solver import NoSchedule, solve
@@ -94,6 +94,7 @@ class SavedSchedule(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(outputs.saved_times('final', Path(folder)), {})
             path = outputs.write_schedule('final', placements, Path(folder))
+            self.assertEqual(path.name, 'exam_schedule.csv')
             self.assertEqual(path.stat().st_mode & 0o777, 0o644)
             self.assertEqual(
                 outputs.saved_times('final', Path(folder)),
@@ -124,7 +125,7 @@ class Freshness(unittest.TestCase):
             for path, when in ((old, 100), (check, 200), (new, 300)):
                 path.touch()
                 os.utime(path, (when, when))
-            self.assertEqual(newer_than_check(check, [old, new]), [new])
+            self.assertEqual(newer_than_confirmed(check, [old, new]), [new])
 
 
 class Rooms(unittest.TestCase):
@@ -181,8 +182,23 @@ class Rooms(unittest.TestCase):
         self.assertEqual(len(by_code['SMALL'].rooms), 1)
 
 
+class RenamedSchedule(unittest.TestCase):
+    def test_an_old_schedule_keeps_its_times_until_it_is_replaced(self):
+        slot = slots()[0]
+        placements = [Placement(EXAMS[0], slot, (RoomShare('R1', 'room 1', 30),))]
+        with tempfile.TemporaryDirectory() as folder:
+            new = outputs.write_schedule('final', placements, Path(folder))
+            saved = outputs.saved_times('final', Path(folder))
+            old = new.rename(new.with_name('schedule.csv'))  # as written before the rename
+            self.assertEqual(outputs.saved_times('final', Path(folder)), saved)
+            self.assertIn('A', saved)
+            outputs.write_schedule('final', placements, Path(folder))
+            self.assertTrue(new.is_file())
+            self.assertFalse(old.exists())
+
+
 class StudentCourses(unittest.TestCase):
-    def test_reads_the_timetable_check(self):
+    def test_reads_the_confirmed_courses(self):
         rows = (
             'student,program,status,wanted_courses,problem_courses,reason,full_with_swaps,dropped_courses,added_courses\n'
             's1,AI,full,A; B,,,no,,\n'
