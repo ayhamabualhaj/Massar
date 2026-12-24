@@ -27,7 +27,7 @@ from student_optimizer.adapters.university import (
     write_university_timetable,
 )
 from student_optimizer.core.checker import verify
-from scripts.student.run_student import main
+from scripts.student.run_student import DEFAULT_SETTINGS, _default_settings, main
 
 PROJECT = Path(__file__).resolve().parents[1]
 # The reference run's college timetable: tests read it, not the live publication, so a new
@@ -83,6 +83,10 @@ class InputAndOutput(unittest.TestCase):
         self.save()
         # The planner reads the university timetable built from this test's college timetable.
         self.enterContext(patch("scripts.student.run_student.university_timetable", self.build))
+        # The defaults of this test, so editing settings.json does not change the tests.
+        self.defaults = self.work / "settings.json"
+        write(self.defaults, {})
+        self.enterContext(patch("scripts.student.run_student.DEFAULT_SETTINGS", self.defaults))
         # A new student of write_input's plan CS, which holds every course.
         self.row = dict(program_id="CS", previously_enrolled=[], requested_courses=["0000001"],
                         credit_limits={"min": 0, "max": 2}, preferences=[{"kind": "fewest_campus_days"}, {"kind": "short_gaps"}])
@@ -310,6 +314,44 @@ class InputAndOutput(unittest.TestCase):
         write_input(self.input, courses=[LAB], students=unknown, rooms=[ROOM], teachers=[TEACHER])
         with self.assertRaisesRegex(InputError, "settings name course 0000009"):
             load_input()
+
+    def test_the_students_choices_replace_the_default_settings(self):
+        window, days_off = {"kind": "time_window", "end": "14:00"}, {"kind": "days_off", "days": [5]}
+        students = [dict(student_id="S1", program_id="CS"),
+                    dict(student_id="S2", program_id="CS",
+                         settings={"difficulty": "hard", "outside_hours": None, "preferences": [window]}),
+                    dict(student_id="S3", program_id="CS", settings={"preferences": []})]
+        write_input(self.input, courses=[LAB], students=students, rooms=[ROOM], teachers=[TEACHER])
+        write(self.defaults, {"difficulty": "easy", "outside_hours": 3, "target_credits": None,
+                              "preferences": [days_off]})
+        for student_id, level, wishes in (("S1", "easy", {"days_off"}), ("S2", "hard", {"time_window"}),
+                                          ("S3", "easy", set())):
+            with self.subTest(student_id), patch("scripts.student.run_student.plan",
+                                                 side_effect=ValueError("stop")) as solver:
+                self.run_main(["--student", student_id, "--output", str(self.work / "result.json")])
+                request = solver.call_args.args[1]
+                self.assertEqual((request.difficulty, request.outside_hours), (level, 3))
+                self.assertEqual({p.kind for p in request.preferences} & {"days_off", "time_window"}, wishes)
+
+    def test_default_settings_can_have_comment_lines(self):
+        self.defaults.write_text('// a note\n{\n  // the pace\n  "difficulty": "easy"\n}\n', encoding="utf-8")
+        self.assertEqual(_default_settings(self.defaults), {"difficulty": "easy"})
+        self.assertIn("preferences", _default_settings(DEFAULT_SETTINGS))  # The real file can be read.
+
+    def test_wrong_default_settings_stop_before_planning(self):
+        write_input(self.input, courses=[LAB], students=[dict(student_id="S1", program_id="CS")],
+                    rooms=[ROOM], teachers=[TEACHER])
+        output = self.work / "result.json"
+        with patch("scripts.student.run_student.plan") as solver:
+            for wrong in ('{"difficulty": "unknown"}', '{"program_id": "AI"}', "[]", "{", None):
+                with self.subTest(wrong):
+                    if wrong is None:
+                        self.defaults.unlink()
+                    else:
+                        self.defaults.write_text(wrong, encoding="utf-8")
+                    self.assertEqual(self.run_main(["--student", "S1", "--output", str(output)])[0], 2)
+            solver.assert_not_called()
+        self.assertFalse(output.exists())
 
     def test_the_student_must_be_named(self):
         # Only the student who asks is planned: with no --student or --request, nothing is.

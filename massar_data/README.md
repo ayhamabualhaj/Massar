@@ -168,7 +168,7 @@ elective field, so for now every program must give the same two numbers (today 9
 | `student_id` | yes | stable ID. The student's course choice is seeded by it, so the same student always gets the same draw |
 | `program_id` | yes | the student's major |
 | `previously_enrolled` | no | every attempt so far, oldest first: `passed`, `failed`, `in_progress` or `unknown`. A course may appear more than once |
-| `settings` | no | what the student chose on the website for planning their week (below). Leave it out for the defaults |
+| `settings` | no | what the student chose on the website for planning their week (below). Leave it out for the defaults in `scripts/student/settings.json` |
 
 Only the major, the record and the student's own choices are needed. No names, grades or
 personal data: the optimizers don't use them, so the database shouldn't send them.

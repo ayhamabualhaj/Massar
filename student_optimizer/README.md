@@ -40,8 +40,12 @@ student enters them and the database sends them with the record. A student file 
                               {"kind": "time_window", "end": "14:00"}]}}
 ```
 
-Every field is optional. A student with no `settings` gets the defaults: the `medium` pace,
-the load from the year rules, and no extra preferences. The college's demand and the timetable check ignore these choices: they use only
+Every field is optional. The defaults are in
+[scripts/student/settings.json](../scripts/student/settings.json), which you can edit: today the
+`medium` pace, the load from the year rules, and no enabled preferences. Each field the student sends
+replaces the default of that field; one they leave out, or send as `null`, keeps it. Their
+`preferences` list replaces the whole default list, so an empty list means no preferences.
+Set `"enabled": true` on a default preference to use it. Lines that start with `//` in this file are comments. The college's demand and the timetable check ignore these choices: they use only
 the major and the record.
 
 - Leave `requested_courses` empty for automatic selection. To require a particular eligible
@@ -110,6 +114,7 @@ the full path. Both the command line and the PyCharm run configuration use this 
 |---|---|
 | `--student ID` | The student to plan: their `student_id` in `massar_data/input/students.json` |
 | `--request FILE` | A student profile stored somewhere else |
+| `--settings FILE` | Read the default settings from this file instead of `scripts/student/settings.json` |
 | `--difficulty LEVEL` | Override the level for this run, e.g. `--difficulty easy` |
 | `--output FILE` | Export to another CSV, or use a `.json` filename for full option details |
 

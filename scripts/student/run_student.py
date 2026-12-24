@@ -7,7 +7,8 @@
 It plans the one student it is asked for: --student (a student_id in
 massar_data/input/students.json), or --request (a student file anywhere). On the website that
 is the student who logged in. Their own choices (pace, wanted courses, preferences) come with
-them: the "settings" of their record, or of their file. The week goes to
+them: the "settings" of their record, or of their file. Every choice they did
+not send comes from the default settings, settings.json in this folder. The week goes to
 massar_data/output/student/student_schedule.csv (with eligible_courses.csv next to it), and a summary
 in Arabic is printed.
 """
@@ -16,8 +17,11 @@ import json
 import sys
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from massar_data import input_folder, load_input, load_limits, output_folder, usable_cores
 from massar_data.core import views
+from massar_data.models.contract import StudentSettings
 from student_optimizer import parse_request, plan
 from student_optimizer.adapters.catalog import read_json
 from student_optimizer.adapters.files import replace_safely
@@ -35,6 +39,8 @@ COLLEGE_DIR = Path(__file__).resolve().parents[2] / "college_optimizer"
 # The chosen student's schedule and eligible courses are published in
 # massar_data/output/student/, next to the demand and the confirmed courses.
 STUDENT_OUTPUT = output_folder("student")
+# The settings of a student who sent none; each choice a student sends replaces the one here.
+DEFAULT_SETTINGS = Path(__file__).resolve().parent / "settings.json"
 
 
 def _student(student_id):
@@ -48,15 +54,35 @@ def _student(student_id):
     return records[student_id] if settings is None else {**records[student_id], "settings": settings}
 
 
+def _default_settings(path):
+    """The default choices in settings.json (or a --settings file), checked like the "settings" of a student's record.
+
+    JSON has no comments, so lines that start with // are emptied first. They stay as empty
+    lines to keep the line numbers in the error messages right."""
+    try:
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+        text = "\n".join("" if line.lstrip().startswith("//") else line for line in lines)
+        settings = StudentSettings.model_validate(json.loads(text))
+    except OSError as error:
+        raise ValueError(f"تعذّرت قراءة ملف الإعدادات {path}.") from error
+    except ValidationError as error:
+        problems = "\n".join(f"  {'.'.join(map(str, e['loc']))}: {e['msg']}" for e in error.errors())
+        raise ValueError(f"ملف الإعدادات {path} غير صالح:\n{problems}") from error
+    except ValueError as error:  # Not JSON, or not UTF-8.
+        raise ValueError(f"ملف الإعدادات {path} ليس JSON صالحاً: {error}") from error
+    return settings.model_dump(exclude_unset=True, exclude_none=True)
+
+
 def _with_own_settings(row):
-    """The record with the student's own settings beside it, as the planner reads them."""
+    """The record with the student's own settings beside it, as the planner reads them.
+    A null setting is one the student did not choose, so its default applies."""
     if not isinstance(row, dict) or "settings" not in row:
         return row
     row = dict(row)
     settings = row.pop("settings")
     if not isinstance(settings, dict) or settings.keys() & row.keys():
         raise ValueError("إعدادات الطالب غير صالحة.")
-    return {**row, **settings}
+    return {**row, **{field: value for field, value in settings.items() if value is not None}}
 
 
 def _summary(result):
@@ -116,12 +142,15 @@ def main(argv=None):
     parser.add_argument("--student",
                         help="رقم الطالب في massar_data/input/students.json")
     parser.add_argument("--request", type=Path, help="ملف طلب طالب من أي مسار آخر")
+    parser.add_argument("--settings", type=Path,
+                        help="ملف الإعدادات الافتراضية لما لم يختره الطالب (افتراضياً: scripts/student/settings.json)")
     parser.add_argument("--difficulty", choices=LEVEL_NAMES,
                         help="مستوى الجدول لهذه المرة: سهل، متوسط أو مكثف")
     default_output = STUDENT_OUTPUT / "student_schedule.csv"
     parser.add_argument("--output", type=Path, default=default_output,
                         help="مسار ملف CSV أو JSON (افتراضياً: massar_data/output/student/student_schedule.csv)")
     args = parser.parse_args(argv)
+    settings_path = args.settings or DEFAULT_SETTINGS
     try:
         # Which student to plan for: --request, else --student.
         record, label = None, None
@@ -130,6 +159,7 @@ def main(argv=None):
                 raise ValueError("اختر الطالب: --student ورقمه في massar_data/input/students.json، "
                                  "أو --request وملف الطالب.")
             record, label = _student(args.student), args.student
+        defaults = _default_settings(settings_path)
     except ValueError as error:
         print(error, file=sys.stderr)
         return 2
@@ -139,7 +169,7 @@ def main(argv=None):
     eligibility_path = STUDENT_OUTPUT / "eligible_courses.csv"
     if output == default_output.resolve():
         destinations.append(eligibility_path.resolve())
-    inputs = {p.resolve() for p in (args.request,) if p is not None}
+    inputs = {p.resolve() for p in (args.request, settings_path) if p is not None}
     inside_college = any(path.is_relative_to(p.resolve()) for path in destinations
                          for p in (COLLEGE_DIR, input_folder()))
     collision = inputs.intersection(destinations) or len(set(destinations)) < len(destinations)
@@ -150,7 +180,7 @@ def main(argv=None):
     try:
         limits = load_limits().student
         row = record if record is not None else read_json(args.request)
-        request = parse_request(_with_own_settings(row), difficulty=args.difficulty)
+        request = parse_request(_with_own_settings(row), defaults, difficulty=args.difficulty)
         # The shared university timetable in massar_data/output/ (the published college
         # timetable + the outside-college sections), rebuilt if out of date.
         university = university_timetable()

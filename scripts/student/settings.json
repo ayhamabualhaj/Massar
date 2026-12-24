@@ -1,0 +1,15 @@
+
+{
+  // The pace, with the hours of a regular term: "easy" (9-12), "medium" (13-15) or "hard" (16-18).
+  "difficulty": "medium",
+  "requested_courses": [],
+  "demanding": [],
+  "target_credits": null,
+  "credit_limits": null,
+  "outside_hours": null,
+
+  "preferences": [
+    {"kind": "days_off", "days": [5], "enabled": false},
+    {"kind": "time_window", "start": "09:00", "end": "14:00", "enabled": false}
+  ]
+}
