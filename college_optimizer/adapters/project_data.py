@@ -27,8 +27,8 @@ def read_json(path: Path) -> Any:
 def scheduling() -> dict:
     """``data/scheduling.json``: the settings both demand modes use.
 
-    The section templates to use, courses with estimated meeting times and the search settings
-    (``solver_workers``, ``solver_route_limit``). The elective hours every degree needs are in
+    The section templates to use, courses with estimated meeting times and the search setting
+    ``solver_route_limit``. The elective hours every degree needs are in
     ``massar_data/input/programs.json``.
     """
     return read_json(DATA / 'scheduling.json')

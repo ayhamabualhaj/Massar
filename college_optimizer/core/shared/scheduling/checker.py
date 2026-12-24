@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from itertools import combinations
 
 from college_optimizer.core.shared.errors import need
+from college_optimizer.core.shared.lab_days import lab_day_errors
 from college_optimizer.core.shared.scheduling.constraints import parallel_pairs
 from college_optimizer.core.shared.scheduling.staffing import NO_TEACHER_WEIGHT, check_teachers
 from college_optimizer.core.shared.sections import (
@@ -44,6 +45,7 @@ def _check_assignments(ctx, assignments, errors, metrics):
         scheduled[event_id] = assignment
         event = ctx['events'][event_id]
         pattern = ctx['patterns'][event['pattern_id']]
+        errors += lab_day_errors(ctx, event_id, pattern)
         start = assignment.get('start')
         room_id = assignment.get('room_id')
         if type(start) is not int or start not in pattern['starts']:

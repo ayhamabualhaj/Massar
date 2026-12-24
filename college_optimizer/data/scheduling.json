@@ -60,6 +60,5 @@
     "0616466",
     "0616491"
   ],
-  "solver_workers": 8,
   "solver_route_limit": 4
 }

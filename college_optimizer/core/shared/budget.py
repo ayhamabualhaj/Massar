@@ -6,17 +6,20 @@ from time import monotonic
 
 _work = ContextVar('massar_deterministic_work', default=None)
 _deadline = ContextVar('massar_deadline', default=None)
+_cores = ContextVar('massar_cores', default=None)
 
 
 @contextmanager
-def run_budget(seconds, deterministic_work=None):
+def run_budget(seconds, deterministic_work=None, cores=None):
     token = _deadline.set(monotonic() + seconds if seconds is not None else None)
     work_token = _work.set(deterministic_work)
+    cores_token = _cores.set(cores)
     try:
         yield
     finally:
         _deadline.reset(token)
         _work.reset(work_token)
+        _cores.reset(cores_token)
 
 
 def remaining(seconds: float) -> float:
@@ -44,7 +47,9 @@ def repeatable_search(solver):
 
 
 def configure_search(solver):
-    """Apply --deterministic-work and keep the search inside the command's time budget."""
+    """Apply --deterministic-work and keep the search inside the command's time and core budgets."""
+    if _cores.get() is not None:
+        solver.parameters.num_workers = min(solver.parameters.num_workers or _cores.get(), _cores.get())
     repeatable_search(solver)
     solver.parameters.max_time_in_seconds = remaining(solver.parameters.max_time_in_seconds)
 

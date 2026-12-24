@@ -22,13 +22,16 @@ unchanged.
 | [`students.json`](input/students.json) | each student's major and every course attempt so far | 891 mock students |
 | [`teachers.json`](input/teachers.json) | the teachers, their load and the courses each can teach | 23 teachers |
 | [`rooms.json`](input/rooms.json) | the college's rooms and labs with their capacity | 16 rooms |
-| [`rules.json`](input/rules.json) | the college's rules: term, time limit, load switches, demand source, fill limits | term 2026/1 |
+| [`rules.json`](input/rules.json) | the college's rules: term, load switches, demand source, fill limits | term 2026/1 |
 | [`major_students.json`](input/major_students.json) | how many students each major has (for the forecast) | 891 students |
 | [`outside_sections.json`](input/outside_sections.json) | the sections other faculties teach for the college's students (calculus, physics, English for IT...) | 16 sections, estimated times |
 
 A ninth file, [`exams.json`](input/exams.json), holds the exam profiles (midterm, final). Only
 the exam planner reads it (`load_exams()`), and it is not part of the input fingerprint, so
 changing an exam date never makes the college timetable look out of date. See [exams.json](#examsjson).
+
+A tenth file, [`limits.json`](input/limits.json), holds the cores, RAM and time each optimizer
+may use (`load_limits()`). It is not part of the fingerprint either. See [limits.json](#limitsjson).
 
 ## output/
 
@@ -237,7 +240,7 @@ sends them here.
 
 ```json
 {"schema_version": 1,
- "rules": {"time_limit_minutes": 120, "current_year": 2026, "current_semester": 1,
+ "rules": {"current_year": 2026, "current_semester": 1,
            "demand_source": "students", "minimum_section_fill_percent": 50, "...": "..."}}
 ```
 
@@ -246,7 +249,6 @@ default shown. Switches are JSON `true` or `false`.
 
 | Rule | Allowed | Default | Meaning |
 |---|---|---|---|
-| `time_limit_minutes` | more than 0, up to 1440 | 15 | the longest the college solver may prepare and search. `0.5` is 30 seconds. A run can finish early. `--seconds` overrides it for one run |
 | `current_year` | 2000 to 2100 | required | the year of the term being scheduled |
 | `current_semester` | `1` or `2` | required | the term being scheduled |
 | `extra_only_after_every_base_load_is_full` | switch | `true` | **base first**: nobody teaches extra hours while another teacher is below base. With `false`, the timetable score still prefers filling base loads first and spreading extra hours |
@@ -332,6 +334,31 @@ These are Massar's working files. They stay with Massar and the database does no
 - **Historical sections.** `college_optimizer/data/massar_section_templates.json` holds the past
   term's sections (meeting patterns, room types) that the planner starts from. If the database
   has past timetables, they could come from there too.
+
+## limits.json
+
+How much of the computer each optimizer may use. The admin edits it; its schema is
+[`limits.schema.json`](schemas/limits.schema.json).
+
+```json
+{"schema_version": 1, "limits": {
+  "college": {"cores": 8, "ram_mb": 16384, "time_limit_minutes": 120},
+  "exam":    {"cores": 8, "ram_mb": 4096,  "time_limit_minutes": 1},
+  "student": {"cores": 1, "ram_mb": 1024,  "time_limit_seconds": 10}}}
+```
+
+Any limit left out, or the whole file, takes its default. A wrong value is an error.
+
+| Limit | Allowed | Default (college / exam / student) | Meaning |
+|---|---|---|---|
+| `cores` | 1 to 256 | 8 / 8 / 1 | processor cores the solver may use; more than the computer has means all it has |
+| `ram_mb` | 512 to 1048576 | 16384 / 4096 / 1024 | the search stops when the program reaches this much RAM. Approximate, and **checked on Linux only**: on Windows it has no effect yet |
+| `time_limit_minutes` (college, exam) | more than 0, up to 1440 | 15 / 1 | the longest the search may take; `0.5` is 30 seconds. For the college it includes the preparation |
+| `time_limit_seconds` (student) | 1 to 3600 | 10 | the longest one student's whole search may take |
+
+The student limits are for one student and the same for all. How many students are planned at
+once is up to the backend. For one run, `--seconds` overrides the college or exam time, and
+`--workers` and `--memory-mb` the college cores and RAM.
 
 ## exams.json
 

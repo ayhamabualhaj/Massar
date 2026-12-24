@@ -29,7 +29,7 @@ With `demand_source` set to `students` in `massar_data/input/rules.json`, `run_c
 every student's courses from the student records, then builds the timetable from them.
 `college_timetable.py` run alone never starts that step: it reads the saved `course_requests.json`, and
 stops when the file is missing or older than the student data. The college solver can take up to
-`time_limit_minutes` in the same file. The student and exam scripts use the published timetable and
+its `time_limit_minutes` in `massar_data/input/limits.json`, which holds the cores, RAM and time of all three optimizers. The student and exam scripts use the published timetable and
 do not start the college.
 
 In PyCharm, make one run configuration for each of the three scripts above, with its options in

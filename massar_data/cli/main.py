@@ -9,14 +9,15 @@ import json
 import sys
 from pathlib import Path
 
-from massar_data.adapters.loader import InputError, load_exams, load_input
-from massar_data.models.contract import EXAMS_FILE, FILES, ExamsFile
+from massar_data.adapters.loader import InputError, load_exams, load_input, load_limits
+from massar_data.models.contract import EXAMS_FILE, FILES, LIMITS_FILE, ExamsFile, LimitsFile
 
 
 def check(folder) -> int:
     try:
         data = load_input(folder)
         exams = load_exams(folder)
+        limits = load_limits(folder)
     except InputError as error:
         print(error, file=sys.stderr)
         return 1
@@ -31,13 +32,16 @@ def check(folder) -> int:
         print(
             f'  exam profile {name}: {profile.start_date} to {profile.end_date}, {profile.duration_minutes} minutes'
         )
+    for name, limit in limits:
+        values = ', '.join(f'{key} {value}' for key, value in limit)
+        print(f'  limits {name}: {values}')
     return 0
 
 
 def schemas() -> int:
     target = Path(__file__).resolve().parents[1] / 'schemas'
     target.mkdir(parents=True, exist_ok=True)
-    for name, model in {**FILES, EXAMS_FILE: ExamsFile}.items():
+    for name, model in {**FILES, EXAMS_FILE: ExamsFile, LIMITS_FILE: LimitsFile}.items():
         schema = model.model_json_schema()
         schema['$schema'] = 'https://json-schema.org/draft/2020-12/schema'
         schema['$id'] = name.replace('.json', '.schema.json')

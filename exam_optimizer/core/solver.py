@@ -18,6 +18,7 @@ from ortools.sat.python import cp_model
 from exam_optimizer.core.availability import seats
 from exam_optimizer.core.students import groups, shared_students
 from exam_optimizer.models.exams import Exam, Room, Slot
+from massar_data.core.search import solve_within
 
 KIND = {True: 'lab', False: 'classroom'}
 
@@ -68,9 +69,11 @@ def solve(
     max_per_day: int,
     keep: dict[str, Slot | None] | None = None,
     seconds: float = 60,
+    cores: int = 8,
+    ram_mb: float | None = None,
     seed: int = 2026,
 ) -> Solution:
-    """The best schedule found in ``seconds``. ``free`` gives the rooms each slot can use.
+    """The best schedule found in ``seconds``, with ``cores`` and up to about ``ram_mb`` of RAM. ``free`` gives the rooms each slot can use.
     ``keep`` gives the time each exam of the saved schedule had (None when the period no longer has
     it): as few of them as possible move. Raises :class:`NoSchedule` when there is no schedule."""
     problems = obvious_problems(exams, slots, lists, max_per_day, free)
@@ -124,9 +127,14 @@ def solve(
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = seconds
     solver.parameters.random_seed = seed
-    solver.parameters.num_workers = 8
-    status = solver.solve(model)
+    solver.parameters.num_workers = cores
+    status, out_of_ram = solve_within(solver, model, ram_mb)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        if out_of_ram and status != cp_model.INFEASIBLE:
+            raise NoSchedule(
+                f'the search reached its RAM limit ({ram_mb:g} MB) before finding a schedule. '
+                'Raise the exam ram_mb in massar_data/input/limits.json.'
+            )
         reason = 'there is none' if status == cp_model.INFEASIBLE else f'none found in {seconds:g} seconds'
         raise NoSchedule(
             f'no schedule keeps every rule ({reason}). Try a longer period, fewer weekdays or dates off, '

@@ -817,7 +817,7 @@ def solve_slot_sections(
     hint_applied = _apply_hint(ctx, model, opened, loads, routes, hints)
     seeded_sections = first_plan = 0
     workers = data.get('solver_workers', 4)
-    need(type(workers) is int and workers in (1, 2, 4, 8), 'Invalid worker count.')
+    need(type(workers) is int and workers >= 1, 'Invalid worker count.')
     if not hint_applied:
         seeded_sections = _hint_previous_sections(model, ctx, opened, loads, previous)
         if data.get('sections_may_have_no_teacher') and data.get('teachers') and not exclude:

@@ -1,10 +1,26 @@
 """Choose published sections and diagnose infeasible course combinations."""
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from itertools import combinations
+from time import monotonic
 
 from ortools.sat.python import cp_model
 
+from massar_data.core.search import solve_within
 from student_optimizer.models.timetable import Meeting, Section
+
+_limits = ContextVar("student_search_limits", default=None)
+
+
+@contextmanager
+def search_limits(cores, ram_mb, seconds):
+    """Hold every search inside the block to these limits; ``seconds`` covers them all together."""
+    token = _limits.set((cores, ram_mb, monotonic() + seconds))
+    try:
+        yield
+    finally:
+        _limits.reset(token)
 
 
 @dataclass(frozen=True)
@@ -106,10 +122,13 @@ class Selection:
 def solve(model):
     """Return a proven optimum or infeasibility, never an unverified partial result."""
     solver = cp_model.CpSolver()
-    solver.parameters.num_workers = 1
-    # A safety net only: real student problems solve in milliseconds.
-    solver.parameters.max_time_in_seconds = 10.0
-    status = solver.solve(model)
+    # Without search_limits(): one core and a safety net, as real problems solve in milliseconds.
+    cores, ram_mb, deadline = _limits.get() or (1, None, monotonic() + 10)
+    solver.parameters.num_workers = cores
+    solver.parameters.max_time_in_seconds = max(0.001, deadline - monotonic())
+    status, out_of_ram = solve_within(solver, model, ram_mb)
+    if out_of_ram and status not in (cp_model.OPTIMAL, cp_model.INFEASIBLE):
+        raise RuntimeError("وصل البحث إلى حد الذاكرة (student.ram_mb في limits.json).")
     if status not in (cp_model.OPTIMAL, cp_model.INFEASIBLE):
         raise RuntimeError("تعذّر إكمال البحث عن جدول.")
     return solver, status == cp_model.OPTIMAL

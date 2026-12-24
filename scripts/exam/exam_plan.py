@@ -23,6 +23,7 @@ from exam_optimizer.core.availability import free_rooms, seats
 from exam_optimizer.core.solver import NoSchedule, solve
 from exam_optimizer.core.students import exam_lists
 from exam_optimizer.models.exams import Placement
+from massar_data import load_limits, usable_cores
 
 
 def _print_days(name, period) -> None:
@@ -47,15 +48,18 @@ def main(argv=None) -> int:
         '--profile', required=True, help='the profile in exams.json, such as midterm or final'
     )
     parser.add_argument(
-        '--seconds', type=float, default=60, help='how long the solver may search (default 60)'
+        '--seconds',
+        type=float,
+        help='how long the solver may search (default: the exam limit in massar_data/input/limits.json)',
     )
     parser.add_argument(
         '--new', action='store_true', help='plan from scratch instead of keeping the saved exam times'
     )
     args = parser.parse_args(argv)
-    if not (math.isfinite(args.seconds) and args.seconds > 0):
+    if args.seconds is not None and not (math.isfinite(args.seconds) and args.seconds > 0):
         parser.error('--seconds must be more than zero.')
     try:
+        limits = load_limits().exam
         period = inputs.profile(args.profile)
         room_list = inputs.rooms()
         lectures = inputs.lectures() if period.rooms_busy_with_lectures else None
@@ -93,7 +97,9 @@ def main(argv=None) -> int:
             free,
             max_per_day=period.max_exams_per_day,
             keep=keep,
-            seconds=args.seconds,
+            seconds=args.seconds or limits.time_limit_minutes * 60,
+            cores=usable_cores(limits.cores),
+            ram_mb=limits.ram_mb,
         )
     except NoSchedule as error:
         print(f'Exam planner: {error}', file=sys.stderr)
@@ -108,7 +114,7 @@ def main(argv=None) -> int:
     schedule = outputs.write_schedule(args.profile, placements)
     by_room = outputs.write_rooms(args.profile, placements, room_list)
     per_student = outputs.write_students(args.profile, placements, lists)
-    quality = 'best possible' if solution.optimal else 'best found in the time given'
+    quality = 'best possible' if solution.optimal else 'best found within the limits'
     if keep:
         quality += ', keeping the saved times'
     print(f'Two exams on one day: {solution.same_day_students} times ({quality}).')

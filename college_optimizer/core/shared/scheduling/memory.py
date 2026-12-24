@@ -3,29 +3,13 @@
 import math
 import threading
 import time
-from pathlib import Path
 
 from ortools.sat.python import cp_model
 
 from college_optimizer.core.shared.budget import configure_search
+from massar_data.core.search import memory_mb
 
 DEFAULT_MEMORY_MB = 16384
-
-
-def memory_mb():
-    """Current Linux process RSS, including the native solver allocation.
-
-    A deliberate exception to the rule that core/ reads no files: /proc/self/status is the
-    operating system's live memory figure for this process, not input data, and the search
-    has to read it while it runs.
-    """
-    try:
-        for line in Path('/proc/self/status').read_text().splitlines():
-            if line.startswith('VmRSS:'):
-                return int(line.split()[1]) / 1024
-    except (OSError, ValueError):
-        pass
-    return 0
 
 
 class _SectionHandoff(cp_model.CpSolverSolutionCallback):

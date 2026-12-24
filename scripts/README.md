@@ -25,7 +25,7 @@ fails. Each of those files can also be run alone.
 reference folder, which its tests read.
 
 **When to run what:** run the college again when the students, study plans or courses change; it can
-take up to `time_limit_minutes` in `massar_data/input/rules.json`. The student and exam jobs use the
+take up to the college `time_limit_minutes` in `massar_data/input/limits.json`. The student and exam jobs use the
 last published timetable, so they never wait for it.
 
 A script only reads the options, connects reading (`adapters/`) to thinking (`core/`), and saves.

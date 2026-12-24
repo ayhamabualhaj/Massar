@@ -16,7 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-from massar_data import input_folder, load_input, output_folder
+from massar_data import input_folder, load_input, load_limits, output_folder, usable_cores
 from massar_data.core import views
 from student_optimizer import parse_request, plan
 from student_optimizer.adapters.catalog import read_json
@@ -29,6 +29,7 @@ from student_optimizer.adapters.university import (
     university_timetable,
 )
 from student_optimizer.core.request import LEVEL_NAMES
+from student_optimizer.core.solver import search_limits
 
 COLLEGE_DIR = Path(__file__).resolve().parents[2] / "college_optimizer"
 # The chosen student's schedule and eligible courses are published in
@@ -147,6 +148,7 @@ def main(argv=None):
         return 2
     table, result = None, None
     try:
+        limits = load_limits().student
         row = record if record is not None else read_json(args.request)
         request = parse_request(_with_own_settings(row), difficulty=args.difficulty)
         # The shared university timetable in massar_data/output/ (the published college
@@ -164,7 +166,8 @@ def main(argv=None):
     if result is None:
         # Only the planner's own refusals are caught here; a bug in it stops with its traceback.
         try:
-            result = plan(table, request)
+            with search_limits(usable_cores(limits.cores), limits.ram_mb, limits.time_limit_seconds):
+                result = plan(table, request)
         except (ValueError, RuntimeError) as error:
             result = dict(status="invalid", options=[], message=str(error))
     encoding = "utf-8-sig" if output.suffix.lower() == ".csv" else "utf-8"

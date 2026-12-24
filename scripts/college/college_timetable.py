@@ -37,6 +37,7 @@ from college_optimizer.core.shared.not_offered import not_offered_rows
 from college_optimizer.core.shared.scheduling.checker import check_saved_timetable
 from college_optimizer.core.shared.scheduling.solver import solve
 from college_optimizer.core.shared.scheduling.supervision import assign_project_supervision
+from massar_data import load_limits, usable_cores
 
 DEFAULT_SECONDS = 900
 MAX_SECONDS = 24 * 3600
@@ -89,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         with state_lock(state, '.workflow.lock'):
             run_dir = new_run_dir(state)
             try:
-                rules = inputs.rules()
+                rules, limits = inputs.rules(), load_limits().college
                 if rules['demand_source'] == 'students' and not (args.requests or args.input):
                     need(
                         not args.fixed_sections,
@@ -99,12 +100,14 @@ def main(argv: list[str] | None = None) -> int:
                     args.requests = inputs.saved_course_requests()
                 if args.seconds is None:
                     args.seconds = (
-                        DEFAULT_SECONDS if args.deterministic_work else rules['time_limit_minutes'] * 60
+                        DEFAULT_SECONDS if args.deterministic_work else limits.time_limit_minutes * 60
                     )
+                args.workers = usable_cores(args.workers or limits.cores)
+                args.memory_mb = args.memory_mb or limits.ram_mb
                 if args.total_seconds is not None:
                     args.seconds = min(args.seconds, args.total_seconds)
                 deadline = None if args.deterministic_work else args.seconds
-                with run_budget(deadline, args.deterministic_work):
+                with run_budget(deadline, args.deterministic_work, args.workers):
                     return _run(root, args, out, state, run_dir)
             except (ValueError, KeyError, TypeError, OSError, PublishError) as error:
                 message = f'{type(error).__name__}: {error}'
@@ -134,7 +137,7 @@ def _run(root, args, out, state, run_dir):
     scenario = prepare_scenario(args.input, args.requests, fixed_sections=args.fixed_sections)
     data = scenario.data
     data['solver_memory_limit_mb'] = args.memory_mb
-    data['solver_workers'] = args.workers or data.get('solver_workers', 4)
+    data['solver_workers'] = args.workers
     data['solver_route_limit'] = args.routes or data.get('solver_route_limit', 3)
     if args.deterministic_work is not None:
         data.update(solver_workers=1, deterministic_work=args.deterministic_work)
@@ -261,13 +264,14 @@ def _argument_parser():
     parser.add_argument(
         '--seconds',
         type=float,
-        help='Override time_limit_minutes in massar_data/input/rules.json for this run, in seconds (maximum: 24 hours).',
+        help='Override the college time_limit_minutes in massar_data/input/limits.json for this run, in seconds (maximum: 24 hours).',
     )
     parser.add_argument(
         '--workers',
         type=int,
-        choices=[1, 2, 4, 8],
-        help='Parallel section-search workers (default: input setting, otherwise 4).',
+        choices=range(1, 257),
+        metavar='N',
+        help='Parallel section-search workers (default: the college cores in massar_data/input/limits.json).',
     )
     parser.add_argument(
         '--routes',
@@ -278,8 +282,7 @@ def _argument_parser():
     parser.add_argument(
         '--memory-mb',
         type=int,
-        default=16384,
-        help='Observed solver process memory budget (default: 16384 MB = 16 GB); sampled stop guard.',
+        help='Observed solver process memory budget (default: the college ram_mb in massar_data/input/limits.json); sampled stop guard.',
     )
     parser.add_argument('--seed-run', type=Path, help='Seed a section search from an archived validated run.')
     parser.add_argument(

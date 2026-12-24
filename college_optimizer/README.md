@@ -16,10 +16,13 @@ python -m venv ../.venv
 
 The tested Linux CPython 3.14.8 environment is pinned in [`requirements.lock`](../requirements.lock) at the top of the project. The CSV exporters use the standard library. OR-Tools itself requires pandas.
 
-Set `time_limit_minutes` in [`massar_data/input/rules.json`](../massar_data/README.md#rulesjson) to choose how long Massar can spend preparing and searching for a timetable (15 minutes if it is left out). Use `--seconds 300` for a five-minute override on one run. `--total-seconds` can impose a shorter overall deadline. Writing and checking the completed result take additional time. Input errors are printed with a run location and saved in `error.json`. A successful publication exits with 0. A failed run or blocked publication exits with 2.
+Set the college `time_limit_minutes` in [`massar_data/input/limits.json`](../massar_data/README.md#limitsjson) to choose how long Massar can spend preparing and searching for a timetable (15 minutes if it is left out). Use `--seconds 300` for a five-minute override on one run. `--total-seconds` can impose a shorter overall deadline. Writing and checking the completed result take additional time. Input errors are printed with a run location and saved in `error.json`. A successful publication exits with 0. A failed run or blocked publication exits with 2.
 
 ## Inputs and rules
 
+- **Labs.** Every lab course (`kind` `lab` in `courses.json`) meets once a week, for one hour, on Tuesday or
+  Thursday only (`lab_days` in `data/meeting_patterns.json`). A strict rule: the checker refuses any other day.
+  It does not apply to lectures held in a lab room, or to labs another faculty teaches.
 - **Weekdays.** Use Sunday = 1 through Saturday = 7 in settings and schedule JSON.
   Sunday, Tuesday and Thursday are `[1, 3, 5]`. New snapshots and results declare
   `"day_numbering": "sunday_first"`. Archived Massar runs retain their original encoding.
@@ -52,6 +55,6 @@ Use `--seed-run PATH_TO_ARCHIVED_RUN` to start section planning from an earlier 
 ## Project files
 
 - [Scenario preparation](adapters/scenario.py), [solver](core/shared/scheduling/solver.py), [independent timetable checks](core/shared/scheduling/checker.py), and [run storage and publishing](adapters/runs.py).
-- `data/massar_section_templates.json` contains the historical teaching templates; every section is built from them (meeting pattern, room type, solver weights). `data/scheduling.json` names the templates and holds the courses with estimated meeting times and the search settings (the elective hours every degree needs are in `massar_data/input/programs.json`); `data/meeting_patterns.json` holds the weekly patterns by credit hours.
+- `data/massar_section_templates.json` contains the historical teaching templates; every section is built from them (meeting pattern, room type, solver weights). `data/scheduling.json` names the templates and holds the courses with estimated meeting times and the search settings (the elective hours every degree needs are in `massar_data/input/programs.json`); `data/meeting_patterns.json` holds the weekly patterns by credit hours and the lab days.
 - Where today's values in `massar_data/input/` came from: they were exported on 2026-12-12 and 2026-12-14 from the old `settings/` CSV files, the course types and the degree plans. Course rooms follow where each course met in the real schedule; teachers and their first course choices come from that schedule (reasons in `extra information/teatchers/faculty_course_choices.csv`); course names come from the degree plans.
 - `extra information/` contains everything kept for history, not read by the program: bundled historical outputs, university schedule references, regression fixtures, the photographed degree plans (`course_requirements/`), the lab inventory (`university_lab_inventory.csv`) and the old run guides (`docs/`).

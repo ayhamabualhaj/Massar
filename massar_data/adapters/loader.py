@@ -11,11 +11,14 @@ from pydantic import ValidationError
 from massar_data.models.contract import (
     EXAMS_FILE,
     FILES,
+    LIMITS_FILE,
     SCHEMA_VERSION,
     CoursesFile,
     ExamProfile,
     ExamsFile,
     InputData,
+    Limits,
+    LimitsFile,
     MajorStudents,
     MajorStudentsFile,
     OutsideSection,
@@ -217,3 +220,20 @@ def load_exams(folder: Path | str | None = None) -> dict[str, ExamProfile]:
         if unknown:
             raise InputError(f'{EXAMS_FILE}: {name}: computer_exams not in courses.json: {unknown}.')
     return exams.profiles
+
+
+def load_limits(folder: Path | str | None = None) -> Limits:
+    """Read and check ``limits.json``: the cores, RAM and time each optimizer may use.
+
+    Every limit left out takes its default, and so does the whole file when it is missing.
+    Raises :class:`InputError` when a limit is wrong.
+    """
+    folder = input_folder(folder)
+    if not (folder / LIMITS_FILE).is_file():
+        return Limits()
+    return _read(folder, LIMITS_FILE, LimitsFile)[0].limits
+
+
+def usable_cores(cores: int) -> int:
+    """``cores``, or all this computer has when that is fewer."""
+    return min(cores, os.cpu_count() or 1)

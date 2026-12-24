@@ -84,6 +84,12 @@ def copy_input(folder, edit=None) -> Path:
     return folder
 
 
+def write_limits(folder, **limits) -> None:
+    """Write ``limits.json`` into an input folder: ``write_limits(folder, exam=dict(cores=2))``."""
+    document = {'schema_version': SCHEMA_VERSION, 'limits': limits}
+    (Path(folder) / 'limits.json').write_text(json.dumps(document), encoding='utf-8')
+
+
 @contextmanager
 def using_input(folder):
     """Point every reader at ``folder`` (through ``$MASSAR_INPUT``) for the duration of the block.

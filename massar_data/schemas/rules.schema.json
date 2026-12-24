@@ -3,23 +3,6 @@
     "Rules": {
       "additionalProperties": false,
       "properties": {
-        "time_limit_minutes": {
-          "anyOf": [
-            {
-              "exclusiveMinimum": 0,
-              "maximum": 1440,
-              "type": "integer"
-            },
-            {
-              "exclusiveMinimum": 0,
-              "maximum": 1440,
-              "type": "number"
-            }
-          ],
-          "default": 15,
-          "description": "How long the college solver may search, in minutes (up to 24 hours).",
-          "title": "Time Limit Minutes"
-        },
         "current_year": {
           "description": "The year of the term being scheduled, such as 2026.",
           "maximum": 2100,

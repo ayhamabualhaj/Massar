@@ -1,0 +1,168 @@
+{
+  "$defs": {
+    "CollegeLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "cores": {
+          "default": 8,
+          "description": "Processor cores the solver may use. More than the computer has means all it has.",
+          "maximum": 256,
+          "minimum": 1,
+          "title": "Cores",
+          "type": "integer"
+        },
+        "ram_mb": {
+          "default": 16384,
+          "description": "The search stops when the program reaches this much RAM, in MB (1024 = 1 GB). Approximate.",
+          "maximum": 1048576,
+          "minimum": 512,
+          "title": "Ram Mb",
+          "type": "integer"
+        },
+        "time_limit_minutes": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1440,
+              "type": "integer"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1440,
+              "type": "number"
+            }
+          ],
+          "default": 15,
+          "description": "How long the college optimizer may prepare and search, in minutes (up to 24 hours).",
+          "title": "Time Limit Minutes"
+        }
+      },
+      "title": "CollegeLimits",
+      "type": "object"
+    },
+    "ExamLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "cores": {
+          "default": 8,
+          "description": "Processor cores the solver may use. More than the computer has means all it has.",
+          "maximum": 256,
+          "minimum": 1,
+          "title": "Cores",
+          "type": "integer"
+        },
+        "ram_mb": {
+          "default": 4096,
+          "description": "The search stops when the program reaches this much RAM, in MB (1024 = 1 GB). Approximate.",
+          "maximum": 1048576,
+          "minimum": 512,
+          "title": "Ram Mb",
+          "type": "integer"
+        },
+        "time_limit_minutes": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1440,
+              "type": "integer"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1440,
+              "type": "number"
+            }
+          ],
+          "default": 1,
+          "description": "How long the exam solver may search, in minutes (up to 24 hours).",
+          "title": "Time Limit Minutes"
+        }
+      },
+      "title": "ExamLimits",
+      "type": "object"
+    },
+    "Limits": {
+      "additionalProperties": false,
+      "properties": {
+        "college": {
+          "$ref": "#/$defs/CollegeLimits",
+          "default": {
+            "cores": 8,
+            "ram_mb": 16384,
+            "time_limit_minutes": 15
+          },
+          "description": "The college timetable."
+        },
+        "exam": {
+          "$ref": "#/$defs/ExamLimits",
+          "default": {
+            "cores": 8,
+            "ram_mb": 4096,
+            "time_limit_minutes": 1
+          },
+          "description": "The exam schedules."
+        },
+        "student": {
+          "$ref": "#/$defs/StudentLimits",
+          "default": {
+            "cores": 1,
+            "ram_mb": 1024,
+            "time_limit_seconds": 10
+          },
+          "description": "One student's week; the same for every student."
+        }
+      },
+      "title": "Limits",
+      "type": "object"
+    },
+    "StudentLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "cores": {
+          "default": 1,
+          "description": "Processor cores the solver may use. More than the computer has means all it has.",
+          "maximum": 256,
+          "minimum": 1,
+          "title": "Cores",
+          "type": "integer"
+        },
+        "ram_mb": {
+          "default": 1024,
+          "description": "The search stops when the program reaches this much RAM, in MB (1024 = 1 GB). Approximate. For one student.",
+          "maximum": 1048576,
+          "minimum": 512,
+          "title": "Ram Mb",
+          "type": "integer"
+        },
+        "time_limit_seconds": {
+          "default": 10,
+          "description": "How long planning one student's week may search, in seconds.",
+          "exclusiveMinimum": 0,
+          "maximum": 3600,
+          "title": "Time Limit Seconds",
+          "type": "integer"
+        }
+      },
+      "title": "StudentLimits",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "limits": {
+      "$ref": "#/$defs/Limits"
+    }
+  },
+  "required": [
+    "schema_version",
+    "limits"
+  ],
+  "title": "LimitsFile",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "limits.schema.json"
+}

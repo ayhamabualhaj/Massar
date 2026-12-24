@@ -6,6 +6,7 @@ from collections import defaultdict
 
 from college_optimizer.core.shared.budget import phase_time
 from college_optimizer.core.shared.errors import InputError, need
+from college_optimizer.core.shared.lab_days import move_labs_in_hint
 from college_optimizer.core.shared.scheduling import fixed
 from college_optimizer.core.shared.scheduling.checker import check_enrollments, inspect_solution
 from college_optimizer.core.shared.scheduling.full_search import full_search
@@ -234,6 +235,7 @@ def _solve_sections(data, optimize, seconds, hints):
         'seconds must be finite and positive.',
     )
     beginning = time.monotonic()
+    hints = move_labs_in_hint(data, hints)
     ctx = prepare(data)
     need(
         not data['shared_classes'],
@@ -255,7 +257,7 @@ def _solve_sections(data, optimize, seconds, hints):
             solver_seconds=time.monotonic() - beginning,
         )
     workers = data.get('solver_workers', 4 if sum(g['students'] for g in data['groups']) > 200 else 1)
-    need(type(workers) is int and workers in (1, 2, 4, 8), 'workers must be 1, 2, 4, or 8.')
+    need(type(workers) is int and workers >= 1, 'workers must be a whole number, at least 1.')
     if _uses_compact_search(data):
         result = _compact_search(data, optimize, seconds, hints, beginning, workers)
     else:

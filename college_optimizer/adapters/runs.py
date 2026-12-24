@@ -539,7 +539,7 @@ def previous_solution(out: Path, input_sha256: str, exact: bool = False) -> Resu
     if not exact:
         print(
             'No earlier timetable to start from. A first run can need 10 minutes or more; '
-            'raise time_limit_minutes in massar_data/input/rules.json if it stops without a timetable.',
+            'raise time_limit_minutes in massar_data/input/limits.json if it stops without a timetable.',
             flush=True,
         )
     return None

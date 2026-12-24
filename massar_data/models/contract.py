@@ -252,9 +252,6 @@ TimeLimit = Annotated[int, Field(gt=0, le=1440)] | Annotated[float, Field(gt=0, 
 
 
 class Rules(Record):
-    time_limit_minutes: TimeLimit = Field(
-        15, description='How long the college solver may search, in minutes (up to 24 hours).'
-    )
     current_year: int = Field(
         ge=2000, le=2100, description='The year of the term being scheduled, such as 2026.'
     )
@@ -441,6 +438,56 @@ EXAMS_FILE = 'exams.json'
 """Kept out of FILES: only the exam planner reads it (``load_exams``), and it is not in the fingerprint."""
 
 
+# limits.json: how much of the computer each optimizer may use, edited by the admin.
+# Read apart, through load_limits(), so changing a limit never changes the input fingerprint.
+
+Cores = Annotated[int, Field(ge=1, le=256)]
+RamMb = Annotated[int, Field(ge=512, le=1048576)]
+CORES_TEXT = 'Processor cores the solver may use. More than the computer has means all it has.'
+RAM_TEXT = 'The search stops when the program reaches this much RAM, in MB (1024 = 1 GB). Approximate.'
+
+
+class CollegeLimits(Record):
+    cores: Cores = Field(8, description=CORES_TEXT)
+    ram_mb: RamMb = Field(16384, description=RAM_TEXT)
+    time_limit_minutes: TimeLimit = Field(
+        15, description='How long the college optimizer may prepare and search, in minutes (up to 24 hours).'
+    )
+
+
+class ExamLimits(Record):
+    cores: Cores = Field(8, description=CORES_TEXT)
+    ram_mb: RamMb = Field(4096, description=RAM_TEXT)
+    time_limit_minutes: TimeLimit = Field(
+        1, description='How long the exam solver may search, in minutes (up to 24 hours).'
+    )
+
+
+class StudentLimits(Record):
+    cores: Cores = Field(1, description=CORES_TEXT)
+    ram_mb: RamMb = Field(1024, description=RAM_TEXT + ' For one student.')
+    time_limit_seconds: Annotated[int, Field(gt=0, le=3600)] = Field(
+        10, description="How long planning one student's week may search, in seconds."
+    )
+
+
+class Limits(Record):
+    college: CollegeLimits = Field(CollegeLimits(), description='The college timetable.')
+    exam: ExamLimits = Field(ExamLimits(), description='The exam schedules.')
+    student: StudentLimits = Field(
+        StudentLimits(), description="One student's week; the same for every student."
+    )
+
+
+class LimitsFile(Record):
+    schema_version: Literal[1]
+    limits: Limits
+
+
+LIMITS_FILE = 'limits.json'
+"""Kept out of FILES: it may be missing, and it is not in the fingerprint (``load_limits``)."""
+
+
 FILES = {
     'courses.json': CoursesFile,
     'programs.json': ProgramsFile,
@@ -468,4 +515,4 @@ class InputData:
     major_students: tuple[MajorStudents, ...]
     outside_sections: tuple[OutsideSection, ...]
     fingerprint: str
-    """SHA-256 of the eight files (exams.json is not one of them), so a run can record exactly which data it used."""
+    """SHA-256 of the eight files (exams.json and limits.json are not among them), so a run can record exactly which data it used."""

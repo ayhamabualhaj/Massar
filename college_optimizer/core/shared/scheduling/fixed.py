@@ -127,7 +127,7 @@ def solve_fixed(
         type(seconds) in (int, float) and math.isfinite(seconds) and seconds > 0,
         'seconds must be finite and positive.',
     )
-    need(type(workers) is int and workers in (1, 2, 4, 8), 'workers must be 1, 2, 4, or 8.')
+    need(type(workers) is int and workers >= 1, 'workers must be a whole number, at least 1.')
     deadline = time.monotonic() + seconds
     ctx = prepare(data)
     result = {

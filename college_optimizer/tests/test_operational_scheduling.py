@@ -14,7 +14,7 @@ from college_optimizer.core.shared.scheduling.solver import solve
 from college_optimizer.core.shared.scheduling.supervision import assign_project_supervision
 from college_optimizer.core.shared.validation import prepare
 from college_optimizer.core.students.requests import with_course_requests
-from massar_data.testing import copy_input, using_input
+from massar_data.testing import copy_input, using_input, write_limits
 from scripts.college.college_timetable import main
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +38,8 @@ class DepartmentTests(unittest.TestCase):
     def test_solver_setting_and_cli_budget_precedence(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            folder = copy_input(root / 'input', with_rules(time_limit_minutes=0.5))
+            folder = copy_input(root / 'input')
+            write_limits(folder, college=dict(time_limit_minutes=0.5, cores=1, ram_mb=2048))
             source = root / 'input.json'
             source.write_text(json.dumps(fixture((10,))))
             out = root / 'out'
@@ -58,7 +59,10 @@ class DepartmentTests(unittest.TestCase):
                         self.assertEqual(
                             json.loads(result.read_text())['run_metadata']['time_budget_seconds'], seconds
                         )
-                copy_input(folder, with_rules(time_limit_minutes=-1))
+                snapshot = json.loads(next((root / 'state').glob('*/runs/*/input_snapshot.json')).read_text())
+                self.assertEqual(snapshot['solver_workers'], 1)
+                self.assertEqual(snapshot['solver_memory_limit_mb'], 2048)
+                write_limits(folder, college=dict(time_limit_minutes=-1))
                 self.assertEqual(main(args), 2)
                 error = next((root / 'state').glob('*/runs/*/error.json'))
                 self.assertIn('time_limit_minutes', json.loads(error.read_text())['error'])

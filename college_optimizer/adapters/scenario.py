@@ -16,7 +16,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from college_optimizer.adapters import forecast, inputs, reference
+from college_optimizer.adapters import forecast, inputs, project_data, reference
+from college_optimizer.core.shared.lab_days import with_lab_days
 from college_optimizer.core.shared.scheduling.supervision import check_project_supervisors
 from college_optimizer.core.shared.sections import close_small_courses, with_course_rooms
 from college_optimizer.core.shared.setup.teachers import with_teachers
@@ -162,6 +163,8 @@ def prepare_scenario(
         if fresh:
             # Like the room capacities: the settings apply unless a section list brings its own.
             data = with_course_rooms(data, inputs.course_rooms())
+            labs = {code for code, kind in inputs.course_kinds().items() if kind == 'lab'}
+            data = with_lab_days(data, labs, project_data.meeting_patterns()['lab_days'])
         data = close_small_courses(data, college_rules.get('minimum_course_fill', 0))
     check_project_supervisors(data)
     return Scenario(data, teaching, curriculum, source)

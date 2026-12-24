@@ -85,12 +85,11 @@ class SettingsTests(unittest.TestCase):
         self.assertIs(rules['sections_may_have_no_teacher'], True)
         course = dict(code='0612102', name='Math', credit_hours=3)
         with tempfile.TemporaryDirectory() as directory:
-            # Only the term and the time limit given: every other rule takes its default.
-            with using_input(write_input(directory, courses=[course], rules=dict(time_limit_minutes=0.5))):
+            # Only the term given: every other rule takes its default.
+            with using_input(write_input(directory, courses=[course])):
                 self.assertEqual(
                     inputs.rules(),
                     dict(
-                        time_limit_minutes=0.5,
                         current_year=2026,
                         current_semester=1,
                         extra_only_after_every_base_load_is_full=True,
@@ -110,9 +109,7 @@ class SettingsTests(unittest.TestCase):
                 (dict(demand_source='student'), 'demand_source'),
                 (dict(minimum_section_fill_percent=0.5), 'minimum_section_fill_percent'),
                 (dict(minimum_course_fill_percent=100), 'minimum_course_fill_percent'),
-                (dict(time_limit_minutes=float('nan')), 'time_limit_minutes'),
-                (dict(time_limit_minutes=-1), 'time_limit_minutes'),
-                (dict(time_limt_minutes=5), 'time_limt_minutes'),
+                (dict(time_limit_minutes=5), 'time_limit_minutes'),  # It is in limits.json now.
             ]:
                 with (
                     self.subTest(wrong=wrong),
