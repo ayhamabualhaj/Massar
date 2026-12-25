@@ -3,8 +3,8 @@
   "rules": {
     "current_year": 2026,
     "current_semester": 1,
-    "extra_only_after_every_base_load_is_full": false,
-    "extra_hours_shared_evenly": false,
+    "extra_only_after_every_base_load_is_full": true,
+    "extra_hours_shared_evenly": true,
     "demand_source": "students",
     "minimum_section_fill_percent": 50,
     "minimum_course_fill_percent": 30,

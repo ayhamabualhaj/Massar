@@ -6,7 +6,7 @@
    "end_date": "2026-11-26",
    "duration_minutes": 60,
    "day_start": "09:00",
-   "day_end": "17:00",
+   "day_end": "16:00",
    "break_minutes": 0,
    "weekdays_off": [
     6,
@@ -43,9 +43,9 @@
   "final": {
    "start_date": "2027-01-10",
    "end_date": "2027-01-21",
-   "duration_minutes": 60,
+   "duration_minutes": 90,
    "day_start": "09:00",
-   "day_end": "17:00",
+   "day_end": "16:00",
    "break_minutes": 0,
    "weekdays_off": [
     6,
