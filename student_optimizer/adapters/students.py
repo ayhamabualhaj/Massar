@@ -3,7 +3,7 @@
 from massar_data import load_input
 from massar_data.core import views
 from student_optimizer.adapters.catalog import catalog, classify, input_facts, plan_hours
-from student_optimizer.core.request import parse_request
+from student_optimizer.core.request import neutral_request
 from student_optimizer.models.catalog import Catalog
 from student_optimizer.models.timetable import Timetable
 
@@ -34,7 +34,7 @@ def _checked(students, where):
     """Check every record with the planner's own rules; at least one student is needed."""
     for name, record in students:
         try:
-            parse_request(record)
+            neutral_request(record)
         except ValueError as error:
             raise ValueError(f"{where}: {name}: {error}") from error
     if not students:

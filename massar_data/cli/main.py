@@ -9,7 +9,7 @@ import json
 import sys
 from pathlib import Path
 
-from massar_data.adapters.loader import InputError, load_exams, load_input, load_limits
+from massar_data.adapters.loader import InputError, check_student_file, load_exams, load_input, load_limits
 from massar_data.models.contract import EXAMS_FILE, FILES, LIMITS_FILE, ExamsFile, LimitsFile
 
 
@@ -18,6 +18,7 @@ def check(folder) -> int:
         data = load_input(folder)
         exams = load_exams(folder)
         limits = load_limits(folder)
+        student = check_student_file(folder)
     except InputError as error:
         print(error, file=sys.stderr)
         return 1
@@ -35,6 +36,8 @@ def check(folder) -> int:
     for name, limit in limits:
         values = ', '.join(f'{key} {value}' for key, value in limit)
         print(f'  limits {name}: {values}')
+    if student:
+        print(f'  student.json: {student.program_id}, {len(student.previously_enrolled)} course attempts')
     return 0
 
 

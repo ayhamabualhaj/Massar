@@ -138,8 +138,17 @@ def _outside(table, academic):
     return related, university
 
 
+def _known_courses(table, request):
+    """Refuse a mistyped code: a pass under a wrong code would count for nothing, without a word.
+    An unknown requested course is explained by _automatic."""
+    named = {*request.previously_enrolled, *request.demanding}
+    if unknown := sorted(named - table.names.keys()):
+        raise ValueError("رموز مواد غير موجودة في courses.json: " + "، ".join(unknown) + ".")
+
+
 def plan(table, request):
     """Build the student's week from their major's plan, their record and their choices."""
+    _known_courses(table, request)
     academic = assess(table, request)
     if request.remaining_hours is None and request.program_id in table.plan_hours:
         # Hours left to graduate, worked out as the college's demand does, so a student in

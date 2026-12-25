@@ -113,7 +113,8 @@ def student_records(data: InputData) -> list[tuple[str, dict]]:
 
 
 def student_settings(data: InputData) -> dict[str, dict]:
-    """Each student's own choices (``settings``), by student_id, with only the fields they gave.
+    """Each student's own choices (``settings``), by student_id. Every setting is there; a
+    preference holds only the fields its kind uses.
 
     Kept apart from ``student_records``: the college's demand and the timetable check use the
     records alone, and only the planner of one student's week adds these.
@@ -121,7 +122,6 @@ def student_settings(data: InputData) -> dict[str, dict]:
     return {
         student.student_id: student.settings.model_dump(exclude_unset=True)
         for student in data.students
-        if student.settings is not None
     }
 
 

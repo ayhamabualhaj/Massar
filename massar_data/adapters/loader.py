@@ -13,6 +13,7 @@ from massar_data.models.contract import (
     FILES,
     LIMITS_FILE,
     SCHEMA_VERSION,
+    STUDENT_FILE,
     CoursesFile,
     ExamProfile,
     ExamsFile,
@@ -26,6 +27,7 @@ from massar_data.models.contract import (
     ProgramsFile,
     RoomsFile,
     RulesFile,
+    StudentFile,
     StudentsFile,
     TeachersFile,
 )
@@ -64,21 +66,29 @@ def input_folder(folder: Path | str | None = None) -> Path:
     return Path(folder or os.environ.get('MASSAR_INPUT') or DEFAULT_FOLDER).expanduser().resolve()
 
 
-def _read(folder: Path, name: str, model=None):
-    path = folder / name
+def _json(path: Path):
     try:
         raw = path.read_bytes()
     except FileNotFoundError:
         raise InputError(f'{path}: missing.') from None
     try:
-        document = json.loads(raw.decode('utf-8-sig'))
+        return json.loads(raw.decode('utf-8-sig')), raw
     except ValueError as error:
         raise InputError(f'{path}: not valid JSON ({error}).') from None
+
+
+def _read(folder: Path, name: str, model=None):
+    path = folder / name
+    document, raw = _json(path)
     version = document.get('schema_version') if isinstance(document, dict) else None
     if version != SCHEMA_VERSION:
         raise InputError(f'{path}: schema_version must be {SCHEMA_VERSION}, not {version!r}.')
+    return _validate(path, document, model or FILES[name]), raw
+
+
+def _validate(path: Path, document, model):
     try:
-        return (model or FILES[name]).model_validate(document), raw
+        return model.model_validate(document)
     except ValidationError as error:
         problems = '\n'.join(
             f'  {".".join(str(part) for part in item["loc"])}: {item["msg"]}' for item in error.errors()[:20]
@@ -108,6 +118,18 @@ def _check_outside_sections(courses, sections: list[OutsideSection]) -> None:
             raise InputError(f'{where}: the course has no outside_department in courses.json.')
 
 
+def _check_student(where: str, student, courses, programs) -> None:
+    """The student's major and every course they name exist."""
+    if student.program_id not in programs:
+        raise InputError(f'{where}: unknown program_id {student.program_id!r}.')
+    for attempt in student.previously_enrolled:
+        if attempt.course_code not in courses:
+            raise InputError(f'{where}: course {attempt.course_code} is not in courses.json.')
+    for code in student.settings.requested_courses + student.settings.demanding:
+        if code not in courses:
+            raise InputError(f'{where}: settings name course {code}, which is not in courses.json.')
+
+
 def _check_links(courses, programs, students, teachers, rooms, major_students: list[MajorStudents]) -> None:
     """IDs are unique, and every reference points at something that exists."""
     _unique('courses.json', 'course code', [c.code for c in courses])
@@ -134,16 +156,7 @@ def _check_links(courses, programs, students, teachers, rooms, major_students: l
         raise InputError(f'courses.json: courses in no study plan: {unplanned}.')
     programs_by_id = {p.program_id for p in programs}
     for student in students:
-        where = f'students.json: {student.student_id}'
-        if student.program_id not in programs_by_id:
-            raise InputError(f'{where}: unknown program_id {student.program_id!r}.')
-        for attempt in student.previously_enrolled:
-            if attempt.course_code not in known:
-                raise InputError(f'{where}: course {attempt.course_code} is not in courses.json.')
-        settings = student.settings
-        for code in (settings.requested_courses or []) + (settings.demanding or []) if settings else []:
-            if code not in known:
-                raise InputError(f'{where}: settings name course {code}, which is not in courses.json.')
+        _check_student(f'students.json: {student.student_id}', student, known, programs_by_id)
     if not any(t.active for t in teachers):
         raise InputError('teachers.json: at least one active teacher is required.')
     for teacher in teachers:
@@ -220,6 +233,22 @@ def load_exams(folder: Path | str | None = None) -> dict[str, ExamProfile]:
         if unknown:
             raise InputError(f'{EXAMS_FILE}: {name}: computer_exams not in courses.json: {unknown}.')
     return exams.profiles
+
+
+def check_student_file(folder: Path | str | None = None) -> StudentFile | None:
+    """Check ``student.json``, the one student whose week is planned; ``None`` when there is none.
+
+    Apart from :func:`load_input`, so it is not part of the fingerprint. Raises :class:`InputError`.
+    """
+    path = input_folder(folder) / STUDENT_FILE
+    if not path.is_file():
+        return None
+    student = _validate(path, _json(path)[0], StudentFile)
+    data = load_input(folder)
+    _check_student(
+        STUDENT_FILE, student, {c.code for c in data.courses}, {p.program_id for p in data.programs}
+    )
+    return student
 
 
 def load_limits(folder: Path | str | None = None) -> Limits:

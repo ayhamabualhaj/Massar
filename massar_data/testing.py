@@ -27,7 +27,27 @@ assert set(ITEMS) == set(FILES)
 
 ROOM = dict(room_id='R1', name='قاعة', type='classroom', capacity=40)
 TEACHER = dict(teacher_id='T1', name='معلم', active=True, rank='مدرس')
+SETTINGS = dict(
+    difficulty='medium',
+    requested_courses=[],
+    demanding=[],
+    preferences=[],
+    target_credits=None,
+    credit_limits=None,
+    outside_hours=None,
+)
+"""The settings of a student with nothing special chosen: every key is required."""
 RULES = dict(current_year=2026, current_semester=1)
+
+
+def student(student_id='S1', program_id='CS', attempts=(), **settings) -> dict:
+    """A record of ``students.json`` with full settings; ``settings`` changes some of them."""
+    return dict(
+        student_id=student_id,
+        program_id=program_id,
+        previously_enrolled=list(attempts),
+        settings={**SETTINGS, **settings},
+    )
 
 
 def write_input(

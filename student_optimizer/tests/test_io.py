@@ -14,8 +14,10 @@ from unittest.mock import patch
 from test_planner import student, with_program
 
 from massar_data import InputError, load_input
+from massar_data.adapters.loader import check_student_file
 from massar_data.core import views
-from massar_data.testing import using_input, write_input
+from massar_data.testing import SETTINGS, using_input, write_input
+from massar_data.testing import student as student_record
 from student_optimizer import load_university_timetable, parse_request, plan
 from student_optimizer.adapters.students import read_students
 from student_optimizer.adapters.university import (
@@ -27,7 +29,8 @@ from student_optimizer.adapters.university import (
     write_university_timetable,
 )
 from student_optimizer.core.checker import verify
-from scripts.student.run_student import DEFAULT_SETTINGS, _default_settings, main
+from student_optimizer.core.request import NEUTRAL_SETTINGS, neutral_request
+from scripts.student.run_student import main
 
 PROJECT = Path(__file__).resolve().parents[1]
 # The reference run's college timetable: tests read it, not the live publication, so a new
@@ -83,13 +86,10 @@ class InputAndOutput(unittest.TestCase):
         self.save()
         # The planner reads the university timetable built from this test's college timetable.
         self.enterContext(patch("scripts.student.run_student.university_timetable", self.build))
-        # The defaults of this test, so editing settings.json does not change the tests.
-        self.defaults = self.work / "settings.json"
-        write(self.defaults, {})
-        self.enterContext(patch("scripts.student.run_student.DEFAULT_SETTINGS", self.defaults))
         # A new student of write_input's plan CS, which holds every course.
-        self.row = dict(program_id="CS", previously_enrolled=[], requested_courses=["0000001"],
-                        credit_limits={"min": 0, "max": 2}, preferences=[{"kind": "fewest_campus_days"}, {"kind": "short_gaps"}])
+        self.row = {"program_id": "CS", "previously_enrolled": [], **SETTINGS, "requested_courses": ["0000001"],
+                    "credit_limits": {"min": 0, "max": 2},
+                    "preferences": [{"kind": "fewest_campus_days"}, {"kind": "short_gaps"}]}
 
     def save(self, rows=None):
         write_college(self.college_csv, self.rows if rows is None else rows)
@@ -255,7 +255,7 @@ class InputAndOutput(unittest.TestCase):
         self.save()
         source = self.work / "request.json"
         args = ["--request", str(source)]
-        profile = dict(program_id="CS", previously_enrolled=[], credit_limits={"min": 1, "max": 1})
+        profile = {"program_id": "CS", "previously_enrolled": [], **SETTINGS, "credit_limits": {"min": 1, "max": 1}}
         path = self.work / "student_output/eligible_courses.csv"
         for row, status in [(profile, 0), (dict(profile, requested_courses=["0000001"]), 1), ({}, 2)]:
             write(source, row)
@@ -277,13 +277,13 @@ class InputAndOutput(unittest.TestCase):
             self.assertEqual(rows[2]["ضمن الجدول المقترح"], "غير مطروحة هذا الفصل")
 
     def test_each_student_brings_their_own_settings(self):
-        own = {"difficulty": "hard", "credit_limits": {"min": 0, "max": 3}, "requested_courses": ["0000001"],
+        own = {**SETTINGS, "difficulty": "hard", "credit_limits": {"min": 0, "max": 3}, "requested_courses": ["0000001"],
                "preferences": [{"kind": "time_window", "start": "08:00"}, {"kind": "days_off", "days": [2]}]}
-        students = [dict(student_id="S1", program_id="CS", settings=own), dict(student_id="S2", program_id="CS")]
+        students = [student_record("S1", **own), student_record("S2")]
         write_input(self.input, courses=[LAB], students=students, rooms=[ROOM], teachers=[TEACHER])
-        # Only the student who chose something has settings; the records stay without them,
-        # so the college's demand and the timetable check never see them.
-        self.assertEqual(views.student_settings(load_input()), {"S1": own})
+        # The records stay without the settings, so the college's demand and the timetable
+        # check never see them.
+        self.assertEqual(views.student_settings(load_input()), {"S1": own, "S2": SETTINGS})
         self.assertEqual(dict(read_students())["S1"], {"program_id": "CS", "previously_enrolled": []})
         output = self.work / "result.json"
         for extra, level in [([], "hard"), (["--difficulty", "easy"], "easy")]:
@@ -299,66 +299,127 @@ class InputAndOutput(unittest.TestCase):
     def test_a_student_file_carries_settings_the_same_way(self):
         source, output = self.work / "request.json", self.work / "result.json"
         write(source, {"program_id": "CS", "previously_enrolled": [],
-                       "settings": {"difficulty": "hard", "credit_limits": {"min": 0, "max": 3}}})
+                       "settings": {**SETTINGS, "difficulty": "hard", "credit_limits": {"min": 0, "max": 3}}})
         self.assertEqual(self.run_main(["--request", str(source), "--output", str(output)])[0], 0)
         self.assertEqual(json.loads(output.read_text())["difficulty"], "hard")
 
     def test_wrong_settings_are_refused_before_planning(self):
         output = self.work / "result.json"
-        wrong = [dict(student_id="S1", program_id="CS", settings={"difficulty": "unknown"})]
+        wrong = [student_record(difficulty="unknown")]
         write_input(self.input, courses=[LAB], students=wrong, rooms=[ROOM], teachers=[TEACHER])
         with patch("scripts.student.run_student.plan") as solver:
             self.assertEqual(self.run_main(["--student", "S1", "--output", str(output)])[0], 2)
             solver.assert_not_called()
-        unknown = [dict(student_id="S1", program_id="CS", settings={"requested_courses": ["0000009"]})]
+        unknown = [student_record(requested_courses=["0000009"])]
         write_input(self.input, courses=[LAB], students=unknown, rooms=[ROOM], teachers=[TEACHER])
         with self.assertRaisesRegex(InputError, "settings name course 0000009"):
             load_input()
 
-    def test_the_students_choices_replace_the_default_settings(self):
-        window, days_off = {"kind": "time_window", "end": "14:00"}, {"kind": "days_off", "days": [5]}
-        students = [dict(student_id="S1", program_id="CS"),
-                    dict(student_id="S2", program_id="CS",
-                         settings={"difficulty": "hard", "outside_hours": None, "preferences": [window]}),
-                    dict(student_id="S3", program_id="CS", settings={"preferences": []})]
-        write_input(self.input, courses=[LAB], students=students, rooms=[ROOM], teachers=[TEACHER])
-        write(self.defaults, {"difficulty": "easy", "outside_hours": 3, "target_credits": None,
-                              "preferences": [days_off]})
-        for student_id, level, wishes in (("S1", "easy", {"days_off"}), ("S2", "hard", {"time_window"}),
-                                          ("S3", "easy", set())):
-            with self.subTest(student_id), patch("scripts.student.run_student.plan",
-                                                 side_effect=ValueError("stop")) as solver:
-                self.run_main(["--student", student_id, "--output", str(self.work / "result.json")])
-                request = solver.call_args.args[1]
-                self.assertEqual((request.difficulty, request.outside_hours), (level, 3))
-                self.assertEqual({p.kind for p in request.preferences} & {"days_off", "time_window"}, wishes)
+    def load_student(self, record):
+        write_input(self.input, courses=[LAB], students=[record], rooms=[ROOM], teachers=[TEACHER])
+        return load_input()
 
-    def test_default_settings_can_have_comment_lines(self):
-        self.defaults.write_text('// a note\n{\n  // the pace\n  "difficulty": "easy"\n}\n', encoding="utf-8")
-        self.assertEqual(_default_settings(self.defaults), {"difficulty": "easy"})
-        self.assertIn("preferences", _default_settings(DEFAULT_SETTINGS))  # The real file can be read.
+    def test_the_input_needs_every_setting(self):
+        self.load_student(student_record())  # Nothing special chosen: valid.
+        without = student_record()
+        del without["settings"]
+        for record in (without, dict(without, settings=None)):
+            with self.subTest(record), self.assertRaisesRegex(InputError, r"students\.0\.settings: "):
+                self.load_student(record)
+        for name in SETTINGS:
+            record = student_record()
+            del record["settings"][name]
+            with self.subTest(missing=name), \
+                    self.assertRaisesRegex(InputError, rf"students\.0\.settings\.{name}: Field required"):
+                self.load_student(record)
 
-    def test_wrong_default_settings_stop_before_planning(self):
-        write_input(self.input, courses=[LAB], students=[dict(student_id="S1", program_id="CS")],
-                    rooms=[ROOM], teachers=[TEACHER])
-        output = self.work / "result.json"
-        with patch("scripts.student.run_student.plan") as solver:
-            for wrong in ('{"difficulty": "unknown"}', '{"program_id": "AI"}', "[]", "{", None):
-                with self.subTest(wrong):
-                    if wrong is None:
-                        self.defaults.unlink()
-                    else:
-                        self.defaults.write_text(wrong, encoding="utf-8")
-                    self.assertEqual(self.run_main(["--student", "S1", "--output", str(output)])[0], 2)
+    def test_null_only_where_it_has_a_meaning(self):
+        for name in ("target_credits", "credit_limits", "outside_hours"):
+            with self.subTest(allowed=name):
+                data = self.load_student(student_record(**{name: None}))
+                self.assertIsNone(views.student_settings(data)["S1"][name])
+        for name in ("difficulty", "requested_courses", "demanding", "preferences"):
+            with self.subTest(refused=name), \
+                    self.assertRaisesRegex(InputError, rf"students\.0\.settings\.{name}: "):
+                self.load_student(student_record(**{name: None}))
+        wishes = [{"kind": "days_off", "days": [5]}, {"kind": "time_window", "end": "14:00"},
+                  {"kind": "max_day_span", "minutes": 300}]
+        data = self.load_student(student_record(preferences=wishes))
+        self.assertEqual(views.student_settings(data)["S1"]["preferences"], wishes)
+        for name in ("days", "start", "end", "minutes", "enabled"):
+            wish = {"kind": "short_gaps", name: None}
+            with self.subTest(preference=name), \
+                    self.assertRaisesRegex(InputError, rf"settings\.preferences\.0\.{name}"):
+                self.load_student(student_record(preferences=[wish]))
+
+    def test_the_planner_never_fills_in_a_setting(self):
+        for name in SETTINGS:
+            row = {k: v for k, v in self.row.items() if k != name}
+            with self.subTest(missing=name), self.assertRaisesRegex(ValueError, f"ناقصة: {name}"):
+                parse_request(row)
+            # The one-run pace does not stand in for a missing setting either.
+            with self.subTest(missing=name), self.assertRaisesRegex(ValueError, f"ناقصة: {name}"):
+                parse_request(row, difficulty="easy")
+        for name in ("difficulty", "requested_courses", "demanding", "preferences"):
+            with self.subTest(null=name), self.assertRaisesRegex(ValueError, f"null: {name}"):
+                parse_request(dict(self.row, **{name: None}))
+        for name in ("target_credits", "credit_limits", "outside_hours"):
+            with self.subTest(allowed=name):
+                parse_request(dict(self.row, **{name: None}))
+        with self.assertRaises(ValueError):
+            parse_request(dict(self.row, preferences=[{"kind": "days_off", "days": None}]))
+
+    def test_a_request_file_needs_every_setting(self):
+        source, output = self.work / "request.json", self.work / "result.json"
+        record = {"program_id": "CS", "previously_enrolled": []}
+        partial = {k: v for k, v in SETTINGS.items() if k != "demanding"}
+        for row, named in ((record, "difficulty"), (dict(record, settings=partial), "demanding")):
+            with self.subTest(named), patch("scripts.student.run_student.plan") as solver:
+                write(source, row)
+                self.assertEqual(self.run_main(["--request", str(source), "--output", str(output)])[0], 2)
+                solver.assert_not_called()
+                self.assertIn(named, json.loads(output.read_text())["message"])
+
+    def test_the_college_ignores_personal_settings(self):
+        record = {"program_id": "CS", "previously_enrolled": []}
+        self.assertEqual(NEUTRAL_SETTINGS, SETTINGS)
+        own = dict(record, **{**SETTINGS, "difficulty": "hard", "requested_courses": ["0000001"], "outside_hours": 3})
+        self.assertEqual(neutral_request(own), neutral_request(record))
+        self.assertEqual(neutral_request(own, ["0000002"]).courses, ("0000002",))
+
+    def test_plans_the_student_file_of_the_input_folder(self):
+        args = ["--output", str(self.work / "result.json")]
+        with patch("scripts.student.run_student.plan", side_effect=ValueError("stop")) as solver:
+            self.assertEqual(self.run_main(args)[0], 2)  # No student.json: nothing is planned.
             solver.assert_not_called()
-        self.assertFalse(output.exists())
-
-    def test_the_student_must_be_named(self):
-        # Only the student who asks is planned: with no --student or --request, nothing is.
-        with patch("scripts.student.run_student.plan") as solver:
-            code, _ = self.run_main(["--output", str(self.work / "result.json")])
+            write(self.input / "student.json", {"program_id": "CS", "previously_enrolled": [],
+                                                "settings": {**SETTINGS, "difficulty": "hard"}})
+            self.run_main(args)
+            request = solver.call_args.args[1]
+            self.assertEqual((request.program_id, request.difficulty), ("CS", "hard"))
+            solver.reset_mock()
+            (self.input / "student.json").write_text("{", encoding="utf-8")
+            self.assertEqual(self.run_main(args)[0], 2)
             solver.assert_not_called()
-        self.assertEqual(code, 2)
+
+    def test_unknown_course_codes_are_refused(self):
+        """A mistyped code stops the check and the planner, and both name it."""
+        good = {"program_id": "CS", "previously_enrolled": [], "settings": dict(SETTINGS)}
+        path, output = self.input / "student.json", self.work / "result.json"
+        write(path, good)
+        self.assertEqual(check_student_file(self.input).program_id, "CS")
+        for code, wrong in (
+                (2, dict(good, previously_enrolled=[{"course_code": "0612119", "status": "passed"}])),
+                (1, dict(good, settings=dict(SETTINGS, requested_courses=["0612119"]))),
+                (2, dict(good, settings=dict(SETTINGS, demanding=["0612119"])))):
+            with self.subTest(wrong):
+                write(path, wrong)
+                with self.assertRaisesRegex(InputError, "0612119"):
+                    check_student_file(self.input)
+                self.assertEqual(self.run_main(["--output", str(output)])[0], code)
+                self.assertIn("0612119", output.read_text(encoding="utf-8"))
+        path.unlink()
+        self.assertIsNone(check_student_file(self.input))  # The file may be missing.
 
 
 class PublishedTimetable(unittest.TestCase):

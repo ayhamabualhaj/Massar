@@ -13,7 +13,8 @@ the fewer registered ones added on top for fewer students. The exact lists are k
 ``scripts/exam/confirmed_courses.py``, which tests every student against the new timetable.
 
 Only a student's major and record are used; personal settings such as requested courses or
-credit limits are for planning one student's week, not for the college's demand.
+credit limits are for planning one student's week, not for the college's demand. The planner's
+rules get ``NEUTRAL_SETTINGS`` (core/request.py) instead, the same for every student.
 
 Reading the records and writing the results is in ``adapters/students.py``; the command is
 ``scripts/college/demand.py``.
@@ -25,7 +26,7 @@ from itertools import combinations
 
 from student_optimizer.core.eligibility import assess
 from student_optimizer.core.load import resolve_load
-from student_optimizer.core.request import parse_request
+from student_optimizer.core.request import neutral_request
 from student_optimizer.models.catalog import Choice
 
 MAJOR_ELECTIVE = "تخصص اختياري"
@@ -200,7 +201,7 @@ def course_requests(catalog, students):
     group_sizes = Counter()
     partners = defaultdict(set)        # course -> courses that must be taken with it
     for name, record in students:
-        request = parse_request(record)
+        request = neutral_request(record)
         choice = choose_courses(catalog, request, elective_counts, college_target(name),
                                 outside_hours(name))
         timetable = tuple(c for c in choice.courses if c in catalog.timetable_courses)

@@ -147,22 +147,22 @@ ClockTime = (
 )
 
 
+def _left_out(**field):
+    """A field that is left out when it is not used. An explicit null is an error, also in the schema."""
+    return Field(default=None, json_schema_extra=lambda schema: schema.pop('default', None), **field)
+
+
 class Preference(Record):
-    """One wish for the week. Which of the other fields a kind needs is checked by the student planner."""
+    """One wish for the week. Which of the other fields a kind needs is checked by the student planner.
+    A field the kind does not use is left out, never null."""
 
     kind: PreferenceKind
     enabled: bool = Field(True, description='false keeps the wish saved but unused.')
-    days: list[Weekday] | None = Field(
-        None, description='preferred_days, days_off: 1 = Sunday ... 7 = Saturday.'
-    )
-    start: ClockTime | None = Field(
-        None, description='time_window, lunch_break: "09:00" or minutes after midnight.'
-    )
-    end: ClockTime | None = Field(
-        None, description='time_window, lunch_break: "14:00" or minutes after midnight.'
-    )
-    minutes: int | None = Field(
-        None, ge=1, le=1440, description='max_day_span: the longest day; lunch_break: the break.'
+    days: list[Weekday] = _left_out(description='preferred_days, days_off: 1 = Sunday ... 7 = Saturday.')
+    start: ClockTime = _left_out(description='time_window, lunch_break: "09:00" or minutes after midnight.')
+    end: ClockTime = _left_out(description='time_window, lunch_break: "14:00" or minutes after midnight.')
+    minutes: int = _left_out(
+        ge=1, le=1440, description='max_day_span: the longest day; lunch_break: the break.'
     )
 
 
@@ -172,25 +172,28 @@ class CreditLimits(Record):
 
 
 class StudentSettings(Record):
-    """What the student chose on the website. Every field is optional; a missing one uses the
-    planner's default. Only the student planner reads these: the college's demand does not."""
+    """The student's choices, all of them: the backend holds the defaults and always sends every field.
+    Null is allowed only where it has a meaning. Only the student planner reads these: the college's
+    demand does not."""
 
-    difficulty: Literal['easy', 'medium', 'hard'] | None = Field(None, description='The pace of the week.')
-    requested_courses: list[CourseCode] | None = Field(
-        None, description='Eligible courses the student wants for sure.'
+    difficulty: Literal['easy', 'medium', 'hard'] = Field(description='The pace of the week.')
+    requested_courses: list[CourseCode] = Field(
+        description='Eligible courses the student wants for sure; empty means none chosen.'
     )
-    demanding: list[CourseCode] | None = Field(
-        None, description='Courses the student finds hard, to spread out.'
+    demanding: list[CourseCode] = Field(
+        description='Courses the student finds hard, to spread out; empty means none chosen.'
     )
-    target_credits: int | None = Field(None, ge=0, description='The credit hours the student aims for.')
+    preferences: list[Preference] = Field(
+        description='Wishes for the week, most important first; empty means none chosen.'
+    )
+    target_credits: Annotated[int, Field(ge=0)] | None = Field(
+        description='The credit hours the student aims for; null means no personal target.'
+    )
     credit_limits: CreditLimits | None = Field(
-        None, description='Fixed bounds on the scheduled hours; null lets the year rules decide.'
+        description='Fixed bounds on the scheduled hours; null lets the year rules decide.'
     )
-    outside_hours: int | None = Field(
-        None, ge=0, description='University-course hours already planned this term.'
-    )
-    preferences: list[Preference] | None = Field(
-        None, description='Wishes for the week, most important first.'
+    outside_hours: Annotated[int, Field(ge=0)] | None = Field(
+        description='University-course hours already planned this term; null means not known yet.'
     )
 
 
@@ -200,8 +203,21 @@ class Student(Record):
     previously_enrolled: list[Attempt] = Field(
         [], description='Every earlier attempt, oldest first. A course can appear more than once.'
     )
-    settings: StudentSettings | None = Field(
-        None, description="The student's own choices for planning their week."
+    settings: StudentSettings = Field(description="The student's own choices for planning their week.")
+
+
+STUDENT_FILE = 'student.json'
+"""Kept out of FILES: only the student planner reads it, and it is not in the fingerprint."""
+
+
+class StudentFile(Record):
+    """``student.json``: the one student whose week is planned. The backend knows whose data it sent."""
+
+    program_id: Identifier
+    previously_enrolled: list[Attempt] = Field(description='Every earlier attempt; empty for a new student.')
+    settings: StudentSettings
+    remaining_hours: Annotated[int, Field(ge=1)] | None = Field(
+        None, description='Hours left to graduate. Left out or null: worked out from the study plan.'
     )
 
 

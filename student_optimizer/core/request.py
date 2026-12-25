@@ -57,6 +57,16 @@ PRESETS = {
     "hard": (Preference("fewest_campus_days"), Preference("short_gaps"),
              Preference("lighter_days")),
 }
+# The settings every request must carry. The backend holds the defaults, so nothing is filled in
+# here: a missing setting is an error. Those in NULLABLE may be null, which has a meaning.
+SETTINGS = ("difficulty", "requested_courses", "demanding", "preferences", "target_credits",
+            "credit_limits", "outside_hours")
+NULLABLE = {"target_credits", "credit_limits", "outside_hours"}
+
+# The fixed settings of the college's own planning: its demand and the check of its timetable treat
+# every student alike and ignore their personal settings. Not a default for students.
+NEUTRAL_SETTINGS = {"difficulty": "medium", "requested_courses": [], "demanding": [], "preferences": [],
+                    "target_credits": None, "credit_limits": None, "outside_hours": None}
 LEVEL_NAMES = {"easy": "سهل", "medium": "متوسط", "hard": "مكثف"}
 
 
@@ -161,15 +171,20 @@ def _priorities(rows, difficulty):
     return tuple(chosen.values())
 
 
-def parse_request(row, settings=None, *, difficulty=None):
-    """Apply shared defaults, then the student's record and choices, then an optional one-run pace."""
-    defaults = {} if settings is None else settings
-    configurable = {"difficulty", "preferences", "credit_limits", "target_credits",
-                    "requested_courses", "demanding", "outside_hours"}
-    _keys(defaults, configurable)
-    _keys(row, configurable | {"program_id", "previously_enrolled", "remaining_hours"})
-    row = {**defaults, **row}
-    level = row.get("difficulty", "medium") if difficulty is None else difficulty
+def neutral_request(record, requested_courses=()):
+    """The request the college plans with: the student's major and record, and NEUTRAL_SETTINGS
+    instead of any personal setting. The timetable check names the courses to take."""
+    return parse_request({**record, **NEUTRAL_SETTINGS, "requested_courses": list(requested_courses)})
+
+
+def parse_request(row, *, difficulty=None):
+    """Read the student's record and all their settings, then apply an optional one-run pace."""
+    _keys(row, {*SETTINGS, "program_id", "previously_enrolled", "remaining_hours"})
+    if missing := [name for name in SETTINGS if name not in row]:
+        raise ValueError("إعدادات الطالب ناقصة: " + "، ".join(missing) + ".")
+    if empty := [name for name in SETTINGS if row[name] is None and name not in NULLABLE]:
+        raise ValueError("إعدادات لا تقبل القيمة null: " + "، ".join(empty) + ".")
+    level = row["difficulty"] if difficulty is None else difficulty
     if not isinstance(level, str) or level not in PRESETS:
         raise ValueError("اختر مستوى الجدول من easy أو medium أو hard.")
     if "program_id" not in row:
@@ -180,19 +195,19 @@ def parse_request(row, settings=None, *, difficulty=None):
     if "previously_enrolled" not in row:
         raise ValueError("أرفق سجل الطالب، أو قائمة فارغة للطالب الجديد.")
     history, passed, unresolved, retakes = _transcript(row["previously_enrolled"])
-    courses = _codes(row.get("requested_courses", []))
-    demanding = frozenset(_codes(row.get("demanding", [])))
+    courses = _codes(row["requested_courses"])
+    demanding = frozenset(_codes(row["demanding"]))
     remaining = row.get("remaining_hours")
     if remaining is not None and not integer(remaining, 1):
         raise ValueError("أدخل الساعات المتبقية للتخرج كعدد صحيح موجب.")
-    outside = row.get("outside_hours")
+    outside = row["outside_hours"]
     if outside is not None and not integer(outside, 0):
         raise ValueError("أدخل ساعات متطلبات الجامعة كعدد صحيح غير سالب.")
-    limits = row.get("credit_limits")
+    limits = row["credit_limits"]
     automatic = limits is None
     if outside is not None and not automatic:
         raise ValueError("استخدم outside_hours مع الحدود التلقائية (credit_limits: null).")
-    target = row.get("target_credits")
+    target = row["target_credits"]
     if automatic:
         # Provisional until plan() knows the earned hours; see resolve_load.
         low, high, _ = load_limits(level, None, remaining, outside).scheduled
@@ -206,7 +221,7 @@ def parse_request(row, settings=None, *, difficulty=None):
         if target is not None and not integer(target, low, high):
             raise ValueError("يجب أن يقع هدف الساعات ضمن حدود الفصل.")
     return Request(program_id=program.strip().upper(), courses=courses, demanding=demanding,
-                   preferences=_priorities(row.get("preferences", []), level),
+                   preferences=_priorities(row["preferences"], level),
                    min_credits=low, max_credits=high, difficulty=level,
                    previously_enrolled=history, passed_courses=passed,
                    unresolved_courses=unresolved, retake_courses=retakes, target_credits=target,

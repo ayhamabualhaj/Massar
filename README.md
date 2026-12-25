@@ -17,7 +17,7 @@ Everything shares the virtual environment at `.venv/` in this folder. Run the sc
 
 ```bash
 .venv/bin/python scripts/college/run_college.py                          # build the college and university timetables
-.venv/bin/python scripts/student/run_student.py --student 2004_AI_004    # plan one student's week
+.venv/bin/python scripts/student/run_student.py    # plan the student in massar_data/input/student.json
 .venv/bin/python scripts/exam/run_exam.py --profile midterm              # plan the exams
 ```
 

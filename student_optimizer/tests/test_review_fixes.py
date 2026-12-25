@@ -81,15 +81,14 @@ class UntimedActivities(unittest.TestCase):
 
 
 class PaceSettings(unittest.TestCase):
-    def test_request_overrides_settings_and_cli_overrides_request(self):
-        settings = {"difficulty": "easy", "preferences": [{"kind": "days_off", "days": [1]}]}
-        row = student("A", difficulty="hard", preferences=[])
-        req = parse_request(row, settings)
-        self.assertEqual(req.difficulty, "hard")
-        self.assertEqual(req.preferences[0].kind, "fewest_campus_days")
-        req = parse_request(row, settings, difficulty="medium")
-        self.assertEqual(req.preferences[0].kind, "max_day_span")
-        self.assertEqual(parse_request(student("A"), settings).preferences[0].days, (1,))
+    def test_the_one_run_pace_overrides_the_student(self):
+        row = student("A", difficulty="hard")
+        self.assertEqual(parse_request(row).preferences[0].kind, "fewest_campus_days")
+        req = parse_request(row, difficulty="medium")
+        self.assertEqual((req.difficulty, req.preferences[0].kind), ("medium", "max_day_span"))
+        # The student's own wishes come before those of the pace.
+        wish = {"kind": "days_off", "days": [1]}
+        self.assertEqual(parse_request(dict(row, preferences=[wish])).preferences[0].days, (1,))
 
     def test_turned_off_custom_preferences_and_custom_span(self):
         req = parse_request(student("A", difficulty="medium", preferences=[

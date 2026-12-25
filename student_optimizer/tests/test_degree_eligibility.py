@@ -6,6 +6,7 @@ from pathlib import Path
 
 from test_io import reference_table
 
+from massar_data.testing import SETTINGS
 from student_optimizer import parse_request, plan
 from student_optimizer.core.checker import verify
 from student_optimizer.core.eligibility import assess
@@ -18,8 +19,8 @@ def record(program="CS", passed=(), **fields):
     """A student of the program who passed these courses, with any earlier attempts after them."""
     attempts = [{"course_code": c, "status": "passed"} for c in passed]
     attempts += fields.pop("previously_enrolled", [])
-    return parse_request(dict(program_id=program, previously_enrolled=attempts, **fields),
-                         dict(credit_limits={"min": 0, "max": 18}))
+    return parse_request(dict(program_id=program, previously_enrolled=attempts,
+                              **{**SETTINGS, "credit_limits": {"min": 0, "max": 18}, **fields}))
 
 
 class DegreeEligibility(unittest.TestCase):
@@ -29,7 +30,7 @@ class DegreeEligibility(unittest.TestCase):
 
     def test_hours_left_come_from_the_plan_without_remaining_hours(self):
         # The database sends no remaining_hours: the planner works them out from the plan.
-        req = parse_request({"program_id": "CS", "previously_enrolled": []})
+        req = parse_request({"program_id": "CS", "previously_enrolled": [], **SETTINGS})
         done = assess(self.table, req).completed_hours
         regular = plan(self.table, req)["credit_rule"]
         self.assertEqual(regular["rule"], "first_year")
@@ -120,7 +121,7 @@ class DegreeEligibility(unittest.TestCase):
         self.assertIn("0612112", blocked["conflict"]["explanation"])
 
     def test_new_student_and_invalid_profile(self):
-        result = plan(self.table, parse_request({"program_id": "CS", "previously_enrolled": []}))
+        result = plan(self.table, parse_request({"program_id": "CS", "previously_enrolled": [], **SETTINGS}))
         self.assertEqual(result["status"], "ok")
         rule = result["credit_rule"]
         self.assertEqual(rule["rule"], "first_year")
@@ -156,7 +157,7 @@ class RetakePriority(unittest.TestCase):
         profile = json.loads((STUDENTS / "04_CS_year3.json").read_text())
         table = reference_table()
         for level, hours in [("easy", 12), ("medium", 15), ("hard", 18)]:
-            result = plan(table, parse_request(profile, difficulty=level))
+            result = plan(table, parse_request({**profile, **SETTINGS}, difficulty=level))
             rule = result["credit_rule"]
             self.assertEqual(rule["rule"], "regular")
             self.assertEqual(result["total_credits"] + rule["university_hours"], hours, level)
@@ -165,7 +166,7 @@ class RetakePriority(unittest.TestCase):
         table = reference_table()
         # Before retakes came first, this profile left three offered failed courses out.
         profile = STUDENTS / "07_CYBER_struggling.json"
-        req = parse_request(json.loads(profile.read_text()))
+        req = parse_request({**json.loads(profile.read_text()), **SETTINGS})
         result = plan(table, req)
         chosen = {s["code"] for s in result["options"][0]["sections"]}
         offered = set(result["enrollment"]["offered_eligible_courses"])

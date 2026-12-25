@@ -2,6 +2,7 @@
 import unittest
 from dataclasses import replace
 
+from massar_data.testing import SETTINGS
 from student_optimizer import parse_request, plan
 from student_optimizer.core.load import load_limits, outside_suggestion, resolve_load
 from student_optimizer.core.planner import _credit_rule
@@ -9,8 +10,7 @@ from test_planner import section, timetable
 
 
 def profile(settings=None, **fields):
-    row = {"program_id": "CS", "previously_enrolled": [], **fields}
-    return parse_request(row, settings)
+    return parse_request({"program_id": "CS", "previously_enrolled": [], **SETTINGS, **(settings or {}), **fields})
 
 
 def shape(load):
@@ -105,7 +105,7 @@ class TermLoad(unittest.TestCase):
                           section("R", 1, 3, 500, 560))
         table = replace(table, course_types={"R": "related"})
         def courses(history):
-            result = plan(table, parse_request({"program_id": "T", "previously_enrolled": history}))
+            result = plan(table, parse_request({"program_id": "T", "previously_enrolled": history, **SETTINGS}))
             return {s["code"] for s in result["options"][0]["sections"]}
         self.assertEqual(courses([]), {"A", "B"})  # A new student: related only when requested.
         self.assertEqual(courses([{"course_code": "R", "status": "failed"}]), {"A", "B", "R"})

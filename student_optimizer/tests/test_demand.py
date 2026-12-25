@@ -18,7 +18,7 @@ from student_optimizer.core.course_demand import (
 )
 from student_optimizer.core.timetable_check import FULL, NONE, NOTHING, check_student, swap_student
 from student_optimizer.core.eligibility import assess
-from student_optimizer.core.request import parse_request
+from student_optimizer.core.request import neutral_request
 
 ELECTIVE = "تخصص اختياري"
 
@@ -45,7 +45,7 @@ class CourseChoice(unittest.TestCase):
         cls.electives = electives
 
     def choose(self, row, counts=None):
-        return choose_courses(self.catalog, parse_request(row),
+        return choose_courses(self.catalog, neutral_request(row),
                               Counter() if counts is None else counts)
 
     def required_except(self, *codes):
@@ -61,7 +61,7 @@ class CourseChoice(unittest.TestCase):
 
     def test_a_failed_course_comes_first(self):
         chosen = self.choose(record("CS")).courses
-        academic = assess(self.catalog.table, parse_request(record("CS")))
+        academic = assess(self.catalog.table, neutral_request(record("CS")))
         spare = next(c for c in academic.eligible if c not in chosen
                      and c in self.catalog.timetable_courses and not academic.concurrent[c])
         self.assertIn(spare, self.choose(record("CS", failed=[spare])).courses)
@@ -166,7 +166,7 @@ class TimetableCheck(unittest.TestCase):
         status, missing, reason = check_student(table, record("CS"), [off])
         self.assertEqual((status, missing), (NONE, (off,)))
         self.assertTrue(reason)
-        first = choose_courses(catalog, parse_request(record("CS")), Counter()).courses
+        first = choose_courses(catalog, neutral_request(record("CS")), Counter()).courses
         self.assertEqual(check_student(table, record("CS"), first)[0], FULL)
         # With swaps, the course without sections is dropped and the term still fills.
         wanted = [*first, off]

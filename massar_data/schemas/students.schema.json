@@ -49,7 +49,7 @@
     },
     "Preference": {
       "additionalProperties": false,
-      "description": "One wish for the week. Which of the other fields a kind needs is checked by the student planner.",
+      "description": "One wish for the week. Which of the other fields a kind needs is checked by the student planner.\nA field the kind does not use is left out, never null.",
       "properties": {
         "kind": {
           "enum": [
@@ -74,22 +74,14 @@
           "type": "boolean"
         },
         "days": {
-          "anyOf": [
-            {
-              "items": {
-                "maximum": 7,
-                "minimum": 1,
-                "type": "integer"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
           "description": "preferred_days, days_off: 1 = Sunday ... 7 = Saturday.",
-          "title": "Days"
+          "items": {
+            "maximum": 7,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": "Days",
+          "type": "array"
         },
         "start": {
           "anyOf": [
@@ -101,12 +93,8 @@
               "maximum": 1440,
               "minimum": 0,
               "type": "integer"
-            },
-            {
-              "type": "null"
             }
           ],
-          "default": null,
           "description": "time_window, lunch_break: \"09:00\" or minutes after midnight.",
           "title": "Start"
         },
@@ -120,29 +108,17 @@
               "maximum": 1440,
               "minimum": 0,
               "type": "integer"
-            },
-            {
-              "type": "null"
             }
           ],
-          "default": null,
           "description": "time_window, lunch_break: \"14:00\" or minutes after midnight.",
           "title": "End"
         },
         "minutes": {
-          "anyOf": [
-            {
-              "maximum": 1440,
-              "minimum": 1,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
           "description": "max_day_span: the longest day; lunch_break: the break.",
-          "title": "Minutes"
+          "maximum": 1440,
+          "minimum": 1,
+          "title": "Minutes",
+          "type": "integer"
         }
       },
       "required": [
@@ -174,80 +150,57 @@
           "type": "array"
         },
         "settings": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/StudentSettings"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
+          "$ref": "#/$defs/StudentSettings",
           "description": "The student's own choices for planning their week."
         }
       },
       "required": [
         "student_id",
-        "program_id"
+        "program_id",
+        "settings"
       ],
       "title": "Student",
       "type": "object"
     },
     "StudentSettings": {
       "additionalProperties": false,
-      "description": "What the student chose on the website. Every field is optional; a missing one uses the\nplanner's default. Only the student planner reads these: the college's demand does not.",
+      "description": "The student's choices, all of them: the backend holds the defaults and always sends every field.\nNull is allowed only where it has a meaning. Only the student planner reads these: the college's\ndemand does not.",
       "properties": {
         "difficulty": {
-          "anyOf": [
-            {
-              "enum": [
-                "easy",
-                "medium",
-                "hard"
-              ],
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
           "description": "The pace of the week.",
-          "title": "Difficulty"
+          "enum": [
+            "easy",
+            "medium",
+            "hard"
+          ],
+          "title": "Difficulty",
+          "type": "string"
         },
         "requested_courses": {
-          "anyOf": [
-            {
-              "items": {
-                "pattern": "^\\d{7}$",
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Eligible courses the student wants for sure.",
-          "title": "Requested Courses"
+          "description": "Eligible courses the student wants for sure; empty means none chosen.",
+          "items": {
+            "pattern": "^\\d{7}$",
+            "type": "string"
+          },
+          "title": "Requested Courses",
+          "type": "array"
         },
         "demanding": {
-          "anyOf": [
-            {
-              "items": {
-                "pattern": "^\\d{7}$",
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Courses the student finds hard, to spread out.",
-          "title": "Demanding"
+          "description": "Courses the student finds hard, to spread out; empty means none chosen.",
+          "items": {
+            "pattern": "^\\d{7}$",
+            "type": "string"
+          },
+          "title": "Demanding",
+          "type": "array"
+        },
+        "preferences": {
+          "description": "Wishes for the week, most important first; empty means none chosen.",
+          "items": {
+            "$ref": "#/$defs/Preference"
+          },
+          "title": "Preferences",
+          "type": "array"
         },
         "target_credits": {
           "anyOf": [
@@ -259,8 +212,7 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "description": "The credit hours the student aims for.",
+          "description": "The credit hours the student aims for; null means no personal target.",
           "title": "Target Credits"
         },
         "credit_limits": {
@@ -272,7 +224,6 @@
               "type": "null"
             }
           ],
-          "default": null,
           "description": "Fixed bounds on the scheduled hours; null lets the year rules decide."
         },
         "outside_hours": {
@@ -285,27 +236,19 @@
               "type": "null"
             }
           ],
-          "default": null,
-          "description": "University-course hours already planned this term.",
+          "description": "University-course hours already planned this term; null means not known yet.",
           "title": "Outside Hours"
-        },
-        "preferences": {
-          "anyOf": [
-            {
-              "items": {
-                "$ref": "#/$defs/Preference"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "Wishes for the week, most important first.",
-          "title": "Preferences"
         }
       },
+      "required": [
+        "difficulty",
+        "requested_courses",
+        "demanding",
+        "preferences",
+        "target_credits",
+        "credit_limits",
+        "outside_hours"
+      ],
       "title": "StudentSettings",
       "type": "object"
     }

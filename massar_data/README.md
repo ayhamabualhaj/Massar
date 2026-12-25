@@ -26,11 +26,16 @@ unchanged.
 | [`major_students.json`](input/major_students.json) | how many students each major has (for the forecast) | 891 students |
 | [`outside_sections.json`](input/outside_sections.json) | the sections other faculties teach for the college's students (calculus, physics, English for IT...) | 16 sections, estimated times |
 
-A ninth file, [`exams.json`](input/exams.json), holds the exam profiles (midterm, final). Only
+[`student.json`](input/student.json) holds the one student whose week is planned: `program_id`,
+`previously_enrolled` and `settings`, as in [students.json](#studentsjson) but without `student_id`. The `check` command
+checks it too. A course code that is not in `courses.json` is refused, by `check` and by the planner.
+Only the student planner reads it, so changing it never makes the college timetable look out of date.
+
+Another file, [`exams.json`](input/exams.json), holds the exam profiles (midterm, final). Only
 the exam planner reads it (`load_exams()`), and it is not part of the input fingerprint, so
 changing an exam date never makes the college timetable look out of date. See [exams.json](#examsjson).
 
-A tenth file, [`limits.json`](input/limits.json), holds the cores, RAM and time each optimizer
+Another file, [`limits.json`](input/limits.json), holds the cores, RAM and time each optimizer
 may use (`load_limits()`). It is not part of the fingerprint either. See [limits.json](#limitsjson).
 
 ## output/
@@ -160,7 +165,9 @@ elective field, so for now every program must give the same two numbers (today 9
 {"student_id": "2004_AI_001", "program_id": "AI",
  "previously_enrolled": [{"course_code": "0202099", "status": "passed"},
                          {"course_code": "0613101", "status": "failed"},
-                         {"course_code": "0613101", "status": "passed"}]}
+                         {"course_code": "0613101", "status": "passed"}],
+ "settings": {"difficulty": "medium", "requested_courses": [], "demanding": [], "preferences": [],
+              "target_credits": null, "credit_limits": null, "outside_hours": null}}
 ```
 
 | Field | Required | Meaning |
@@ -168,33 +175,63 @@ elective field, so for now every program must give the same two numbers (today 9
 | `student_id` | yes | stable ID. The student's course choice is seeded by it, so the same student always gets the same draw |
 | `program_id` | yes | the student's major |
 | `previously_enrolled` | no | every attempt so far, oldest first: `passed`, `failed`, `in_progress` or `unknown`. A course may appear more than once |
-| `settings` | no | what the student chose on the website for planning their week (below). Leave it out for the defaults in `scripts/student/settings.json` |
+| `settings` | yes | what the student chose on the website for planning their week, every field of it (below). Never null |
 
 Only the major, the record and the student's own choices are needed. No names, grades or
 personal data: the optimizers don't use them, so the database shouldn't send them.
 
-`settings` holds only what the student chose; every field is optional:
+### What the backend must send in `settings`
+
+**Send all seven fields, for every student, every time.** The backend is the only place that holds
+the defaults. Massar never fills one in: a missing field is an error that names it. A student who
+chose nothing special looks like this:
 
 ```json
-"settings": {"difficulty": "easy", "requested_courses": ["0302106"],
-             "preferences": [{"kind": "days_off", "days": [5]}, {"kind": "time_window", "end": "14:00"}]}
+"settings": {"difficulty": "medium", "requested_courses": [], "demanding": [], "preferences": [],
+             "target_credits": null, "credit_limits": null, "outside_hours": null}
 ```
 
-| Field | Meaning |
+| Field | Value | Null allowed? | Meaning |
+|---|---|---|---|
+| `difficulty` | `"easy"`, `"medium"` or `"hard"` | no | the pace: 9–12, 13–15 or 16–18 hours in a regular term |
+| `requested_courses` | list of course codes | no, send `[]` for none | eligible courses the student wants for sure |
+| `demanding` | list of course codes | no, send `[]` for none | courses the student finds hard, to spread over the week |
+| `preferences` | list of wishes (below), most important first | no, send `[]` for none | wishes for the week |
+| `target_credits` | whole number, 0 or more | yes: no personal target | the credit hours the student aims for |
+| `credit_limits` | `{"min": 9, "max": 12}`, both whole numbers | yes: the year rules decide | fixed bounds on the scheduled hours |
+| `outside_hours` | whole number, 0 or more | yes: not known yet | hours of university courses the student already plans this term |
+
+Each wish has a `kind` and only the fields that kind uses. **Leave the other fields out; a null there is
+an error.**
+
+| `kind` | Fields to send with it |
 |---|---|
-| `difficulty` | the pace: `easy` (9–12 hours in a regular term), `medium` (13–15, default) or `hard` (16–18) |
-| `requested_courses` | eligible courses the student wants for sure |
-| `demanding` | courses the student finds hard, to spread over the week |
-| `target_credits` | the credit hours the student aims for |
-| `credit_limits` | `{"min": …, "max": …}` fixed bounds on the scheduled hours; leave out to let the year rules decide |
-| `outside_hours` | hours of university courses the student already plans this term |
-| `preferences` | wishes for the week, most important first: `kind` (`preferred_days`, `days_off`, `time_window`, `lunch_break`, `max_day_span`, `spread_demanding`, `lighter_days`, `fewest_campus_days`, `short_gaps`, `fewer_back_to_back`), and as the kind needs `days` (1 = Sunday … 7 = Saturday), `start`/`end` (`"09:00"` or minutes after midnight), `minutes`; `"enabled": false` keeps one saved but unused |
+| `preferred_days`, `days_off` | `days`: a list of 1 = Sunday … 7 = Saturday, at least one |
+| `time_window` | `start`, `end` or both |
+| `lunch_break` | `start` and `end`; `minutes` is the length of the break (30 when left out) |
+| `max_day_span` | `minutes`: the longest day |
+| `spread_demanding`, `lighter_days`, `fewest_campus_days`, `short_gaps`, `fewer_back_to_back` | none |
+
+Times are `"09:00"` or minutes after midnight. Any wish may also have `"enabled": false`, which keeps it
+saved but unused. For example:
+
+```json
+"preferences": [{"kind": "days_off", "days": [5]}, {"kind": "time_window", "end": "14:00"}]
+```
+
+The check (`python -m massar_data.cli.main check`) refuses missing fields, wrong types, wrong nulls and course
+codes that are not in `courses.json`. These rules are checked only when the student's week is planned, so the
+backend should follow them itself:
+
+- `outside_hours` and `credit_limits` cannot both have a value.
+- With `credit_limits`, `min` is not above `max`, and `target_credits` lies between them.
+- A wish has the fields its kind needs, its `end` is after its `start`, and each kind is used once.
+- A course code appears once in each list.
 
 Only the student planner reads `settings`, when it plans that one student's week. The demand
 sent to the college and the timetable check use the major and the record alone, so a student's
-wishes never change which sections the college opens. The course codes must exist in
-`courses.json`; the planner checks the rest (for example that a `lunch_break` has a `start`
-and an `end`).
+wishes never change which sections the college opens. For those two jobs every student gets the same
+fixed settings, `NEUTRAL_SETTINGS` in `student_optimizer/core/request.py`.
 
 ## teachers.json
 

@@ -2,7 +2,7 @@
 from collections import Counter
 
 from student_optimizer.core.planner import plan
-from student_optimizer.core.request import parse_request
+from student_optimizer.core.request import neutral_request
 
 FULL, PARTIAL, NONE, NOTHING = "full", "missing courses", "no schedule", "nothing to take"
 SWAPPED = "full with swaps"
@@ -12,9 +12,8 @@ def check_student(table, record, wanted):
     """Plan the week with every wanted course; return (status, missing courses, reason)."""
     if not wanted:
         return NOTHING, (), ""
-    row = dict(record, requested_courses=list(wanted))
     try:
-        result = plan(table, parse_request(row))
+        result = plan(table, neutral_request(record, wanted))
     except ValueError as error:
         return NONE, tuple(wanted), str(error)
     if result["status"] != "infeasible" and result["options"]:
@@ -42,7 +41,7 @@ def swap_student(table, record, wanted, blocking):
         keep.remove(code)
         dropped.append(code)
         try:
-            result = plan(table, parse_request(dict(record, requested_courses=keep)))
+            result = plan(table, neutral_request(record, keep))
         except ValueError:
             stuck = []
             continue

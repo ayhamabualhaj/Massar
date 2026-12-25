@@ -10,7 +10,7 @@ from test_io import REFERENCE_TIMETABLE
 
 from massar_data import load_input
 from massar_data.adapters.loader import InputError
-from massar_data.testing import using_input, write_input
+from massar_data.testing import SETTINGS, using_input, write_input
 from student_optimizer import parse_request, plan
 from student_optimizer.adapters.table import write_table
 from student_optimizer.adapters.university import (
@@ -59,7 +59,7 @@ class UniversityTimetable(unittest.TestCase):
         self.assertIn("0612490", self.table.activities)
 
     def test_first_year_keeps_six_college_hours_and_can_add_calculus(self):
-        base = dict(program_id="CS", previously_enrolled=[])
+        base = dict(program_id="CS", previously_enrolled=[], **SETTINGS)
         result = plan(self.table, parse_request(base))
         self.assertEqual(result["total_credits"], 6)
         self.assertEqual(result["credit_rule"]["university_hours"], 6)
@@ -73,7 +73,7 @@ class UniversityTimetable(unittest.TestCase):
         self.assertEqual(pinned["credit_rule"]["university_hours"], 3)
 
     def test_schedule_mentions_university_hours_without_names(self):
-        result = plan(self.table, parse_request(dict(program_id="CS", previously_enrolled=[])))
+        result = plan(self.table, parse_request(dict(program_id="CS", previously_enrolled=[], **SETTINGS)))
         with tempfile.TemporaryFile("w+", encoding="utf-8", newline="") as stream:
             write_table(stream, result)
             stream.seek(0)

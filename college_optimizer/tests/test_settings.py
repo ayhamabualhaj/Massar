@@ -77,14 +77,22 @@ class SettingsTests(unittest.TestCase):
                         inputs.room_inventory()
 
     def test_rules_values_defaults_and_mistakes(self):
-        rules = inputs.rules()
-        self.assertEqual((rules['current_year'], rules['current_semester']), (2026, 1))
-        self.assertIs(rules['extra_hours_shared_evenly'], False)
-        self.assertEqual(rules['minimum_section_fill_percent'], 50)
-        self.assertEqual(rules['minimum_course_fill_percent'], 30)
-        self.assertIs(rules['sections_may_have_no_teacher'], True)
         course = dict(code='0612102', name='Math', credit_hours=3)
         with tempfile.TemporaryDirectory() as directory:
+            # Every rule given: the college's choices, not the live rules.json, which staff may change.
+            chosen = dict(
+                current_year=2027,
+                current_semester=2,
+                extra_only_after_every_base_load_is_full=False,
+                extra_hours_shared_evenly=False,
+                demand_source='students',
+                minimum_section_fill_percent=50,
+                minimum_course_fill_percent=30,
+                students_may_miss_courses=True,
+                sections_may_have_no_teacher=True,
+            )
+            with using_input(write_input(directory, courses=[course], rules=chosen)):
+                self.assertEqual(inputs.rules(), chosen)
             # Only the term given: every other rule takes its default.
             with using_input(write_input(directory, courses=[course])):
                 self.assertEqual(

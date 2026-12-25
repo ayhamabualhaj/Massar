@@ -2,7 +2,7 @@
 
 Give the planner the student's major and enrollment history and press **Run**. It picks courses and
 sections together from the published college timetable and returns one weekly schedule in Arabic.
-A student can leave every setting at its default.
+Every setting comes with the request; the backend fills in what the student left alone.
 It runs locally using the repository's Python 3.11+ environment and OR-Tools.
 
 ## Run
@@ -11,42 +11,45 @@ Run the college optimizer first (`scripts/college/run_college.py`) so
 `massar_data/output/college/timetable.csv` is published. Then, from this folder:
 
 ```bash
-../.venv/bin/python ../scripts/student/run_student.py --student 2004_AI_004
+../.venv/bin/python ../scripts/student/run_student.py
 ```
 
 In PyCharm, use a run configuration for `scripts/student/run_student.py`.
 
 ### Choose the student
 
-The planner plans one student: the one who asks, on the website the student who logged in.
-Name them with `--student` and their `student_id` from
-[massar_data/input/students.json](../massar_data/README.md), such as `--student 2006_SE_014`.
-`--request FILE` reads a student file from anywhere else. In PyCharm the student is in the
-**Student planner** configuration's Parameters (`--student 2004_AI_004`); change it in
-*Run ▸ Edit Configurations…*.
+The planner plans the one student in
+[massar_data/input/student.json](../massar_data/input/student.json): their major, course record and
+settings, in the [request format](#request-format). It holds no student ID: the backend sends the
+data of the student who logged in and knows whose schedule comes back. To try another student,
+edit that file and press **Run** on the **Student planner** configuration.
+`--request FILE` reads a student file from anywhere else, and `--student ID` takes a test student
+from `massar_data/input/students.json`, which the college and the exams use.
 All the students in `massar_data` today are fictional; keep real students' records out of Git.
 
 ### The student's own settings
 
 Every student brings their own choices: the `settings` object in their record in
 [massar_data/input/students.json](../massar_data/README.md#studentsjson). On the website, the
-student enters them and the database sends them with the record. A student file given with
+student enters them and the backend sends them with the record. A student file given with
 `--request` keeps them under `settings` the same way:
 
 ```json
 {"program_id": "CS", "previously_enrolled": [],
- "settings": {"difficulty": "easy", "requested_courses": ["0302106"],
+ "settings": {"difficulty": "easy", "requested_courses": ["0302106"], "demanding": [],
               "preferences": [{"kind": "days_off", "days": [5]},
-                              {"kind": "time_window", "end": "14:00"}]}}
+                              {"kind": "time_window", "end": "14:00"}],
+              "target_credits": null, "credit_limits": null, "outside_hours": null}}
 ```
 
-Every field is optional. The defaults are in
-[scripts/student/settings.json](../scripts/student/settings.json), which you can edit: today the
-`medium` pace, the load from the year rules, and no enabled preferences. Each field the student sends
-replaces the default of that field; one they leave out, or send as `null`, keeps it. Their
-`preferences` list replaces the whole default list, so an empty list means no preferences.
-Set `"enabled": true` on a default preference to use it. Lines that start with `//` in this file are comments. The college's demand and the timetable check ignore these choices: they use only
-the major and the record.
+**Every field is required.** The backend holds the defaults and always sends all seven settings, so the
+planner never fills one in: a missing setting is an error that names it. An empty list means "none
+chosen". Only `target_credits`, `credit_limits` and `outside_hours` may be null.
+[What the backend must send](../massar_data/README.md#what-the-backend-must-send-in-settings) lists every
+field and value.
+
+The college's demand and the timetable check ignore these choices. They use the major and the record,
+with one fixed set of settings for everyone (`NEUTRAL_SETTINGS` in `core/request.py`).
 
 - Leave `requested_courses` empty for automatic selection. To require a particular eligible
   course, add its code here. The planner keeps it and fills the rest of the load automatically.
@@ -58,7 +61,7 @@ the major and the record.
   [university timetable](#university-timetable), and the planner fits them into the week.
   University courses are free choices: the planner only says how many of their hours to add,
   without a time or a course name.
-- With `credit_limits: null` (the default), the planner sets the load from the student's
+- With `credit_limits: null`, the planner sets the load from the student's
   progress. The term limits count every course. The scheduled part is college plus related
   courses; university hours make up the rest.
 
@@ -85,14 +88,14 @@ the major and the record.
   You can enter a `target_credits` inside the scheduled range (the college range in the first
   year). The planner selects the closest feasible credit total before optimizing the week, and
   the Run console shows the ranges and the rule.
-- Optionally list eligible courses under `demanding` and choose a `difficulty` level.
+- List eligible courses the student finds hard under `demanding` (or `[]`), and choose a `difficulty` level.
 
 The level sets a regular term's hours (table above) and how the chosen courses fit into the week.
 
 | Level | Regular-term hours | Priorities in order |
 |---|---|---|
 | `easy` | 9–12 | Shortest possible longest day, spread demanding courses, fewer back-to-back classes |
-| `medium` (default) | 13–15 | Aim for days of up to five hours, then fewer campus days and shorter gaps |
+| `medium` | 13–15 | Aim for days of up to five hours, then fewer campus days and shorter gaps |
 | `hard` | 16–18 | Fewest campus days, then shorter gaps, then a shorter longest day |
 
 For Medium, the planner measures each day from the first class start to the last class end.
@@ -112,9 +115,8 @@ the full path. Both the command line and the PyCharm run configuration use this 
 
 | Option | Purpose |
 |---|---|
-| `--student ID` | The student to plan: their `student_id` in `massar_data/input/students.json` |
+| `--student ID` | Plan a test student instead of `student.json`: their `student_id` in `massar_data/input/students.json` |
 | `--request FILE` | A student profile stored somewhere else |
-| `--settings FILE` | Read the default settings from this file instead of `scripts/student/settings.json` |
 | `--difficulty LEVEL` | Override the level for this run, e.g. `--difficulty easy` |
 | `--output FILE` | Export to another CSV, or use a `.json` filename for full option details |
 
@@ -142,7 +144,7 @@ registered with its own department.
 
 ## Request format
 
-A student, in `massar_data/input/students.json` or in a file given with `--request`, has a
+A student, in `massar_data/input/student.json` or in a file given with `--request`, has a
 major and the outcome of each previous attempt. The planner reads that major's rules from
 `massar_data/input/programs.json`.
 
@@ -155,7 +157,9 @@ major and the outcome of each previous attempt. The planner reads that major's r
     {"course_code": "0302106", "status": "passed"},
     {"course_code": "0612112", "status": "passed"},
     {"course_code": "0303106", "status": "failed"}
-  ]
+  ],
+  "settings": {"difficulty": "medium", "requested_courses": [], "demanding": [], "preferences": [],
+               "target_credits": null, "credit_limits": null, "outside_hours": null}
 }
 ```
 
@@ -179,7 +183,7 @@ major and the outcome of each previous attempt. The planner reads that major's r
 - Labs use their own codes. Graduation projects and field training can be published as untimed
   activities. Both count toward credits. Field training must be taken alone and is exempt
   from the term minimum.
-- The student's choices go in `settings` (see [The student's own settings](#the-students-own-settings)).
+- The student's choices go in `settings`, with all seven fields (see [The student's own settings](#the-students-own-settings)).
 
 All student settings, requests and results use the following weekday numbers.
 
@@ -300,6 +304,9 @@ from student_optimizer import load_university_timetable, parse_request, plan, un
 
 result = plan(load_university_timetable(university_timetable()), parse_request(request_dict))
 ```
+
+`request_dict` holds `program_id`, `previously_enrolled` and the seven settings side by side, not under
+`settings`. A missing setting raises a `ValueError` that names it.
 
 ```bash
 ../.venv/bin/python -m unittest discover -s tests -v

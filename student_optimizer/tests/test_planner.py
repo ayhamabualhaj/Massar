@@ -2,6 +2,7 @@
 import unittest
 from dataclasses import replace
 
+from massar_data.testing import SETTINGS
 from student_optimizer import parse_request, plan
 from student_optimizer.core.checker import verify
 from student_optimizer.models.timetable import Meeting, Section, Timetable
@@ -42,7 +43,7 @@ def timetable(*sections):
 
 def student(courses, **fields):
     """A new student of the test study plan (or ``program_id``) asking for these courses."""
-    return {"program_id": TEST_PROGRAM, "previously_enrolled": [],
+    return {"program_id": TEST_PROGRAM, "previously_enrolled": [], **SETTINGS,
             "requested_courses": list(courses), **fields}
 
 
@@ -165,7 +166,7 @@ class Preferences(unittest.TestCase):
         row = student("ABC", credit_limits={"min": 0, "max": 18})
         for level, days in [("easy", 3), ("medium", 2), ("hard", 1)]:
             with self.subTest(level=level):
-                req = parse_request(row, {"difficulty": level})
+                req = parse_request({**row, "difficulty": level})
                 result = plan(table, req)
                 item, = result["options"]
                 self.assertEqual(result["difficulty"], level)
@@ -179,7 +180,7 @@ class Preferences(unittest.TestCase):
                       preferences=[{"kind": "lunch_break", "start": 720, "end": 780},
                                 {"kind": "time_window", "start": 480},
                                 {"kind": "spread_demanding"}])
-        req = parse_request(row, {"difficulty": "hard", "credit_limits": {"min": 0, "max": 18}})
+        req = parse_request({**row, "difficulty": "hard", "credit_limits": {"min": 0, "max": 18}})
         schedule, = plan(table, req)["options"]
         self.assertEqual(schedule["campus_days"], [1, 2])
         prefs = schedule["preferences"]
