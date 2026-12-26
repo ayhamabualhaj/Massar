@@ -1,0 +1,2697 @@
+[
+ {
+  "id": "AI_year1_01_1",
+  "students": 55,
+  "course_codes": [
+   "0612112",
+   "0613101"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612112",
+     "0612312"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612112",
+     "0614204"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0613101",
+     "0613313"
+    ],
+    "students": 6
+   }
+  ]
+ },
+ {
+  "id": "AI_year2_01_1",
+  "students": 7,
+  "course_codes": [
+   "0612331"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612331",
+     "0612342"
+    ],
+    "students": 20
+   },
+   {
+    "course_codes": [
+     "0612331",
+     "0613102"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612331",
+     "0613313"
+    ],
+    "students": 51
+   },
+   {
+    "course_codes": [
+     "0612331",
+     "0614204"
+    ],
+    "students": 22
+   },
+   {
+    "course_codes": [
+     "0612331",
+     "0614211"
+    ],
+    "students": 13
+   },
+   {
+    "course_codes": [
+     "0612331",
+     "0614323"
+    ],
+    "students": 11
+   },
+   {
+    "course_codes": [
+     "0612331",
+     "0615201"
+    ],
+    "students": 35
+   },
+   {
+    "course_codes": [
+     "0612331",
+     "0615204"
+    ],
+    "students": 39
+   },
+   {
+    "course_codes": [
+     "0612331",
+     "0615207"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612331",
+     "0615208"
+    ],
+    "students": 16
+   }
+  ]
+ },
+ {
+  "id": "AI_year2_02_1",
+  "students": 1,
+  "course_codes": [
+   "0612223",
+   "0612331"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612223",
+     "0612312"
+    ],
+    "students": 28
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0612317"
+    ],
+    "students": 17
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0612318"
+    ],
+    "students": 12
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0612321"
+    ],
+    "students": 50
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0612332"
+    ],
+    "students": 39
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0612347"
+    ],
+    "students": 35
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0612490"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0613102"
+    ],
+    "students": 12
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0613435"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0613453"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0614422"
+    ],
+    "students": 12
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0614445"
+    ],
+    "students": 10
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0614448"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0614490"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0615204"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0615207"
+    ],
+    "students": 12
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0615208"
+    ],
+    "students": 31
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0615344"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0615431"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0615432"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612223",
+     "0615454"
+    ],
+    "students": 8
+   }
+  ]
+ },
+ {
+  "id": "AI_year2_03_1",
+  "students": 2,
+  "course_codes": [
+   "0612223",
+   "0612331",
+   "0615206"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0615206",
+     "0615207"
+    ],
+    "students": 11
+   },
+   {
+    "course_codes": [
+     "0615206",
+     "0615208"
+    ],
+    "students": 28
+   },
+   {
+    "course_codes": [
+     "0615206",
+     "0615454"
+    ],
+    "students": 10
+   }
+  ]
+ },
+ {
+  "id": "AI_year2_04_1",
+  "students": 22,
+  "course_codes": [
+   "0612223",
+   "0612331",
+   "0615205",
+   "0615206"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0615205",
+     "0615207"
+    ],
+    "students": 11
+   },
+   {
+    "course_codes": [
+     "0615205",
+     "0615208"
+    ],
+    "students": 23
+   },
+   {
+    "course_codes": [
+     "0615205",
+     "0615454"
+    ],
+    "students": 8
+   }
+  ]
+ },
+ {
+  "id": "AI_year3_01_1",
+  "students": 8,
+  "course_codes": [
+   "0612223"
+  ]
+ },
+ {
+  "id": "AI_year3_02_1",
+  "students": 19,
+  "course_codes": [
+   "0612223",
+   "0612342"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612342",
+     "0612347"
+    ],
+    "students": 17
+   },
+   {
+    "course_codes": [
+     "0612342",
+     "0613313"
+    ],
+    "students": 26
+   },
+   {
+    "course_codes": [
+     "0612342",
+     "0613316"
+    ],
+    "students": 11
+   },
+   {
+    "course_codes": [
+     "0612342",
+     "0613435"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0612342",
+     "0614204"
+    ],
+    "students": 12
+   },
+   {
+    "course_codes": [
+     "0612342",
+     "0614211"
+    ],
+    "students": 11
+   },
+   {
+    "course_codes": [
+     "0612342",
+     "0615205"
+    ],
+    "students": 13
+   },
+   {
+    "course_codes": [
+     "0612342",
+     "0615206"
+    ],
+    "students": 16
+   },
+   {
+    "course_codes": [
+     "0612342",
+     "0615208"
+    ],
+    "students": 22
+   },
+   {
+    "course_codes": [
+     "0612342",
+     "0615431"
+    ],
+    "students": 9
+   }
+  ]
+ },
+ {
+  "id": "AI_year4_0615390",
+  "students": 1,
+  "course_codes": [
+   "0615390"
+  ]
+ },
+ {
+  "id": "AI_year4_01_1",
+  "students": 13,
+  "course_codes": [
+   "0612333"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612333",
+     "0612342"
+    ],
+    "students": 13
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0612347"
+    ],
+    "students": 27
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0612412"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0612413"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0612414"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0612490"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0613316"
+    ],
+    "students": 21
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0613435"
+    ],
+    "students": 16
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0613453"
+    ],
+    "students": 14
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0613458"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0613490"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0614211"
+    ],
+    "students": 17
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0614351"
+    ],
+    "students": 12
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0614448"
+    ],
+    "students": 12
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0615343"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0615344"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0615345"
+    ],
+    "students": 9
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0615431"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612333",
+     "0615432"
+    ],
+    "students": 6
+   }
+  ]
+ },
+ {
+  "id": "CIS_year1_01_1",
+  "students": 55,
+  "course_codes": [
+   "0612112",
+   "0613101"
+  ]
+ },
+ {
+  "id": "CIS_year2_01_1",
+  "students": 1,
+  "course_codes": [
+   "0614204"
+  ]
+ },
+ {
+  "id": "CIS_year2_02_1",
+  "students": 2,
+  "course_codes": [
+   "0613313",
+   "0614204"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0613313",
+     "0614323"
+    ],
+    "students": 19
+   },
+   {
+    "course_codes": [
+     "0613313",
+     "0615201"
+    ],
+    "students": 16
+   },
+   {
+    "course_codes": [
+     "0613313",
+     "0615204"
+    ],
+    "students": 16
+   },
+   {
+    "course_codes": [
+     "0613313",
+     "0615206"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0613313",
+     "0615208"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0613313",
+     "0616151"
+    ],
+    "students": 5
+   }
+  ]
+ },
+ {
+  "id": "CIS_year2_03_1",
+  "students": 28,
+  "course_codes": [
+   "0612223",
+   "0613313",
+   "0614204"
+  ]
+ },
+ {
+  "id": "CIS_year3_01_1",
+  "students": 4,
+  "course_codes": [
+   "0612223"
+  ]
+ },
+ {
+  "id": "CIS_year3_02_1",
+  "students": 16,
+  "course_codes": [
+   "0612223",
+   "0612342"
+  ]
+ },
+ {
+  "id": "CIS_year4_0613390",
+  "students": 2,
+  "course_codes": [
+   "0613390"
+  ]
+ },
+ {
+  "id": "CIS_year4_01_1",
+  "students": 19,
+  "course_codes": [
+   "0612333"
+  ]
+ },
+ {
+  "id": "CS_year1_01_1",
+  "students": 53,
+  "course_codes": [
+   "0612102",
+   "0613101"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612102",
+     "0612117"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0612118"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0612214"
+    ],
+    "students": 15
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0612215"
+    ],
+    "students": 16
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0612222"
+    ],
+    "students": 9
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0612223"
+    ],
+    "students": 29
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0612312"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0612321"
+    ],
+    "students": 9
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0612331"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0612332"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0612342"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0612347"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0613435"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0614211"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0615205"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0615206"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0615208"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612102",
+     "0615454"
+    ],
+    "students": 5
+   }
+  ]
+ },
+ {
+  "id": "CS_year2_01_1",
+  "students": 6,
+  "course_codes": [
+   "0612201"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612201",
+     "0612214"
+    ],
+    "students": 32
+   },
+   {
+    "course_codes": [
+     "0612201",
+     "0612215"
+    ],
+    "students": 35
+   },
+   {
+    "course_codes": [
+     "0612201",
+     "0612222"
+    ],
+    "students": 18
+   },
+   {
+    "course_codes": [
+     "0612201",
+     "0612312"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0612201",
+     "0612316"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0612201",
+     "0612318"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612201",
+     "0612331"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612201",
+     "0612333"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612201",
+     "0612490"
+    ],
+    "students": 6
+   }
+  ]
+ },
+ {
+  "id": "CS_year2_02_1",
+  "students": 14,
+  "course_codes": [
+   "0612201",
+   "0614204"
+  ]
+ },
+ {
+  "id": "CS_year2_03_1",
+  "students": 1,
+  "course_codes": [
+   "0612201",
+   "0614204",
+   "0614211"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0614211",
+     "0614323"
+    ],
+    "students": 15
+   },
+   {
+    "course_codes": [
+     "0614211",
+     "0614490"
+    ],
+    "students": 6
+   }
+  ]
+ },
+ {
+  "id": "CS_year2_04_1",
+  "students": 8,
+  "course_codes": [
+   "0612201",
+   "0612223",
+   "0614204",
+   "0614211"
+  ]
+ },
+ {
+  "id": "CS_year2_05_1",
+  "students": 23,
+  "course_codes": [
+   "0612201",
+   "0612223",
+   "0613313",
+   "0614204",
+   "0614211"
+  ]
+ },
+ {
+  "id": "CS_year3_01_1",
+  "students": 20,
+  "course_codes": [
+   "0612223"
+  ]
+ },
+ {
+  "id": "CS_year4_0612390",
+  "students": 6,
+  "course_codes": [
+   "0612390"
+  ]
+ },
+ {
+  "id": "CS_year4_01_1",
+  "students": 16,
+  "course_codes": [
+   "0612333"
+  ]
+ },
+ {
+  "id": "CYBER_year1_01_1",
+  "students": 49,
+  "course_codes": [
+   "0612112",
+   "0613101"
+  ]
+ },
+ {
+  "id": "CYBER_year2_01_1",
+  "students": 1,
+  "course_codes": [
+   "0612117",
+   "0612118",
+   "0612312",
+   "0614211"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612117",
+     "0612201"
+    ],
+    "students": 13
+   },
+   {
+    "course_codes": [
+     "0612117",
+     "0613101"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612117",
+     "0613102"
+    ],
+    "students": 11
+   },
+   {
+    "course_codes": [
+     "0612117",
+     "0614204"
+    ],
+    "students": 27
+   },
+   {
+    "course_codes": [
+     "0612117",
+     "0614422"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612117",
+     "0615432"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612118",
+     "0612201"
+    ],
+    "students": 20
+   },
+   {
+    "course_codes": [
+     "0612118",
+     "0613101"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0612118",
+     "0613102"
+    ],
+    "students": 11
+   },
+   {
+    "course_codes": [
+     "0612118",
+     "0614204"
+    ],
+    "students": 40
+   },
+   {
+    "course_codes": [
+     "0612118",
+     "0614422"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612118",
+     "0615432"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0612316"
+    ],
+    "students": 11
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0612317"
+    ],
+    "students": 11
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0612318"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0612321"
+    ],
+    "students": 19
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0612331"
+    ],
+    "students": 38
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0612332"
+    ],
+    "students": 11
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0612333"
+    ],
+    "students": 14
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0612342"
+    ],
+    "students": 10
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0612347"
+    ],
+    "students": 14
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0613316"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0614204"
+    ],
+    "students": 29
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0614351"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0614422"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0614490"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0615201"
+    ],
+    "students": 12
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0615204"
+    ],
+    "students": 12
+   },
+   {
+    "course_codes": [
+     "0612312",
+     "0616151"
+    ],
+    "students": 9
+   }
+  ]
+ },
+ {
+  "id": "CYBER_year2_02_1",
+  "students": 3,
+  "course_codes": [
+   "0612117",
+   "0612118",
+   "0612312",
+   "0613313",
+   "0614211"
+  ]
+ },
+ {
+  "id": "SE_year1_01_1",
+  "students": 2,
+  "course_codes": [
+   "0613101"
+  ]
+ },
+ {
+  "id": "SE_year1_02_1",
+  "students": 54,
+  "course_codes": [
+   "0612112",
+   "0613101"
+  ]
+ },
+ {
+  "id": "SE_year2_01_1",
+  "students": 1,
+  "course_codes": [
+   "0612223"
+  ]
+ },
+ {
+  "id": "SE_year2_02_1",
+  "students": 24,
+  "course_codes": [
+   "0612223",
+   "0613313",
+   "0614211"
+  ]
+ },
+ {
+  "id": "SE_year3_01_1",
+  "students": 9,
+  "course_codes": [
+   "0612223"
+  ]
+ },
+ {
+  "id": "SE_year3_02_1",
+  "students": 6,
+  "course_codes": [
+   "0612223",
+   "0614323"
+  ]
+ },
+ {
+  "id": "SE_year3_03_1",
+  "students": 7,
+  "course_codes": [
+   "0612223",
+   "0612316",
+   "0614323"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612316",
+     "0612318"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612316",
+     "0612321"
+    ],
+    "students": 10
+   },
+   {
+    "course_codes": [
+     "0612316",
+     "0612332"
+    ],
+    "students": 24
+   },
+   {
+    "course_codes": [
+     "0612316",
+     "0612333"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612316",
+     "0612342"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0612316",
+     "0612347"
+    ],
+    "students": 14
+   },
+   {
+    "course_codes": [
+     "0612316",
+     "0613313"
+    ],
+    "students": 21
+   },
+   {
+    "course_codes": [
+     "0612316",
+     "0614204"
+    ],
+    "students": 13
+   },
+   {
+    "course_codes": [
+     "0612316",
+     "0614211"
+    ],
+    "students": 18
+   }
+  ]
+ },
+ {
+  "id": "SE_year4_0614390",
+  "students": 1,
+  "course_codes": [
+   "0614390"
+  ]
+ },
+ {
+  "id": "SE_year4_01_1",
+  "students": 1,
+  "course_codes": [
+   "0612333"
+  ]
+ },
+ {
+  "id": "SE_year4_02_1",
+  "students": 4,
+  "course_codes": [
+   "0612333",
+   "0614422"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0614422",
+     "0614448"
+    ],
+    "students": 14
+   }
+  ]
+ },
+ {
+  "id": "SE_year4_03_1",
+  "students": 1,
+  "course_codes": [
+   "0612333",
+   "0614422",
+   "0614490"
+  ]
+ },
+ {
+  "id": "SE_year4_04_1",
+  "students": 18,
+  "course_codes": [
+   "0612333",
+   "0614422",
+   "0614445",
+   "0614490"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0614445",
+     "0614448"
+    ],
+    "students": 15
+   }
+  ]
+ },
+ {
+  "id": "course_0612102",
+  "students": 58,
+  "course_codes": [
+   "0612102"
+  ]
+ },
+ {
+  "id": "course_0612112",
+  "students": 2,
+  "course_codes": [
+   "0612112"
+  ]
+ },
+ {
+  "id": "course_0612117_0612118",
+  "students": 57,
+  "course_codes": [
+   "0612117",
+   "0612118"
+  ]
+ },
+ {
+  "id": "course_0612118_only",
+  "students": 18,
+  "course_codes": [
+   "0612118"
+  ]
+ },
+ {
+  "id": "course_0612201",
+  "students": 52,
+  "course_codes": [
+   "0612201"
+  ]
+ },
+ {
+  "id": "course_0612214_0612215",
+  "students": 161,
+  "course_codes": [
+   "0612214",
+   "0612215"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612214",
+     "0612312"
+    ],
+    "students": 42
+   },
+   {
+    "course_codes": [
+     "0612214",
+     "0612331"
+    ],
+    "students": 70
+   },
+   {
+    "course_codes": [
+     "0612214",
+     "0613102"
+    ],
+    "students": 24
+   },
+   {
+    "course_codes": [
+     "0612214",
+     "0613313"
+    ],
+    "students": 78
+   },
+   {
+    "course_codes": [
+     "0612214",
+     "0614204"
+    ],
+    "students": 73
+   },
+   {
+    "course_codes": [
+     "0612214",
+     "0614211"
+    ],
+    "students": 57
+   },
+   {
+    "course_codes": [
+     "0612214",
+     "0614323"
+    ],
+    "students": 14
+   },
+   {
+    "course_codes": [
+     "0612214",
+     "0615201"
+    ],
+    "students": 34
+   },
+   {
+    "course_codes": [
+     "0612214",
+     "0615204"
+    ],
+    "students": 36
+   },
+   {
+    "course_codes": [
+     "0612214",
+     "0615432"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612214",
+     "0616151"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612215",
+     "0612312"
+    ],
+    "students": 48
+   },
+   {
+    "course_codes": [
+     "0612215",
+     "0612331"
+    ],
+    "students": 78
+   },
+   {
+    "course_codes": [
+     "0612215",
+     "0613102"
+    ],
+    "students": 25
+   },
+   {
+    "course_codes": [
+     "0612215",
+     "0613313"
+    ],
+    "students": 92
+   },
+   {
+    "course_codes": [
+     "0612215",
+     "0614204"
+    ],
+    "students": 83
+   },
+   {
+    "course_codes": [
+     "0612215",
+     "0614211"
+    ],
+    "students": 65
+   },
+   {
+    "course_codes": [
+     "0612215",
+     "0614323"
+    ],
+    "students": 14
+   },
+   {
+    "course_codes": [
+     "0612215",
+     "0615201"
+    ],
+    "students": 35
+   },
+   {
+    "course_codes": [
+     "0612215",
+     "0615204"
+    ],
+    "students": 37
+   },
+   {
+    "course_codes": [
+     "0612215",
+     "0615432"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612215",
+     "0616151"
+    ],
+    "students": 7
+   }
+  ]
+ },
+ {
+  "id": "course_0612215_only",
+  "students": 15,
+  "course_codes": [
+   "0612215"
+  ]
+ },
+ {
+  "id": "course_0612222",
+  "students": 97,
+  "course_codes": [
+   "0612222"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612222",
+     "0612223"
+    ],
+    "students": 97
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0612312"
+    ],
+    "students": 9
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0612316"
+    ],
+    "students": 31
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0612317"
+    ],
+    "students": 10
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0612331"
+    ],
+    "students": 20
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0612332"
+    ],
+    "students": 28
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0612342"
+    ],
+    "students": 9
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0612347"
+    ],
+    "students": 9
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0613102"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0613313"
+    ],
+    "students": 26
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0614204"
+    ],
+    "students": 29
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0614211"
+    ],
+    "students": 32
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0614323"
+    ],
+    "students": 11
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0615205"
+    ],
+    "students": 17
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0615206"
+    ],
+    "students": 18
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0615207"
+    ],
+    "students": 12
+   },
+   {
+    "course_codes": [
+     "0612222",
+     "0615208"
+    ],
+    "students": 10
+   }
+  ]
+ },
+ {
+  "id": "course_0612223",
+  "students": 21,
+  "course_codes": [
+   "0612223"
+  ]
+ },
+ {
+  "id": "course_0612312",
+  "students": 117,
+  "course_codes": [
+   "0612312"
+  ]
+ },
+ {
+  "id": "course_0612316_0612317",
+  "students": 34,
+  "course_codes": [
+   "0612316",
+   "0612317"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612317",
+     "0612318"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612317",
+     "0612321"
+    ],
+    "students": 10
+   },
+   {
+    "course_codes": [
+     "0612317",
+     "0612332"
+    ],
+    "students": 17
+   },
+   {
+    "course_codes": [
+     "0612317",
+     "0612333"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612317",
+     "0612347"
+    ],
+    "students": 21
+   },
+   {
+    "course_codes": [
+     "0612317",
+     "0613313"
+    ],
+    "students": 10
+   },
+   {
+    "course_codes": [
+     "0612317",
+     "0614211"
+    ],
+    "students": 6
+   }
+  ]
+ },
+ {
+  "id": "course_0612316_only",
+  "students": 15,
+  "course_codes": [
+   "0612316"
+  ]
+ },
+ {
+  "id": "course_0612318_0612329",
+  "students": 4,
+  "course_codes": [
+   "0612318",
+   "0612329"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612318",
+     "0612321"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0612318",
+     "0614204"
+    ],
+    "students": 6
+   }
+  ]
+ },
+ {
+  "id": "course_0612318_only",
+  "students": 11,
+  "course_codes": [
+   "0612318"
+  ]
+ },
+ {
+  "id": "course_0612321",
+  "students": 83,
+  "course_codes": [
+   "0612321"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612321",
+     "0612332"
+    ],
+    "students": 12
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0612333"
+    ],
+    "students": 25
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0612342"
+    ],
+    "students": 37
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0612347"
+    ],
+    "students": 38
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0613102"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0613313"
+    ],
+    "students": 9
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0613316"
+    ],
+    "students": 10
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0613435"
+    ],
+    "students": 9
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0613453"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0614204"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0614211"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0614351"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0614422"
+    ],
+    "students": 16
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0614445"
+    ],
+    "students": 16
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0614448"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0614490"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0615208"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612321",
+     "0615431"
+    ],
+    "students": 8
+   }
+  ]
+ },
+ {
+  "id": "course_0612331",
+  "students": 80,
+  "course_codes": [
+   "0612331"
+  ]
+ },
+ {
+  "id": "course_0612332",
+  "students": 52,
+  "course_codes": [
+   "0612332"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612332",
+     "0612342"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612332",
+     "0612347"
+    ],
+    "students": 13
+   },
+   {
+    "course_codes": [
+     "0612332",
+     "0613102"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612332",
+     "0613313"
+    ],
+    "students": 11
+   },
+   {
+    "course_codes": [
+     "0612332",
+     "0614204"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612332",
+     "0615205"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612332",
+     "0615206"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612332",
+     "0615207"
+    ],
+    "students": 5
+   }
+  ]
+ },
+ {
+  "id": "course_0612333",
+  "students": 21,
+  "course_codes": [
+   "0612333"
+  ]
+ },
+ {
+  "id": "course_0612342",
+  "students": 38,
+  "course_codes": [
+   "0612342"
+  ]
+ },
+ {
+  "id": "course_0612347",
+  "students": 64,
+  "course_codes": [
+   "0612347"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612347",
+     "0613316"
+    ],
+    "students": 14
+   },
+   {
+    "course_codes": [
+     "0612347",
+     "0613435"
+    ],
+    "students": 14
+   },
+   {
+    "course_codes": [
+     "0612347",
+     "0613453"
+    ],
+    "students": 10
+   },
+   {
+    "course_codes": [
+     "0612347",
+     "0614211"
+    ],
+    "students": 7
+   },
+   {
+    "course_codes": [
+     "0612347",
+     "0614351"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0612347",
+     "0614422"
+    ],
+    "students": 16
+   },
+   {
+    "course_codes": [
+     "0612347",
+     "0614445"
+    ],
+    "students": 12
+   },
+   {
+    "course_codes": [
+     "0612347",
+     "0614448"
+    ],
+    "students": 6
+   }
+  ]
+ },
+ {
+  "id": "course_0612412",
+  "students": 9,
+  "course_codes": [
+   "0612412"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612412",
+     "0612413"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612412",
+     "0612414"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612412",
+     "0612490"
+    ],
+    "students": 6
+   }
+  ]
+ },
+ {
+  "id": "course_0612413_0612414",
+  "students": 9,
+  "course_codes": [
+   "0612413",
+   "0612414"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612413",
+     "0612490"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0612413",
+     "0613435"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612413",
+     "0613458"
+    ],
+    "students": 6
+   },
+   {
+    "course_codes": [
+     "0612414",
+     "0612490"
+    ],
+    "students": 9
+   },
+   {
+    "course_codes": [
+     "0612414",
+     "0613435"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612414",
+     "0613458"
+    ],
+    "students": 6
+   }
+  ]
+ },
+ {
+  "id": "course_0612413_only",
+  "students": 1,
+  "course_codes": [
+   "0612413"
+  ]
+ },
+ {
+  "id": "course_0612490",
+  "students": 15,
+  "course_codes": [
+   "0612490"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0612490",
+     "0613435"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0612490",
+     "0613458"
+    ],
+    "students": 8
+   }
+  ]
+ },
+ {
+  "id": "course_0612491",
+  "students": 1,
+  "course_codes": [
+   "0612491"
+  ]
+ },
+ {
+  "id": "course_0613102",
+  "students": 54,
+  "course_codes": [
+   "0613102"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0613102",
+     "0613313"
+    ],
+    "students": 18
+   },
+   {
+    "course_codes": [
+     "0613102",
+     "0614204"
+    ],
+    "students": 36
+   },
+   {
+    "course_codes": [
+     "0613102",
+     "0614211"
+    ],
+    "students": 11
+   }
+  ]
+ },
+ {
+  "id": "course_0613313",
+  "students": 128,
+  "course_codes": [
+   "0613313"
+  ]
+ },
+ {
+  "id": "course_0613316",
+  "students": 31,
+  "course_codes": [
+   "0613316"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0613316",
+     "0613435"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0613316",
+     "0613453"
+    ],
+    "students": 5
+   }
+  ]
+ },
+ {
+  "id": "course_0613434",
+  "students": 3,
+  "course_codes": [
+   "0613434"
+  ]
+ },
+ {
+  "id": "course_0613435",
+  "students": 28,
+  "course_codes": [
+   "0613435"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0613435",
+     "0613453"
+    ],
+    "students": 10
+   },
+   {
+    "course_codes": [
+     "0613435",
+     "0613458"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0613435",
+     "0613490"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0613435",
+     "0615432"
+    ],
+    "students": 7
+   }
+  ]
+ },
+ {
+  "id": "course_0613453",
+  "students": 22,
+  "course_codes": [
+   "0613453"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0613453",
+     "0613490"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0613453",
+     "0615432"
+    ],
+    "students": 7
+   }
+  ]
+ },
+ {
+  "id": "course_0613458",
+  "students": 10,
+  "course_codes": [
+   "0613458"
+  ]
+ },
+ {
+  "id": "course_0613490",
+  "students": 14,
+  "course_codes": [
+   "0613490"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0613490",
+     "0615432"
+    ],
+    "students": 6
+   }
+  ]
+ },
+ {
+  "id": "course_0613491",
+  "students": 1,
+  "course_codes": [
+   "0613491"
+  ]
+ },
+ {
+  "id": "course_0614204",
+  "students": 117,
+  "course_codes": [
+   "0614204"
+  ]
+ },
+ {
+  "id": "course_0614211",
+  "students": 126,
+  "course_codes": [
+   "0614211"
+  ]
+ },
+ {
+  "id": "course_0614323",
+  "students": 22,
+  "course_codes": [
+   "0614323"
+  ]
+ },
+ {
+  "id": "course_0614351",
+  "students": 22,
+  "course_codes": [
+   "0614351"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0614351",
+     "0614422"
+    ],
+    "students": 10
+   },
+   {
+    "course_codes": [
+     "0614351",
+     "0614445"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0614351",
+     "0614490"
+    ],
+    "students": 5
+   }
+  ]
+ },
+ {
+  "id": "course_0614422",
+  "students": 14,
+  "course_codes": [
+   "0614422"
+  ]
+ },
+ {
+  "id": "course_0614445",
+  "students": 9,
+  "course_codes": [
+   "0614445"
+  ]
+ },
+ {
+  "id": "course_0614448",
+  "students": 21,
+  "course_codes": [
+   "0614448"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0614448",
+     "0614490"
+    ],
+    "students": 12
+   }
+  ]
+ },
+ {
+  "id": "course_0614490",
+  "students": 4,
+  "course_codes": [
+   "0614490"
+  ]
+ },
+ {
+  "id": "course_0614491",
+  "students": 2,
+  "course_codes": [
+   "0614491"
+  ]
+ },
+ {
+  "id": "course_0615201_0615204",
+  "students": 36,
+  "course_codes": [
+   "0615201",
+   "0615204"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0615204",
+     "0615205"
+    ],
+    "students": 5
+   },
+   {
+    "course_codes": [
+     "0615204",
+     "0615206"
+    ],
+    "students": 6
+   }
+  ]
+ },
+ {
+  "id": "course_0615204_only",
+  "students": 6,
+  "course_codes": [
+   "0615204"
+  ]
+ },
+ {
+  "id": "course_0615205_0615206",
+  "students": 17,
+  "course_codes": [
+   "0615205",
+   "0615206"
+  ]
+ },
+ {
+  "id": "course_0615206_only",
+  "students": 3,
+  "course_codes": [
+   "0615206"
+  ]
+ },
+ {
+  "id": "course_0615207",
+  "students": 14,
+  "course_codes": [
+   "0615207"
+  ]
+ },
+ {
+  "id": "course_0615208",
+  "students": 37,
+  "course_codes": [
+   "0615208"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0615208",
+     "0615454"
+    ],
+    "students": 9
+   }
+  ]
+ },
+ {
+  "id": "course_0615343",
+  "students": 10,
+  "course_codes": [
+   "0615343"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0615343",
+     "0615344"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0615343",
+     "0615345"
+    ],
+    "students": 7
+   }
+  ]
+ },
+ {
+  "id": "course_0615344",
+  "students": 13,
+  "course_codes": [
+   "0615344"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0615344",
+     "0615345"
+    ],
+    "students": 9
+   }
+  ]
+ },
+ {
+  "id": "course_0615345",
+  "students": 12,
+  "course_codes": [
+   "0615345"
+  ]
+ },
+ {
+  "id": "course_0615431",
+  "students": 16,
+  "course_codes": [
+   "0615431"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0615431",
+     "0615432"
+    ],
+    "students": 6
+   }
+  ]
+ },
+ {
+  "id": "course_0615432",
+  "students": 29,
+  "course_codes": [
+   "0615432"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0615432",
+     "0615434"
+    ],
+    "students": 5
+   }
+  ]
+ },
+ {
+  "id": "course_0615434",
+  "students": 7,
+  "course_codes": [
+   "0615434"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0615434",
+     "0615454"
+    ],
+    "students": 6
+   }
+  ]
+ },
+ {
+  "id": "course_0615435",
+  "students": 12,
+  "course_codes": [
+   "0615435"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0615435",
+     "0615454"
+    ],
+    "students": 8
+   },
+   {
+    "course_codes": [
+     "0615435",
+     "0615490"
+    ],
+    "students": 6
+   }
+  ]
+ },
+ {
+  "id": "course_0615454",
+  "students": 16,
+  "course_codes": [
+   "0615454"
+  ],
+  "avoid_clash_with": [
+   {
+    "course_codes": [
+     "0615454",
+     "0615490"
+    ],
+    "students": 8
+   }
+  ]
+ },
+ {
+  "id": "course_0615490",
+  "students": 10,
+  "course_codes": [
+   "0615490"
+  ]
+ },
+ {
+  "id": "course_0616151",
+  "students": 15,
+  "course_codes": [
+   "0616151"
+  ]
+ },
+ {
+  "id": "course_0616212",
+  "students": 3,
+  "course_codes": [
+   "0616212"
+  ]
+ }
+]
