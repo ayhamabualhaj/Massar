@@ -2,8 +2,8 @@
   "program_id": "AI",
   "settings": {
     "difficulty": "medium",
-    "requested_courses": [],
     "demanding": [],
+    "requested_courses": [],
     "preferences": [],
     "target_credits": null,
     "credit_limits": null,
@@ -21,7 +21,7 @@
     {"course_code": "0612118", "status": "passed"},
     {"course_code": "0612102", "status": "passed"},
     {"course_code": "0303106", "status": "passed"},
-    {"course_code": "0250100", "status": "passed"},
+    {"course_code": "0205100", "status": "passed"},
     {"course_code": "0100104", "status": "passed"},
     {"course_code": "0302131", "status": "passed"},
     {"course_code": "0615201", "status": "passed"},

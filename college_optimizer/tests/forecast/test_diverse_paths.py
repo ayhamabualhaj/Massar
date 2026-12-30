@@ -23,12 +23,21 @@ SNAPSHOT = json.loads(
 )
 CURRICULUM = inputs.curriculum()
 POLICY = SNAPSHOT['enrollment_generation']
+# The study paths for the current degree plans, saved so the tests do not search for them again.
+PLANS = json.loads((Path(__file__).parent / 'fixtures/diverse_paths_plans.json').read_text())
+# The archived approvals that are still in the degree plans, plus the courses whose codes were
+# corrected to the 2026 plans and the courses the saved paths now take this term.
+APPROVED = sorted(
+    {r['course_code'] for r in CURRICULUM['records']}.intersection(POLICY['estimated_meeting_courses'])
+    | {'0511326', '0612319', '0613212', '0613341', '0613342'}
+    | {'0511333', '0612414', '0615207', '0616356', '0616491'}
+)
 # The archived snapshot still names the templates file by its old name (masar_...).
 REFERENCE = ROOT / 'data/massar_section_templates.json'
 _reference = with_estimated_meetings(
     json.loads((REFERENCE).read_text()),
     CURRICULUM,
-    POLICY['estimated_meeting_courses'],
+    APPROVED,
     inputs.course_kinds(),
     meeting_patterns(),
 )
@@ -40,7 +49,7 @@ SNAPSHOT = with_intake_enrollments(
         / POLICY['intake_source']
     ),
     policy=POLICY,
-    cached_projection=SNAPSHOT['enrollment_projection'],
+    cached_projection=PLANS,
 )
 
 
@@ -50,7 +59,7 @@ class DiverseStudyPathTests(unittest.TestCase):
         reference = with_estimated_meetings(
             reference,
             CURRICULUM,
-            POLICY['estimated_meeting_courses'],
+            APPROVED,
             inputs.course_kinds(),
             meeting_patterns(),
         )
@@ -62,7 +71,7 @@ class DiverseStudyPathTests(unittest.TestCase):
                 / POLICY['intake_source']
             ),
             policy=POLICY,
-            cached_projection=SNAPSHOT['enrollment_projection'],
+            cached_projection=PLANS,
         )
 
     def test_each_major_year_has_different_current_course_bundles_and_exact_population(self):

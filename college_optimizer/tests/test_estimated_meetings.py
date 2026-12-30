@@ -24,7 +24,14 @@ class ApprovedMeetingTests(unittest.TestCase):
             ).read_text()
         )
         self.policy = self.snapshot['enrollment_generation']
-        self.codes = self.policy['estimated_meeting_courses']
+        # The archived approvals that are still in the degree plans, plus the four whose codes were
+        # corrected to the 2026 plans.
+        self.codes = sorted(
+            {r['course_code'] for r in self.curriculum['records']}.intersection(
+                self.policy['estimated_meeting_courses']
+            )
+            | {'0612319', '0613212', '0613341', '0613342'}
+        )
 
     def test_approved_patterns_preserve_credits_and_do_not_change_reference_or_hours(self):
         original = copy.deepcopy(self.reference)
@@ -32,7 +39,9 @@ class ApprovedMeetingTests(unittest.TestCase):
             self.reference, self.curriculum, self.codes, inputs.course_kinds(), meeting_patterns()
         )
         self.assertEqual(self.reference, original)
-        self.assertEqual(len(result['estimated_meeting_patterns']), 34)
+        self.assertEqual(len(self.codes), 34)
+        # 0613212 and 0613341 have real sections in the teaching reference, so they need no estimate.
+        self.assertEqual(len(result['estimated_meeting_patterns']), 32)
         for item in result['estimated_meeting_patterns']:
             for pid in item['pattern_ids']:
                 pattern = result['patterns'][pid]

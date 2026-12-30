@@ -51,12 +51,13 @@ class PositiveCourseDemandTests(unittest.TestCase):
         for cohort in projection['cohorts']:
             projected_by_major[cohort['program_id']] += cohort['students']
         self.assertEqual(projected_by_major, expected_by_major)
-        # Students in their field-training semester take no timed course, so they are in no group.
-        training = set(POLICY.get('field_training_course_codes') or [])
-        training_only = sum(
+        # Students who take only field training or a graduation project have no timed course, so they
+        # are in no group.
+        untimed = set(POLICY.get('field_training_course_codes') or []) | set(DATA['room_free_course_codes'])
+        untimed_only = sum(
             c['students']
             for c in projection['cohorts']
-            if c['planned_courses'] and set(c['planned_courses']) <= training
+            if c['planned_courses'] and set(c['planned_courses']) <= untimed
         )
         # Students whose courses this term were all closed have nothing to take, so they are in no group.
         offered = {s['course_code'] for s in DATA['sections'] if s.get('students')}
@@ -65,10 +66,10 @@ class PositiveCourseDemandTests(unittest.TestCase):
             for c in projection['cohorts']
             if set(c['planned_courses']) & CLOSED
             and not set(c['planned_courses']) & offered
-            and not set(c['planned_courses']) <= training
+            and not set(c['planned_courses']) <= untimed
         )
         self.assertEqual(
-            sum(g['students'] for g in DATA['groups']) + training_only + all_closed,
+            sum(g['students'] for g in DATA['groups']) + untimed_only + all_closed,
             sum(expected_by_major.values()),
         )
         for program, paths in projection['study_paths'].items():

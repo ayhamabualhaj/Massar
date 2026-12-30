@@ -88,7 +88,7 @@ class RegistrationRepairTests(unittest.TestCase):
             directory = Path(tmp)
             request = directory / 'requests.json'
             # 5 students: the smallest lab (13 seats) must stay above minimum_course_fill_percent.
-            request.write_text(json.dumps([dict(id='R', students=5, course_codes=['0511336', '0612490'])]))
+            request.write_text(json.dumps([dict(id='R', students=5, course_codes=['0511326', '0612490'])]))
             proc = subprocess.run(
                 [
                     sys.executable,
@@ -112,7 +112,7 @@ class RegistrationRepairTests(unittest.TestCase):
             self.assertEqual(output['run_metadata']['demand_source'], 'supplied_course_requests')
             snapshot = json.loads((directory / 'extra information/out/input_snapshot.json').read_text())
             # The network labs are taught in IT computer labs.
-            lab = next(s for s in snapshot['sections'] if s['course_code'] == '0511336')
+            lab = next(s for s in snapshot['sections'] if s['course_code'] == '0511326')
             self.assertEqual(lab['room_requirement'], 'computers')
             self.assertEqual(output['timetable_export']['room_free_activity_rows'], 1)
             self.assertEqual(snapshot['room_free_course_codes'], ['0612490'])

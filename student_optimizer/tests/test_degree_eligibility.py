@@ -65,17 +65,17 @@ class DegreeEligibility(unittest.TestCase):
 
     def test_three_course_types(self):
         types = self.table.course_types
-        for code in ("0612117", "0613101", "0511336", "0512443"):
+        for code in ("0612117", "0613101", "0511326", "0512443"):
             self.assertEqual(types[code], "college", code)
         for code in ("0302106", "0303106", "0202100", "0511231"):
             self.assertEqual(types[code], "related", code)
-        for code in ("0201101", "0250100", "0100106"):
+        for code in ("0201101", "0205100", "0100106"):
             self.assertEqual(types[code], "university", code)
         info = assess(self.table, record())
         # Calculus has sections in the university timetable, so it is offered here.
         self.assertFalse(set(info.outside) & set(info.offered))
         self.assertIn("0302106", info.offered)
-        self.assertEqual(info.outside["0250100"], "university")
+        self.assertEqual(info.outside["0205100"], "university")
         # Without sections, a related course is listed to register with its own department.
         college_only = replace(self.table, sections={
             c: s for c, s in self.table.sections.items() if types[c] != "related"})
@@ -130,7 +130,7 @@ class DegreeEligibility(unittest.TestCase):
         self.assertEqual(rule["university_hours"], 12 - result["total_credits"])
         related = {c["code"] for c in result["enrollment"]["outside_eligible_courses"]}
         self.assertIn("0302106", result["enrollment"]["offered_eligible_courses"])
-        self.assertNotIn("0250100", related)  # University courses are counted, not named.
+        self.assertNotIn("0205100", related)  # University courses are counted, not named.
         self.assertGreater(result["enrollment"]["university_hours_available"], 0)
         self.assertNotIn("0612117", result["enrollment"]["eligible_courses"])
         self.assertNotIn("0202098", result["enrollment"]["eligible_courses"])

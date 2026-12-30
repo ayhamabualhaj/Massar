@@ -37,7 +37,7 @@
    "credit_hours": 3
   },
   {
-   "code": "0250100",
+   "code": "0205100",
    "name": "التربية الوطنية",
    "credit_hours": 3
   },
@@ -222,17 +222,17 @@
    "credit_hours": 3
   },
   {
-   "code": "0301111",
+   "code": "0306111",
    "name": "الكيمياء والإنسان",
    "credit_hours": 3
   },
   {
-   "code": "1900120",
+   "code": "1901120",
    "name": "الإسعافات الأولية",
    "credit_hours": 3
   },
   {
-   "code": "1900160",
+   "code": "1901160",
    "name": "مبادئ الصحة العامة",
    "credit_hours": 3
   },
@@ -359,7 +359,7 @@
    "room": "lab"
   },
   {
-   "code": "0612312",
+   "code": "0613212",
    "name": "تحليل النظم",
    "credit_hours": 3,
    "scheduled_by_college": true,
@@ -573,7 +573,7 @@
    "room": "classroom"
   },
   {
-   "code": "0612341",
+   "code": "0613341",
    "name": "برمجة الإنترنت",
    "credit_hours": 3,
    "scheduled_by_college": true,
@@ -708,7 +708,7 @@
    "room": "lab"
   },
   {
-   "code": "0612329",
+   "code": "0612319",
    "name": "مختبر البرمجة الشيئية (2)",
    "credit_hours": 1,
    "kind": "lab",
@@ -717,7 +717,7 @@
    "room": "lab"
   },
   {
-   "code": "0612347",
+   "code": "0613342",
    "name": "مختبر برمجة الإنترنت",
    "credit_hours": 1,
    "kind": "lab",
@@ -777,7 +777,7 @@
    "room": "no_room"
   },
   {
-   "code": "0511233",
+   "code": "0511333",
    "name": "معمارية الحاسوب",
    "credit_hours": 3,
    "outside_department": "engineering"
@@ -855,7 +855,7 @@
    "outside_department": "engineering"
   },
   {
-   "code": "0511336",
+   "code": "0511326",
    "name": "مختبر شبكات الحاسوب",
    "credit_hours": 1,
    "kind": "lab",
@@ -971,7 +971,7 @@
    "room": "classroom"
   },
   {
-   "code": "0616361",
+   "code": "0616356",
    "name": "أمان سلاسل الكتل (Blockchain)",
    "credit_hours": 3,
    "scheduled_by_college": true,

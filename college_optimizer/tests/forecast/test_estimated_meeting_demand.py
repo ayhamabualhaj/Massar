@@ -25,7 +25,19 @@ class EstimatedMeetingDemandTests(unittest.TestCase):
             ).read_text()
         )
         self.policy = self.snapshot['enrollment_generation']
-        self.codes = self.policy['estimated_meeting_courses']
+        # The study plans for the current degree plans, saved so the test does not search again.
+        self.plans = json.loads(
+            (Path(__file__).parent / 'fixtures/estimated_meeting_plans.json').read_text()
+        )
+        # The archived approvals that are still in the degree plans, plus the courses whose codes
+        # were corrected to the 2026 plans and the courses the saved plans now take this term.
+        self.codes = sorted(
+            {r['course_code'] for r in self.curriculum['records']}.intersection(
+                self.policy['estimated_meeting_courses']
+            )
+            | {'0511326', '0612319', '0613212', '0613341', '0613342'}
+            | {'0512443', '0612414', '0613390', '0615207', '0615208', '0615390', '0616356', '0616464'}
+        )
 
     def rebuild(self):
         reference = with_estimated_meetings(
@@ -39,10 +51,10 @@ class EstimatedMeetingDemandTests(unittest.TestCase):
                 / self.policy['intake_source']
             ),
             policy=self.policy,
-            cached_projection=self.snapshot['enrollment_projection'],
+            cached_projection=self.plans,
         )
 
-    def test_all_56_needed_courses_and_all_students_are_represented(self):
+    def test_all_61_needed_courses_and_all_students_are_represented(self):
         result = self.rebuild()
         projection = result['enrollment_projection']
         self.assertEqual(projection['estimated_students'], 2300)
@@ -56,7 +68,7 @@ class EstimatedMeetingDemandTests(unittest.TestCase):
         for s in result['sections']:
             if s['status'] == 'scheduled':
                 actual[s['course_code']] += s['students']
-        self.assertEqual(len(actual), 56)
+        self.assertEqual(len(actual), 61)
         self.assertEqual(actual, expected)
         self.assertNotIn('0614100', actual)
         self.assertNotIn('0612098', actual)

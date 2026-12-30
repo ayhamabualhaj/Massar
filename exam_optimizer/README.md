@@ -32,7 +32,7 @@ All sections of a course sit the same exam together.
   "weekdays_off": [6, 7], "dates_off": [{"date": "2026-11-18", "reason": "يوم وطني"}],
   "max_exams_per_day": 2,
   "rooms_busy_with_lectures": true,
-  "computer_exams": ["0612112", "0612347"]
+  "computer_exams": ["0612112", "0613342"]
 }
 ```
 
