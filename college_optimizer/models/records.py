@@ -27,7 +27,7 @@ Record = dict[str, Any]
 class TimeBlock(TypedDict):
     """A stretch of one weekday, in minutes after midnight (510 = 8:30)."""
 
-    day: int  # 1 = Sunday ... 7 = Saturday
+    day: int  # 0 = Sunday ... 6 = Saturday
     start: int
     end: int
 

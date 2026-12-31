@@ -47,8 +47,8 @@ class Load:
     rule: str
 
 
-def load_limits(difficulty, completed=None, remaining=None, outside=None):
-    """Return the term's Load from progress and any chosen university hours (`outside`)."""
+def load_limits(difficulty, completed=None, remaining=None):
+    """Return the term's Load from the student's progress and pace."""
     if remaining is not None and remaining <= FINAL_TERM_MAX:
         low = min(TERM_MIN, remaining)
         if difficulty == "easy":
@@ -63,35 +63,22 @@ def load_limits(difficulty, completed=None, remaining=None, outside=None):
     low, high, target = term
     shares = {"first_year": FIRST_YEAR_COLLEGE, "regular": regular_college(term)}
     college = shares[rule][:2] if rule in shares else None
-    if outside is None:
-        if rule == "first_year":
-            # Aim for 6 college hours; related courses join only when requested or failed before.
-            c_low, _, c_target = FIRST_YEAR_COLLEGE
-            return Load(term, (c_low, high, c_target), college, True, rule)
-        if rule == "regular":
-            # Aim at the college target; related courses still join as the plan needs them, and
-            # university hours bring the term up to its minimum and target afterwards.
-            return Load(term, (college[0], high, shares[rule][2]), college, True, rule)
-        return Load(term, term, None, False, rule)
-    if outside >= high:
-        raise ValueError(f"ساعات متطلبات الجامعة ({outside}) تملأ الفصل كله "
-                         f"(الحد الأقصى {high}).")
-    if college:
-        # Many university hours leave less room than the usual college minimum.
-        college = (min(college[0], high - outside), college[1])
-    scheduled = (max(college[0] if college else 0, low - outside), high - outside,
-                 max(0, target - outside))
-    if college:
-        scheduled = (scheduled[0], scheduled[1], max(scheduled[0], scheduled[2]))
-    return Load(term, scheduled, college, False, rule)
+    if rule == "first_year":
+        # Aim for 6 college hours; related courses join only when requested or failed before.
+        c_low, _, c_target = FIRST_YEAR_COLLEGE
+        return Load(term, (c_low, high, c_target), college, True, rule)
+    if rule == "regular":
+        # Aim at the college target; related courses still join as the plan needs them, and
+        # university hours bring the term up to its minimum and target afterwards.
+        return Load(term, (college[0], high, shares[rule][2]), college, True, rule)
+    return Load(term, term, None, False, rule)
 
 
 def resolve_load(request, completed):
     """Apply the term rules once the student's completed hours are known."""
     if not request.automatic_load:
         return request
-    load = load_limits(request.difficulty, completed, request.remaining_hours,
-                       request.outside_hours)
+    load = load_limits(request.difficulty, completed, request.remaining_hours)
     low, high, target = load.scheduled
     if request.target_credits is not None:
         bounds = load.college if load.college_target else (low, high)
@@ -106,8 +93,6 @@ def resolve_load(request, completed):
 
 def outside_suggestion(request, scheduled_hours):
     """University hours that bring the term to its target, within its limits."""
-    if request.outside_hours is not None:
-        return request.outside_hours
     low, high, target = request.term_limits
     hours = max(0, min(high - scheduled_hours, max(target, low) - scheduled_hours))
     # University courses are 3 hours: round to whole courses, up when the term allows it.

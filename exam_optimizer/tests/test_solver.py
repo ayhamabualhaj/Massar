@@ -57,7 +57,7 @@ class Solve(unittest.TestCase):
             solve(EXAMS, times, {'s1': ('A', 'B', 'C')}, free_rooms(times, ROOMS, None), max_per_day=2)
 
     def test_every_day_off(self):
-        times = slots('2027-01-10', weekdays_off=[1])
+        times = slots('2027-01-10', weekdays_off=[0])
         with self.assertRaisesRegex(NoSchedule, 'no exam days'):
             solve(EXAMS, times, {}, free_rooms(times, ROOMS, None), max_per_day=2)
 
@@ -148,17 +148,17 @@ class Rooms(unittest.TestCase):
 
     def test_rooms_with_a_lecture_are_not_used(self):
         # Every room has a lecture on Sunday all day: the exam must go to Monday.
-        lectures = [Lecture(room.room_id, 1, 8 * 60, 18 * 60) for room in ROOMS]
+        lectures = [Lecture(room.room_id, 0, 8 * 60, 18 * 60) for room in ROOMS]
         times = slots()
         free = free_rooms(times, ROOMS, lectures)
         self.assertEqual(free[0], [])
         found, placements = plan([Exam('A', 'a', 30)], times, {}, free)
-        self.assertEqual(calendar.weekday(found.times['A'].day), 2)
+        self.assertEqual(calendar.weekday(found.times['A'].day), 1)
         self.assertEqual(checker.problems(placements, [Exam('A', 'a', 30)], {}, free, 2), [])
 
     def test_a_lecture_takes_the_room_only_while_it_runs(self):
         times = slots('2027-01-10')
-        free = free_rooms(times, ROOMS, [Lecture('R1', 1, 9 * 60 + 30, 10 * 60 + 30)])
+        free = free_rooms(times, ROOMS, [Lecture('R1', 0, 9 * 60 + 30, 10 * 60 + 30)])
         at = {calendar.clock(s.start): {r.room_id for r in free[s.index]} for s in times}
         self.assertNotIn('R1', at['09:00'])
         self.assertNotIn('R1', at['10:00'])

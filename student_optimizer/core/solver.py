@@ -36,7 +36,7 @@ class Selection:
         self.model = cp_model.CpModel()
         self.choices = {}
         self.sections = []
-        self.days = {d: [] for d in range(1, 8)}
+        self.days = {d: [] for d in range(7)}
         self.assumptions = {}
         self.enrolled = {}
         for code in courses:

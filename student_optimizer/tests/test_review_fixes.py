@@ -24,8 +24,8 @@ def with_activity(table, code, kind):
 
 class UntimedActivities(unittest.TestCase):
     def test_graduation_project_joins_timed_courses(self):
-        table = with_activity(timetable(section("A", 1, 1, 500, 560),
-                                        section("A", 2, 1, 600, 660)), "GP", "graduation_project")
+        table = with_activity(timetable(section("A", 1, 0, 500, 560),
+                                        section("A", 2, 0, 600, 660)), "GP", "graduation_project")
         result = plan(table, request(["GP", "A"]))
         self.assertEqual(result["status"], "ok")
         self.assertEqual(result["total_credits"], 6)
@@ -36,13 +36,13 @@ class UntimedActivities(unittest.TestCase):
         self.assertEqual(len(result["options"]), 1)
 
     def test_activity_is_never_part_of_a_conflict(self):
-        table = with_activity(timetable(section("A", 1, 1, 500, 560),
-                                        section("B", 1, 1, 530, 590)), "GP", "graduation_project")
+        table = with_activity(timetable(section("A", 1, 0, 500, 560),
+                                        section("B", 1, 0, 530, 590)), "GP", "graduation_project")
         conflict = plan(table, request(["GP", "A", "B"]))["conflict"]
         self.assertEqual(sorted(conflict["courses"]), ["A", "B"])
 
     def test_field_training_alone_and_combined(self):
-        table = with_activity(timetable(section("A", 1, 1, 500, 560)), "FT", "field_training")
+        table = with_activity(timetable(section("A", 1, 0, 500, 560)), "FT", "field_training")
         alone = plan(table, request(["FT"]))
         self.assertEqual(alone["status"], "ok")
         self.assertEqual(alone["options"][0]["campus_days"], [])
@@ -52,10 +52,8 @@ class UntimedActivities(unittest.TestCase):
         self.assertIn("التدريب وحده", combined["conflict"]["explanation"])
 
     def test_field_training_ignores_minimum_load(self):
-        table = with_activity(timetable(section("A", 1, 1, 500, 560)), "FT", "field_training")
-        strict = parse_request(student(["FT"], credit_limits={"min": 12, "max": 18},
-                                       preferences=[{"kind": "fewest_campus_days"},
-                                                    {"kind": "short_gaps"}]))
+        table = with_activity(timetable(section("A", 1, 0, 500, 560)), "FT", "field_training")
+        strict = parse_request(student(["FT"], credit_limits={"min": 12, "max": 18}))
         self.assertEqual(plan(table, strict)["status"], "ok")
 
     def test_loader_reads_offered_activities_only(self):
@@ -87,16 +85,27 @@ class PaceSettings(unittest.TestCase):
         req = parse_request(row, difficulty="medium")
         self.assertEqual((req.difficulty, req.preferences[0].kind), ("medium", "max_day_span"))
         # The student's own wishes come before those of the pace.
-        wish = {"kind": "days_off", "days": [1]}
-        self.assertEqual(parse_request(dict(row, preferences=[wish])).preferences[0].days, (1,))
+        self.assertEqual(parse_request(dict(row, preferred_days=[0])).preferences[0].days, (0,))
 
-    def test_turned_off_custom_preferences_and_custom_span(self):
-        req = parse_request(student("A", difficulty="medium", preferences=[
-            {"kind": "time_window", "start": 540, "enabled": False},
-            {"kind": "max_day_span", "minutes": 240}]))
-        self.assertEqual(req.preferences[0].minutes, 240)
-        self.assertEqual([p.kind for p in req.preferences].count("max_day_span"), 1)
-        self.assertNotIn("time_window", [p.kind for p in req.preferences])
+    def test_wishes_have_a_fixed_order_before_the_pace(self):
+        req = parse_request(student("A", difficulty="medium", lunch_break={"start": "12:00", "end": "14:00"},
+                                    time_window={"end": "15:00"}, preferred_days=[3, 1]))
+        self.assertEqual([p.kind for p in req.preferences],
+                         ["preferred_days", "time_window", "lunch_break",
+                          "max_day_span", "fewest_campus_days", "short_gaps"])
+        days, window, lunch = req.preferences[:3]
+        self.assertEqual((days.days, window.start, window.end), ((1, 3), 0, 900))
+        self.assertEqual((lunch.start, lunch.end, lunch.minutes), (720, 840, 30))
+
+    def test_wrong_wishes_are_refused(self):
+        for wrong in (dict(preferred_days=[7]), dict(preferred_days=None), dict(preferred_days=0),
+                      dict(time_window={}), dict(time_window={"start": "14:00", "end": "09:00"}),
+                      dict(time_window={"end": None}), dict(time_window=[]),
+                      dict(lunch_break={"start": "12:00"}),
+                      dict(lunch_break={"start": "12:00", "end": "12:20"}),  # Shorter than 30 minutes.
+                      dict(preferences=[]), dict(days_off=[1]), dict(outside_hours=3)):  # Removed.
+            with self.subTest(wrong), self.assertRaises(ValueError):
+                parse_request(student("A", **wrong))
 
 
 class Wording(unittest.TestCase):
@@ -112,7 +121,7 @@ class Wording(unittest.TestCase):
                          ["يوم واحد", "يومان", "5 أيام", "11 يوماً"])
 
     def test_titles_use_words_not_clock(self):
-        table = timetable(section("A", 1, 1, 480, 780))
+        table = timetable(section("A", 1, 0, 480, 780))
         title = plan(table, request("A"))["options"][0]["title"]
         self.assertIn("5 ساعات", title)
         self.assertNotIn("05:00", title)

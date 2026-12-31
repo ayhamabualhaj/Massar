@@ -87,11 +87,11 @@
         },
         "weekdays_off": {
           "default": [],
-          "description": "Weekdays with no exams for the whole period, such as Friday (6) and Saturday (7): 1 = Sunday ... 7 = Saturday.",
+          "description": "Weekdays with no exams for the whole period, such as Friday (5) and Saturday (6): 0 = Sunday ... 6 = Saturday.",
           "items": {
-            "description": "1 = Sunday ... 7 = Saturday.",
-            "maximum": 7,
-            "minimum": 1,
+            "description": "0 = Sunday ... 6 = Saturday.",
+            "maximum": 6,
+            "minimum": 0,
             "type": "integer"
           },
           "title": "Weekdays Off",

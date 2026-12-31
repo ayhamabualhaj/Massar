@@ -37,14 +37,13 @@ student enters them and the backend sends them with the record. A student file g
 ```json
 {"program_id": "CS", "previously_enrolled": [],
  "settings": {"difficulty": "easy", "requested_courses": ["0302106"], "demanding": [],
-              "preferences": [{"kind": "days_off", "days": [5]},
-                              {"kind": "time_window", "end": "14:00"}],
-              "target_credits": null, "credit_limits": null, "outside_hours": null}}
+              "preferred_days": [0, 1, 2, 3], "time_window": {"end": "14:00"}, "lunch_break": null,
+              "target_credits": null, "credit_limits": null}}
 ```
 
-**Every field is required.** The backend holds the defaults and always sends all seven settings, so the
+**Every field is required.** The backend holds the defaults and always sends all eight settings, so the
 planner never fills one in: a missing setting is an error that names it. An empty list means "none
-chosen". Only `target_credits`, `credit_limits` and `outside_hours` may be null.
+chosen". Only `time_window`, `lunch_break`, `target_credits` and `credit_limits` may be null.
 [What the backend must send](../massar_data/README.md#what-the-backend-must-send-in-settings) lists every
 field and value.
 
@@ -80,9 +79,7 @@ with one fixed set of settings for everyone (`NEUTRAL_SETTINGS` in `core/request
   cannot reach the level's minimum, the planner takes what there is and says so.
   The minimum of 9 does not apply when fewer than 9 hours remain. After scheduling, the
   planner says how many university hours bring the term to its target, rounded to whole
-  3-hour courses (6 for a typical first year). If the student already knows that number, set
-  `outside_hours`, for example `3` for one university course, and the scheduled part becomes
-  the rest of the term. To take calculus in the first year, add `"0302106"` to
+  3-hour courses (6 for a typical first year). To take calculus in the first year, add `"0302106"` to
   `requested_courses`; the college hours stay at their target and the university hours shrink.
   Set `credit_limits` to `{"min": …, "max": …}` to bound the scheduled hours directly instead.
   You can enter a `target_credits` inside the scheduled range (the college range in the first
@@ -101,11 +98,10 @@ The level sets a regular term's hours (table above) and how the chosen courses f
 For Medium, the planner measures each day from the first class start to the last class end.
 If a five-hour day is impossible, it minimizes the excess on the longest day.
 
-For more control, add preferences to `settings.preferences`. Set their days, times or
-duration and put the most important first; `"enabled": false` keeps one saved but unused. For example, to keep Monday
-free and finish by 14:00, enable `days_off` with `[2]` and set the `time_window` end to `"14:00"`.
-Remove `start` if mornings are unrestricted. The planner satisfies the enabled preferences
-in order as far as the published sections allow, then applies the selected pace to break ties.
+For more control, set the student's own wishes: `preferred_days`, `time_window` and `lunch_break`. For example,
+to keep Monday free and finish by 14:00, set `preferred_days` to `[0, 2, 3, 4]` and `time_window` to
+`{"end": "14:00"}`. The planner satisfies them in that order, preferred days first, as far as the published
+sections allow, then applies the selected pace to break ties.
 All these choices are soft. Course inclusion, clashes and credit checks still apply.
 
 By default, `run_student.py` rebuilds the [university timetable](#university-timetable) and plans from
@@ -158,8 +154,8 @@ major and the outcome of each previous attempt. The planner reads that major's r
     {"course_code": "0612112", "status": "passed"},
     {"course_code": "0303106", "status": "failed"}
   ],
-  "settings": {"difficulty": "medium", "requested_courses": [], "demanding": [], "preferences": [],
-               "target_credits": null, "credit_limits": null, "outside_hours": null}
+  "settings": {"difficulty": "medium", "requested_courses": [], "demanding": [], "preferred_days": [],
+               "time_window": null, "lunch_break": null, "target_credits": null, "credit_limits": null}
 }
 ```
 
@@ -183,31 +179,24 @@ major and the outcome of each previous attempt. The planner reads that major's r
 - Labs use their own codes. Graduation projects and field training can be published as untimed
   activities. Both count toward credits. Field training must be taken alone and is exempt
   from the term minimum.
-- The student's choices go in `settings`, with all seven fields (see [The student's own settings](#the-students-own-settings)).
+- The student's choices go in `settings`, with all eight fields (see [The student's own settings](#the-students-own-settings)).
 
 All student settings, requests and results use the following weekday numbers.
 
 | Sunday | Monday | Tuesday | Wednesday | Thursday | Friday | Saturday |
 |---|---|---|---|---|---|---|
-| 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| 0 | 1 | 2 | 3 | 4 | 5 | 6 |
 
-When reusing a personal settings or request file saved with Monday first, update its numeric
+When reusing a personal settings or request file saved with older numbers, update its numeric
 day preferences to this table.
 Times accept `"09:00"` or minutes after midnight (540).
-The available preference objects are listed below.
+A student can send the three wishes below. The level's own priorities (table above) are not among them.
 
-| Kind | Additional fields | What the planner minimizes |
-|---|---|---|
-| `preferred_days` | `days`, e.g. `[1,3,5]` | Class days outside the chosen days |
-| `days_off` | `days`, e.g. `[2]` for Monday | Requested days off with any class |
-| `fewest_campus_days` | | Days with an in-person meeting |
-| `lighter_days` | | Longest span from first class to last class on a day |
-| `max_day_span` | `minutes`, e.g. `300` | Minutes by which the longest day exceeds this target |
-| `time_window` | `start`, `end`, or both | Class minutes outside the window |
-| `short_gaps` | | Total idle minutes between classes on the same day |
-| `lunch_break` | `start`, `end`, `minutes` | Days without a continuous break inside the window |
-| `fewer_back_to_back` | | Consecutive classes with zero minutes between them |
-| `spread_demanding` | | Pairs of marked courses meeting on the same day, counted per day |
+| Setting | Value | No wish | What the planner minimizes |
+|---|---|---|---|
+| `preferred_days` | `[0,2,4]` | `[]` | Class days outside the chosen days |
+| `time_window` | `{"start": "09:00", "end": "14:00"}`, or one of the two | `null` | Class minutes outside the window |
+| `lunch_break` | `{"start": "12:00", "end": "14:00", "minutes": 45}` | `null` | Days without a continuous break inside the window |
 
 For lunch, `minutes` defaults to 30. Online meetings occupy class time and affect preferences.
 Only physical meetings count toward campus days. A section's building is its teaching location
@@ -221,21 +210,15 @@ folder. The shared `university_timetable.csv` is described above; the rest is pe
 ```
 massar_data/output/student/
 ├── student_schedule.csv    the chosen student's weekly schedule
-├── eligible_courses.csv    why the schedule looks like that
+├── student_schedule.json   the same sections for the backend, with IDs
 ├── confirmed_courses.csv   the courses each student can really take (scripts/exam/confirmed_courses.py)
 └── course_requests.json    the demand the college reads (scripts/college/demand.py)
 ```
 
 A planner run replaces the first two, so switching students never leaves another student's
 files behind, and leaves the other two alone. Open `student_schedule.csv` in Excel or LibreOffice to
-see the selected schedule. `eligible_courses.csv` lists every academically eligible course
-offered this term, with its name, code, credits, course type, required concurrent courses and
-whether it appears in the proposed schedule. Related courses without sections follow, then the
-eligible courses with no section this term ("غير مطروحة هذا الفصل": the college set
-`"offered": false` or did not open them), then one nameless row for the remaining university
-hours. In `student_schedule.csv`, the suggested university hours appear as one
-row with no time or course name. The default run refreshes both files. If no full schedule fits,
-the eligibility table still lists the individual offerings. A custom `--output` path exports
+see the selected schedule. In `student_schedule.csv`, the suggested university hours appear as one
+row with no time or course name. The default run refreshes both files. A custom `--output` path exports
 only the requested schedule file.
 
 The schedule uses the university's layout: رقم المادة، المادة، الشعبة، المدرس، من، الى،
@@ -244,6 +227,19 @@ one cell (for example `إثنين،أربعاء`); a section that meets at diffe
 per time. `نوع المتطلب` is the course's type in the student's plan, such as `تخصص إجباري`.
 Untimed activities come after the timed rows with `-` for times, followed by one row per
 3-hour university course (no time or course name) and a closing row with the term's total hours.
+
+`student_schedule.json` is a list with one object per section row of the CSV, with the same column
+names, except:
+
+- there is no course name (`المادة`) and no `نوع المتطلب`, so the university-hours rows and the
+  closing total, which hold nothing else, are left out;
+- `المدرس` and `القاعة` are the IDs in `teachers.json` and `rooms.json`. One without an ID (`Online`,
+  or outside the college), or whose name two of them share, keeps the CSV's text;
+- `الايام` is a list of numbers from `0` (Sunday) to `6` (Saturday);
+- an empty cell (`—`) is `null`, and `الايام` is then `[]`.
+
+With no schedule, its one object holds the reason, as in the CSV.
+
 When importing the CSV, set **رقم المادة** to text to preserve leading zeros in course codes.
 An invalid or infeasible request produces a table with the reason.
 
@@ -305,7 +301,7 @@ from student_optimizer import load_university_timetable, parse_request, plan, un
 result = plan(load_university_timetable(university_timetable()), parse_request(request_dict))
 ```
 
-`request_dict` holds `program_id`, `previously_enrolled` and the seven settings side by side, not under
+`request_dict` holds `program_id`, `previously_enrolled` and the eight settings side by side, not under
 `settings`. A missing setting raises a `ValueError` that names it.
 
 ```bash

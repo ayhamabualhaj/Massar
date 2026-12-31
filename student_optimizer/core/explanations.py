@@ -2,9 +2,9 @@
 from dataclasses import asdict
 from itertools import product
 
-DAYS = ("", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
+DAYS = ("الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
 LABELS = {
-    "preferred_days": "الأيام المفضلة", "days_off": "أيام الراحة",
+    "preferred_days": "الأيام المفضلة",
     "fewest_campus_days": "أيام حضور أقل", "lighter_days": "أيام أقصر",
     "time_window": "وقت الدوام", "short_gaps": "انتظار أقل",
     "lunch_break": "استراحة الغداء", "fewer_back_to_back": "محاضرات متتالية أقل",
@@ -72,9 +72,9 @@ def _day_reason(table, day, rows):
 
 def _reason(pref, agenda, table, request):
     kind = pref.kind
-    if kind in {"preferred_days", "days_off"}:
+    if kind == "preferred_days":
         return " ".join(_day_reason(table, d, rows) for d, rows in agenda.items()
-                        if (d in pref.days) == (kind == "days_off"))
+                        if d not in pref.days)
     if kind == "fewest_campus_days":
         examples = [f"{DAYS[d]} ({physical[0].name})" for d, rows in agenda.items()
                     if (physical := [s for _, s in rows if s.building])]

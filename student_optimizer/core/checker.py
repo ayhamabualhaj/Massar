@@ -42,7 +42,7 @@ def verify(table, request, sections):
         if section not in table.sections.get(section.code, ()) and section != activity:
             raise ValueError("شعبة غير موجودة في الجدول المنشور.")
         events.extend((m, section.id) for m in section.meetings)
-    for day in range(1, 8):
+    for day in range(7):
         agenda = sorted(event for event in events if event[0].day == day)
         previous = None
         for meeting, _ in agenda:

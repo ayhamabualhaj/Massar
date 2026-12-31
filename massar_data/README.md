@@ -48,12 +48,14 @@ on how the other's code is laid out. Nothing in `output/` ever goes back into `i
 |---|---|---|---|
 | [`output/college/timetable.csv`](output/college/timetable.csv) | the published college timetable | the college optimizer, after a run passes every check | the student planner, the exam planner |
 | `output/college/courses_not_offered.csv` | courses the run did not offer, and why | the college optimizer | people |
+| [`output/college/timetable.json`](output/college/timetable.json) | both files above in one, with IDs in place of names (see [timetable.json](#timetablejson)) | the college optimizer | the backend |
 | [`output/university_timetable.csv`](output/university_timetable.csv) | the college timetable plus the outside sections (`input/outside_sections.json`): every section an IT student can choose from. The same for every student, so it is built once | the student side, right after the college publishes; rebuilt automatically when older than its sources | the student planner, the confirmed courses step, the website |
 | `output/student/course_requests.json` | the course demand built from the student records | the student planner's demand step | the college optimizer, when `demand_source` is `students` |
 | `output/student/confirmed_courses.csv` | the courses each student can really take in the published timetable | the student side's confirmed courses step | the exam planner, people |
 | `output/student/student_schedule.csv` | the weekly schedule of the student chosen for the run | the student planner | people |
-| `output/exam/<profile>/exam_schedule.csv`, `rooms.csv`, `students.csv` (`midterm/`, `final/`) | the exam schedule of one profile, each room's exams, and every student's exams | the exam planner | people |
-| `output/student/eligible_courses.csv` | that student's eligible courses: in the schedule, not chosen, or not offered this term | the student planner | people |
+| `output/student/student_schedule.json` | the same sections with IDs and no course names (see the [student planner](../student_optimizer/README.md#results)) | the student planner | the backend |
+| `output/exam/<profile>/exam_schedule.csv` (`midterm/`, `final/`) | the exam schedule of one profile: each exam's time and rooms | the exam planner | people |
+| `output/exam/<profile>/exam_schedule.json` | the same rows without the course name, and days as numbers (see [exam_schedule.json](#exam_schedulejson)) | the exam planner | the backend |
 
 ```
 input/ ──► student demand ──► output/student/course_requests.json ──► college
@@ -71,7 +73,30 @@ Git; `output/student/` and `output/exam/` are not (they change with every run an
 Each run's full details (result, input snapshot, reports) stay in the optimizer's private run
 store, not here.
 
-The exact rules for every field are in [`schemas/`](schemas), one JSON Schema per file
+### timetable.json
+
+```json
+{"schema_version": 1,
+ "sections": [{"course_code": "0612102", "section_number": 1, "teacher_id": "T04", "students": 46,
+               "max_students": 69, "start": "11:30", "end": "13:00", "days": [1, 3], "room_id": "T103"}],
+ "courses_not_offered": [{"course_code": "0613313", "students": 12, "reason": "عدد طلبة قليل", "type": "all"}]}
+```
+
+- `days` are numbers from `0` (Sunday) to `6` (Saturday). The input files use the same numbers.
+- `teacher_id` and `room_id` are the IDs in `teachers.json` and `rooms.json`.
+- An online section has a time but `room_id` is `null`, and so is `max_students` (no limit).
+- Graduation projects and field training have no meeting: `start`, `end` and `room_id` are `null` and
+  `days` is empty.
+- `students` of a course not offered is `null` when the course is switched off (`offered` is false).
+
+### exam_schedule.json
+
+A list with one object per row of `exam_schedule.csv`, with the same column names and values, except:
+
+- there is no course name (`اسم المادة`);
+- the day (`اليوم`) is a number from `0` (Sunday) to `6` (Saturday), as in `timetable.json`.
+
+The exact rules for every input field are in [`schemas/`](schemas), one JSON Schema per file
 (JSON Schema draft 2020-12). They are generated from the models in
 [`models/contract.py`](models/contract.py), which are the single source of truth. The
 schemas work with FastAPI and Pydantic directly.
@@ -166,8 +191,8 @@ elective field, so for now every program must give the same two numbers (today 9
  "previously_enrolled": [{"course_code": "0202099", "status": "passed"},
                          {"course_code": "0613101", "status": "failed"},
                          {"course_code": "0613101", "status": "passed"}],
- "settings": {"difficulty": "medium", "requested_courses": [], "demanding": [], "preferences": [],
-              "target_credits": null, "credit_limits": null, "outside_hours": null}}
+ "settings": {"difficulty": "medium", "requested_courses": [], "demanding": [], "preferred_days": [],
+              "time_window": null, "lunch_break": null, "target_credits": null, "credit_limits": null}}
 ```
 
 | Field | Required | Meaning |
@@ -182,13 +207,13 @@ personal data: the optimizers don't use them, so the database shouldn't send the
 
 ### What the backend must send in `settings`
 
-**Send all seven fields, for every student, every time.** The backend is the only place that holds
+**Send all eight fields, for every student, every time.** The backend is the only place that holds
 the defaults. Massar never fills one in: a missing field is an error that names it. A student who
 chose nothing special looks like this:
 
 ```json
-"settings": {"difficulty": "medium", "requested_courses": [], "demanding": [], "preferences": [],
-             "target_credits": null, "credit_limits": null, "outside_hours": null}
+"settings": {"difficulty": "medium", "requested_courses": [], "demanding": [], "preferred_days": [],
+             "time_window": null, "lunch_break": null, "target_credits": null, "credit_limits": null}
 ```
 
 | Field | Value | Null allowed? | Meaning |
@@ -196,36 +221,27 @@ chose nothing special looks like this:
 | `difficulty` | `"easy"`, `"medium"` or `"hard"` | no | the pace: 9–12, 13–15 or 16–18 hours in a regular term |
 | `requested_courses` | list of course codes | no, send `[]` for none | eligible courses the student wants for sure |
 | `demanding` | list of course codes | no, send `[]` for none | courses the student finds hard, to spread over the week |
-| `preferences` | list of wishes (below), most important first | no, send `[]` for none | wishes for the week |
+| `preferred_days` | list of days, 0 = Sunday … 6 = Saturday | no, send `[]` for no wish | the days the student wants classes on. For a day off, send the other days |
+| `time_window` | `{"start": "09:00", "end": "14:00"}`, one of the two may be left out | yes: no wish | the hours the student wants classes in |
+| `lunch_break` | `{"start": "12:00", "end": "14:00", "minutes": 45}`; `minutes` is the length of the break (30 when left out) | yes: no wish | a daily break inside this period |
 | `target_credits` | whole number, 0 or more | yes: no personal target | the credit hours the student aims for |
 | `credit_limits` | `{"min": 9, "max": 12}`, both whole numbers | yes: the year rules decide | fixed bounds on the scheduled hours |
-| `outside_hours` | whole number, 0 or more | yes: not known yet | hours of university courses the student already plans this term |
 
-Each wish has a `kind` and only the fields that kind uses. **Leave the other fields out; a null there is
-an error.**
-
-| `kind` | Fields to send with it |
-|---|---|
-| `preferred_days`, `days_off` | `days`: a list of 1 = Sunday … 7 = Saturday, at least one |
-| `time_window` | `start`, `end` or both |
-| `lunch_break` | `start` and `end`; `minutes` is the length of the break (30 when left out) |
-| `max_day_span` | `minutes`: the longest day |
-| `spread_demanding`, `lighter_days`, `fewest_campus_days`, `short_gaps`, `fewer_back_to_back` | none |
-
-Times are `"09:00"` or minutes after midnight. Any wish may also have `"enabled": false`, which keeps it
-saved but unused. For example:
+Times are `"09:00"` or minutes after midnight. Inside `time_window` and `lunch_break`, **leave out a field
+that is not used; a null there is an error.** The three wishes are not strict rules: the planner follows
+them as far as the sections allow, `preferred_days` first, then `time_window`, then `lunch_break`. For
+example, a student who wants Thursday off and to finish by 14:00:
 
 ```json
-"preferences": [{"kind": "days_off", "days": [5]}, {"kind": "time_window", "end": "14:00"}]
+"preferred_days": [0, 1, 2, 3], "time_window": {"end": "14:00"}, "lunch_break": null
 ```
 
 The check (`python -m massar_data.cli.main check`) refuses missing fields, wrong types, wrong nulls and course
 codes that are not in `courses.json`. These rules are checked only when the student's week is planned, so the
 backend should follow them itself:
 
-- `outside_hours` and `credit_limits` cannot both have a value.
 - With `credit_limits`, `min` is not above `max`, and `target_credits` lies between them.
-- A wish has the fields its kind needs, its `end` is after its `start`, and each kind is used once.
+- `time_window` has `start`, `end` or both. In both wishes `end` is after `start`, and the lunch `minutes` fit between them.
 - A course code appears once in each list.
 
 Only the student planner reads `settings`, when it plans that one student's week. The demand
@@ -321,7 +337,7 @@ The college optimizer does not schedule them; the student planner fits them into
 student's week next to the college's own sections.
 
 ```json
-{"course_code": "0302106", "section_number": 1, "days": [1, 3, 5], "start": "08:30", "end": "09:30",
+{"course_code": "0302106", "section_number": 1, "days": [0, 2, 4], "start": "08:30", "end": "09:30",
  "room": "قاعة العلوم", "teaching_location": "كلية العلوم", "teacher": null,
  "students": null, "max_students": null, "note": "موعد تقديري؛ استبدله بموعد الكلية المعنية"}
 ```
@@ -330,7 +346,7 @@ student's week next to the college's own sections.
 |---|---|---|
 | `course_code` | yes | a course in `courses.json` with an `outside_department` |
 | `section_number` | yes | 1 to 999, once per course |
-| `days` | yes | the days it meets, `1` = Sunday ... `7` = Saturday, each once |
+| `days` | yes | the days it meets, `0` = Sunday ... `6` = Saturday, each once |
 | `start`, `end` | yes | the time on each of those days, `HH:MM` on a 24-hour clock; `end` after `start` |
 | `room` | yes | the room or hall, as the student should read it |
 | `teaching_location` | yes | the faculty or building (`كلية العلوم`, `كلية الهندسة`, ...) |
@@ -402,10 +418,10 @@ once is up to the backend. For one run, `--seconds` overrides the college or exa
 ```json
 {"schema_version": 1, "profiles": {
   "midterm": {"start_date": "2026-11-15", "end_date": "2026-11-26", "duration_minutes": 60,
-              "weekdays_off": [6, 7], "dates_off": [{"date": "2026-11-18", "reason": "يوم وطني"}],
+              "weekdays_off": [5, 6], "dates_off": [{"date": "2026-11-18", "reason": "يوم وطني"}],
               "rooms_busy_with_lectures": true, "computer_exams": ["0612112"]},
   "final":   {"start_date": "2027-01-10", "end_date": "2027-01-21", "duration_minutes": 60,
-              "weekdays_off": [6, 7]}}}
+              "weekdays_off": [5, 6]}}}
 ```
 
 Each profile is planned on its own (`--profile midterm`). Profile names use letters, digits,
@@ -419,7 +435,7 @@ Each profile is planned on its own (`--profile midterm`). Profile names use lett
 | `start_times` | no | the times an exam may start each day, such as `["08:30", "10:00"]`; at least one exam length apart. When given, `day_start`, `day_end` and `break_minutes` are not used |
 | `day_start`, `day_end` | no, default `09:00` / `17:00` | the first exam starts at `day_start`, the last ends by `day_end` |
 | `break_minutes` | no, default 0 | the gap between two exams; 0 runs them back to back |
-| `weekdays_off` | no | weekdays with no exams for the whole period: 1 = Sunday ... 7 = Saturday. List Friday (6) and Saturday (7) here |
+| `weekdays_off` | no | weekdays with no exams for the whole period: 0 = Sunday ... 6 = Saturday. List Friday (5) and Saturday (6) here |
 | `dates_off` | no | single days with no exams, each `{"date", "reason"}`; must be inside the period |
 | `max_exams_per_day` | no, default 2 | the most exams one student may sit in a day |
 | `rooms_busy_with_lectures` | no, default `false` | `true` while lectures still run (midterms): a room with a lecture at that time is not used. Students may miss a lecture for an exam |

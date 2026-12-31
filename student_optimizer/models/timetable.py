@@ -10,7 +10,7 @@ COURSE_TYPES = {"college": "مادة كلية", "related": "مادة مساند�
 
 @dataclass(frozen=True, order=True)
 class Meeting:
-    day: int
+    day: int  # 0 = Sunday ... 6 = Saturday
     start: int
     end: int
 

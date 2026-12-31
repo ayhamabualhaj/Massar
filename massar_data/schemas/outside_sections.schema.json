@@ -19,9 +19,9 @@
         "days": {
           "description": "The days it meets, at the same time each day.",
           "items": {
-            "description": "1 = Sunday ... 7 = Saturday.",
-            "maximum": 7,
-            "minimum": 1,
+            "description": "0 = Sunday ... 6 = Saturday.",
+            "maximum": 6,
+            "minimum": 0,
             "type": "integer"
           },
           "minItems": 1,

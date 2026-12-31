@@ -3,7 +3,7 @@
 from college_optimizer.core.shared.errors import need
 from college_optimizer.core.shared.scheduling import fixed
 from college_optimizer.core.shared.scheduling.planning import solve_sections
-from college_optimizer.core.shared.weekdays import SUNDAY_FIRST, sunday_input
+from college_optimizer.core.shared.weekdays import SUNDAY_ZERO, sunday_input
 from college_optimizer.models.records import Assignment, Data, Result
 
 
@@ -36,5 +36,5 @@ def solve(
             workers=data.get('solver_workers', 1),
             hints=hints.get('assignments') if isinstance(hints, dict) else hints,
         )
-        return dict(result, day_numbering=SUNDAY_FIRST)
+        return dict(result, day_numbering=SUNDAY_ZERO)
     return solve_sections(data, optimize=optimize, seconds=seconds, hints=hints)

@@ -36,8 +36,6 @@ class Request:
     # True when the term load follows the year rules instead of fixed credit_limits.
     automatic_load: bool = False
     load_rule: str | None = None
-    # Hours from related/university courses the student already plans this term.
-    outside_hours: int | None = None
     # (min, max, target) for the whole term when a load rule applies.
     term_limits: tuple[int, int, int] | None = None
     # (min, max) on college courses alone, and whether the target counts only them.
@@ -45,10 +43,10 @@ class Request:
     college_target: bool = False
 
 
-SIMPLE = {"fewest_campus_days", "lighter_days", "short_gaps", "fewer_back_to_back",
-          "spread_demanding"}
-
-# Personal priorities come first. The selected pace breaks the remaining ties.
+# The student's own wishes (WISHES) come first, in this order. The kinds below belong to the pace
+# (difficulty) and cannot be sent.
+WISHES = ("preferred_days", "time_window", "lunch_break")
+# The selected pace breaks the remaining ties.
 PRESETS = {
     "easy": (Preference("lighter_days"), Preference("spread_demanding"),
              Preference("fewer_back_to_back")),
@@ -59,14 +57,13 @@ PRESETS = {
 }
 # The settings every request must carry. The backend holds the defaults, so nothing is filled in
 # here: a missing setting is an error. Those in NULLABLE may be null, which has a meaning.
-SETTINGS = ("difficulty", "requested_courses", "demanding", "preferences", "target_credits",
-            "credit_limits", "outside_hours")
-NULLABLE = {"target_credits", "credit_limits", "outside_hours"}
+SETTINGS = ("difficulty", "requested_courses", "demanding", *WISHES, "target_credits", "credit_limits")
+NULLABLE = {"time_window", "lunch_break", "target_credits", "credit_limits"}
 
 # The fixed settings of the college's own planning: its demand and the check of its timetable treat
 # every student alike and ignore their personal settings. Not a default for students.
-NEUTRAL_SETTINGS = {"difficulty": "medium", "requested_courses": [], "demanding": [], "preferences": [],
-                    "target_credits": None, "credit_limits": None, "outside_hours": None}
+NEUTRAL_SETTINGS = {"difficulty": "medium", "requested_courses": [], "demanding": [], "preferred_days": [],
+                    "time_window": None, "lunch_break": None, "target_credits": None, "credit_limits": None}
 LEVEL_NAMES = {"easy": "سهل", "medium": "متوسط", "hard": "مكثف"}
 
 
@@ -119,56 +116,44 @@ def _minutes(value):
     return value
 
 
-def _preference(row):
-    if not isinstance(row, dict) or not isinstance(row.get("kind"), str):
-        raise ValueError("حدّد نوع التفضيل.")
-    kind = row["kind"]
-    if kind in SIMPLE:
-        _keys(row, {"kind"})
-        return Preference(kind)
-    if kind == "max_day_span":
-        _keys(row, {"kind", "minutes"})
-        if not integer(row.get("minutes"), 1, 1440):
-            raise ValueError("حدّد طول اليوم المفضّل بالدقائق.")
-        return Preference(kind, minutes=row["minutes"])
-    if kind in {"preferred_days", "days_off"}:
-        _keys(row, {"kind", "days"})
-        days = row.get("days")
-        if not isinstance(days, list) or not days or not all(integer(d, 1, 7) for d in days):
-            raise ValueError("أدخل أيام التفضيل من 1 (الأحد) إلى 7 (السبت).")
-        return Preference(kind, tuple(sorted(set(days))))
-    if kind not in {"time_window", "lunch_break"}:
-        raise ValueError("نوع التفضيل غير معروف.")
-    lunch = kind == "lunch_break"
-    fields = {"kind", "start", "end"}
-    _keys(row, fields | {"minutes"} if lunch else fields)
-    if not {"start", "end"}.intersection(row):
+def _preferred_days(days):
+    if not isinstance(days, list) or not all(integer(d, 0, 6) for d in days):
+        raise ValueError("أدخل الأيام المفضّلة من 0 (الأحد) إلى 6 (السبت).")
+    return Preference("preferred_days", tuple(sorted(set(days))))
+
+
+def _time_window(window):
+    _keys(window, {"start", "end"})
+    if not window:
         raise ValueError("حدّد بداية الفترة المفضّلة أو نهايتها.")
+    return Preference("time_window", **_period(window))
+
+
+def _lunch_break(lunch):
+    _keys(lunch, {"start", "end", "minutes"})
+    if not {"start", "end"} <= lunch.keys():
+        raise ValueError("حدّد بداية فترة الغداء ونهايتها.")
+    period, minutes = _period(lunch), lunch.get("minutes", 30)
+    if not integer(minutes, 1, period["end"] - period["start"]):
+        raise ValueError("حدّد مدة استراحة ضمن فترة الغداء.")
+    return Preference("lunch_break", minutes=minutes, **period)
+
+
+def _period(row):
     start, end = _minutes(row.get("start", 0)), _minutes(row.get("end", 1440))
     if not integer(start, 0, 1439) or not integer(end, start + 1, 1440):
         raise ValueError("الفترة الزمنية غير صالحة.")
-    minutes = row.get("minutes", 30) if lunch else 0
-    if lunch and not (fields <= row.keys() and integer(minutes, 1, end - start)):
-        raise ValueError("حدّد فترة الغداء ومدة استراحة ضمن تلك الفترة.")
-    return Preference(kind, start=start, end=end, minutes=minutes)
+    return dict(start=start, end=end)
 
 
-def _priorities(rows, difficulty):
-    if not isinstance(rows, list):
-        raise ValueError("أدخل التفضيلات في قائمة حسب الأولوية.")
-    chosen = {}
-    for row in rows:
-        if not isinstance(row, dict) or type(row.get("enabled", True)) is not bool:
-            raise ValueError("يجب أن يكون تفعيل التفضيل true أو false.")
-        if not row.get("enabled", True):
-            continue
-        pref = _preference({k: v for k, v in row.items() if k != "enabled"})
-        if pref.kind in chosen:
-            raise ValueError("أدخل كل نوع من التفضيلات المفعلة مرة واحدة فقط.")
-        chosen[pref.kind] = pref
-    for pref in PRESETS[difficulty]:
-        chosen.setdefault(pref.kind, pref)
-    return tuple(chosen.values())
+def _priorities(row, difficulty):
+    """The student's wishes in the order of WISHES, then the priorities of the pace."""
+    wishes = [_preferred_days(row["preferred_days"])] if row["preferred_days"] != [] else []
+    if row["time_window"] is not None:
+        wishes.append(_time_window(row["time_window"]))
+    if row["lunch_break"] is not None:
+        wishes.append(_lunch_break(row["lunch_break"]))
+    return (*wishes, *PRESETS[difficulty])
 
 
 def neutral_request(record, requested_courses=()):
@@ -200,17 +185,12 @@ def parse_request(row, *, difficulty=None):
     remaining = row.get("remaining_hours")
     if remaining is not None and not integer(remaining, 1):
         raise ValueError("أدخل الساعات المتبقية للتخرج كعدد صحيح موجب.")
-    outside = row["outside_hours"]
-    if outside is not None and not integer(outside, 0):
-        raise ValueError("أدخل ساعات متطلبات الجامعة كعدد صحيح غير سالب.")
     limits = row["credit_limits"]
     automatic = limits is None
-    if outside is not None and not automatic:
-        raise ValueError("استخدم outside_hours مع الحدود التلقائية (credit_limits: null).")
     target = row["target_credits"]
     if automatic:
         # Provisional until plan() knows the earned hours; see resolve_load.
-        low, high, _ = load_limits(level, None, remaining, outside).scheduled
+        low, high, _ = load_limits(level, None, remaining).scheduled
         if target is not None and not integer(target, 0):
             raise ValueError("يجب أن يكون هدف الساعات عدداً صحيحاً.")
     else:
@@ -221,8 +201,8 @@ def parse_request(row, *, difficulty=None):
         if target is not None and not integer(target, low, high):
             raise ValueError("يجب أن يقع هدف الساعات ضمن حدود الفصل.")
     return Request(program_id=program.strip().upper(), courses=courses, demanding=demanding,
-                   preferences=_priorities(row["preferences"], level),
+                   preferences=_priorities(row, level),
                    min_credits=low, max_credits=high, difficulty=level,
                    previously_enrolled=history, passed_courses=passed,
                    unresolved_courses=unresolved, retake_courses=retakes, target_credits=target,
-                   remaining_hours=remaining, automatic_load=automatic, outside_hours=outside)
+                   remaining_hours=remaining, automatic_load=automatic)

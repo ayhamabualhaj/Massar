@@ -132,7 +132,7 @@ class OutsideSectionsFromInput(unittest.TestCase):
 
     COURSES = [dict(code="0302106", name="تفاضل وتكامل", credit_hours=3, outside_department="science"),
                dict(code="0612102", name="برمجة", credit_hours=3, scheduled_by_college=True)]
-    SECTION = dict(course_code="0302106", section_number=2, days=[2, 4], start="08:30", end="10:00",
+    SECTION = dict(course_code="0302106", section_number=2, days=[1, 3], start="08:30", end="10:00",
                    room="قاعة العلوم", teaching_location="كلية العلوم")
 
     def test_section_becomes_a_timetable_row(self):

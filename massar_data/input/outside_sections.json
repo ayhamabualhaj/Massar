@@ -5,9 +5,9 @@
    "course_code": "0302106",
    "section_number": 1,
    "days": [
-    1,
-    3,
-    5
+    0,
+    2,
+    4
    ],
    "start": "08:30",
    "end": "09:30",
@@ -22,9 +22,9 @@
    "course_code": "0302106",
    "section_number": 2,
    "days": [
-    1,
-    3,
-    5
+    0,
+    2,
+    4
    ],
    "start": "12:30",
    "end": "13:30",
@@ -39,8 +39,8 @@
    "course_code": "0302106",
    "section_number": 3,
    "days": [
-    2,
-    4
+    1,
+    3
    ],
    "start": "08:30",
    "end": "10:00",
@@ -55,9 +55,9 @@
    "course_code": "0302131",
    "section_number": 1,
    "days": [
-    1,
-    3,
-    5
+    0,
+    2,
+    4
    ],
    "start": "09:30",
    "end": "10:30",
@@ -72,8 +72,8 @@
    "course_code": "0302131",
    "section_number": 2,
    "days": [
-    2,
-    4
+    1,
+    3
    ],
    "start": "13:00",
    "end": "14:30",
@@ -88,9 +88,9 @@
    "course_code": "0302241",
    "section_number": 1,
    "days": [
-    1,
-    3,
-    5
+    0,
+    2,
+    4
    ],
    "start": "12:30",
    "end": "13:30",
@@ -105,8 +105,8 @@
    "course_code": "0302241",
    "section_number": 2,
    "days": [
-    2,
-    4
+    1,
+    3
    ],
    "start": "10:00",
    "end": "11:30",
@@ -121,9 +121,9 @@
    "course_code": "0303106",
    "section_number": 1,
    "days": [
-    1,
-    3,
-    5
+    0,
+    2,
+    4
    ],
    "start": "13:30",
    "end": "14:30",
@@ -138,8 +138,8 @@
    "course_code": "0303106",
    "section_number": 2,
    "days": [
-    2,
-    4
+    1,
+    3
    ],
    "start": "11:30",
    "end": "13:00",
@@ -154,9 +154,9 @@
    "course_code": "0202100",
    "section_number": 1,
    "days": [
-    1,
-    3,
-    5
+    0,
+    2,
+    4
    ],
    "start": "09:30",
    "end": "10:30",
@@ -171,8 +171,8 @@
    "course_code": "0202100",
    "section_number": 2,
    "days": [
-    2,
-    4
+    1,
+    3
    ],
    "start": "14:30",
    "end": "16:00",
@@ -187,9 +187,9 @@
    "course_code": "0511231",
    "section_number": 1,
    "days": [
-    1,
-    3,
-    5
+    0,
+    2,
+    4
    ],
    "start": "11:30",
    "end": "12:30",
@@ -204,8 +204,8 @@
    "course_code": "0511231",
    "section_number": 2,
    "days": [
-    2,
-    4
+    1,
+    3
    ],
    "start": "08:30",
    "end": "10:00",
@@ -220,9 +220,9 @@
    "course_code": "0511333",
    "section_number": 1,
    "days": [
-    1,
-    3,
-    5
+    0,
+    2,
+    4
    ],
    "start": "13:30",
    "end": "14:30",
@@ -237,7 +237,7 @@
    "course_code": "0511234",
    "section_number": 1,
    "days": [
-    1
+    0
    ],
    "start": "12:30",
    "end": "14:30",
@@ -252,7 +252,7 @@
    "course_code": "0511234",
    "section_number": 2,
    "days": [
-    2
+    1
    ],
    "start": "10:00",
    "end": "12:00",

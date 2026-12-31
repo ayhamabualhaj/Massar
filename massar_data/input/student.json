@@ -4,10 +4,11 @@
     "difficulty": "medium",
     "demanding": [],
     "requested_courses": [],
-    "preferences": [],
+    "preferred_days": [],
+    "time_window": null,
+    "lunch_break": null,
     "target_credits": null,
-    "credit_limits": null,
-    "outside_hours": null
+    "credit_limits": null
   },
   "previously_enrolled": [
     {"course_code": "0612112", "status": "passed"},

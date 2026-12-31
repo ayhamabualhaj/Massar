@@ -10,7 +10,8 @@ their major, course record and settings, without an ID. The backend knows whose 
 --request reads another file, and --student takes a record of massar_data/input/students.json. Their own choices (pace, wanted courses, preferences) come with
 them: the "settings" of their record, or of their file. Every
 setting must be there: the backend holds the defaults, and a missing one is an error. The week goes to
-massar_data/output/student/student_schedule.csv (with eligible_courses.csv next to it), and a summary
+massar_data/output/student/student_schedule.csv (with student_schedule.json, the same for the
+backend, next to it), and a summary
 in Arabic is printed.
 """
 import argparse
@@ -22,9 +23,9 @@ from massar_data import input_folder, load_input, load_limits, output_folder, us
 from massar_data.core import views
 from massar_data.models.contract import STUDENT_FILE
 from student_optimizer import parse_request, plan
-from student_optimizer.adapters.catalog import read_json
+from student_optimizer.adapters.catalog import read_json, teacher_and_room_ids
 from student_optimizer.adapters.files import replace_safely
-from student_optimizer.adapters.table import write_eligible_courses, write_table
+from student_optimizer.adapters.table import write_schedule_json, write_table
 from student_optimizer.adapters.university import (
     COLLEGE_TIMETABLE,
     load_university_timetable,
@@ -146,9 +147,9 @@ def main(argv=None):
     print(f"الطالب: {label or args.request.stem}", file=sys.stderr)
     output = args.output.resolve()
     destinations = [output]
-    eligibility_path = STUDENT_OUTPUT / "eligible_courses.csv"
+    schedule_json_path = STUDENT_OUTPUT / "student_schedule.json"
     if output == default_output.resolve():
-        destinations.append(eligibility_path.resolve())
+        destinations.append(schedule_json_path.resolve())
     inputs = {p.resolve() for p in (args.request,) if p is not None}
     inside_college = any(path.is_relative_to(p.resolve()) for path in destinations
                          for p in (COLLEGE_DIR, input_folder()))
@@ -156,7 +157,8 @@ def main(argv=None):
     if inside_college or collision:
         print("اختر مجلد إخراج مستقلاً عن ملفات الكلية والطلب وبيانات الإدخال.", file=sys.stderr)
         return 2
-    table, result = None, None
+    result = None
+    teacher_ids, room_ids = {}, {}
     try:
         limits = load_limits().student
         row = record if record is not None else _request_file(args.request)
@@ -166,6 +168,7 @@ def main(argv=None):
         university = university_timetable()
         print(f"الجدول الجامعي: {university}", file=sys.stderr)
         table = load_university_timetable(university)
+        teacher_ids, room_ids = teacher_and_room_ids()
         if COLLEGE_TIMETABLE.is_file() and (newer := students_changed_since()):
             print(f"تنبيه: تغيّر الملف {newer} بعد بناء جدول الكلية، فالجدول مبني على بيانات قديمة. "
                   "لتحديثه شغّل: python scripts/college/run_college.py", file=sys.stderr)
@@ -189,9 +192,8 @@ def main(argv=None):
                 json.dump(result, stream, ensure_ascii=False, indent=2)
                 stream.write("\n")
         if len(destinations) == 2:
-            with replace_safely(eligibility_path, "utf-8-sig") as stream:
-                write_eligible_courses(stream, result, table)
-            print(f"ملف المواد المؤهلة: {eligibility_path}", file=sys.stderr)
+            with replace_safely(schedule_json_path) as stream:
+                write_schedule_json(stream, result, teacher_ids, room_ids)
     except OSError:
         print("تعذّر حفظ ملف الخيارات.", file=sys.stderr)
         return 2

@@ -23,7 +23,7 @@ from college_optimizer.core.shared.sections import (
     section_pool,
 )
 from college_optimizer.core.shared.validation import prepare
-from college_optimizer.core.shared.weekdays import SUNDAY_FIRST, sunday_input, sunday_result
+from college_optimizer.core.shared.weekdays import SUNDAY_ZERO, sunday_input, sunday_result
 from college_optimizer.models.constants import SCHEDULED
 from college_optimizer.models.records import Data, Result
 
@@ -225,7 +225,7 @@ def solve_sections(
     result = _solve_sections(
         sunday_input(data), optimize, seconds, sunday_result(hints) if isinstance(hints, dict) else hints
     )
-    return dict(result, day_numbering=SUNDAY_FIRST)
+    return dict(result, day_numbering=SUNDAY_ZERO)
 
 
 def _solve_sections(data, optimize, seconds, hints):

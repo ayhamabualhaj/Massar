@@ -34,15 +34,15 @@ NO_EXAM_KINDS = ('field_training', 'graduation_project')
 LAB_TYPE = 'computer_lab'
 """The rooms.json type of the rooms computer exams are held in."""
 WEEKDAYS = {
-    'أحد': 1,
-    'إثنين': 2,
-    'اثنين': 2,
-    'ثلاثاء': 3,
-    'أربعاء': 4,
-    'اربعاء': 4,
-    'خميس': 5,
-    'جمعة': 6,
-    'سبت': 7,
+    'أحد': 0,
+    'إثنين': 1,
+    'اثنين': 1,
+    'ثلاثاء': 2,
+    'أربعاء': 3,
+    'اربعاء': 3,
+    'خميس': 4,
+    'جمعة': 5,
+    'سبت': 6,
 }
 
 

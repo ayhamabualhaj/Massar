@@ -129,19 +129,7 @@ class Attempt(Record):
     status: AttemptStatus
 
 
-PreferenceKind = Literal[
-    'preferred_days',
-    'days_off',
-    'time_window',
-    'lunch_break',
-    'max_day_span',
-    'spread_demanding',
-    'lighter_days',
-    'fewest_campus_days',
-    'short_gaps',
-    'fewer_back_to_back',
-]
-Weekday = Annotated[int, Field(ge=1, le=7)]
+Weekday = Annotated[int, Field(ge=0, le=6)]
 ClockTime = (
     Annotated[str, StringConstraints(pattern=r'^\d{1,2}:\d{2}$')] | Annotated[int, Field(ge=0, le=1440)]
 )
@@ -152,18 +140,19 @@ def _left_out(**field):
     return Field(default=None, json_schema_extra=lambda schema: schema.pop('default', None), **field)
 
 
-class Preference(Record):
-    """One wish for the week. Which of the other fields a kind needs is checked by the student planner.
-    A field the kind does not use is left out, never null."""
+class TimeWindow(Record):
+    """Send ``start``, ``end`` or both. One that is not used is left out, never null."""
 
-    kind: PreferenceKind
-    enabled: bool = Field(True, description='false keeps the wish saved but unused.')
-    days: list[Weekday] = _left_out(description='preferred_days, days_off: 1 = Sunday ... 7 = Saturday.')
-    start: ClockTime = _left_out(description='time_window, lunch_break: "09:00" or minutes after midnight.')
-    end: ClockTime = _left_out(description='time_window, lunch_break: "14:00" or minutes after midnight.')
-    minutes: int = _left_out(
-        ge=1, le=1440, description='max_day_span: the longest day; lunch_break: the break.'
-    )
+    start: ClockTime = _left_out(description='"09:00" or minutes after midnight.')
+    end: ClockTime = _left_out(description='"14:00" or minutes after midnight.')
+
+
+class LunchBreak(Record):
+    """A continuous break between ``start`` and ``end``."""
+
+    start: ClockTime = Field(description='"12:00" or minutes after midnight.')
+    end: ClockTime = Field(description='"14:00" or minutes after midnight.')
+    minutes: int = _left_out(ge=1, le=1440, description='The length of the break; 30 when left out.')
 
 
 class CreditLimits(Record):
@@ -183,17 +172,18 @@ class StudentSettings(Record):
     demanding: list[CourseCode] = Field(
         description='Courses the student finds hard, to spread out; empty means none chosen.'
     )
-    preferences: list[Preference] = Field(
-        description='Wishes for the week, most important first; empty means none chosen.'
+    preferred_days: list[Weekday] = Field(
+        description='The days the student wants classes on: 0 = Sunday ... 6 = Saturday; empty means no wish.'
     )
+    time_window: TimeWindow | None = Field(
+        description='The hours the student wants classes in; null means no wish.'
+    )
+    lunch_break: LunchBreak | None = Field(description='A daily break; null means no wish.')
     target_credits: Annotated[int, Field(ge=0)] | None = Field(
         description='The credit hours the student aims for; null means no personal target.'
     )
     credit_limits: CreditLimits | None = Field(
         description='Fixed bounds on the scheduled hours; null lets the year rules decide.'
-    )
-    outside_hours: Annotated[int, Field(ge=0)] | None = Field(
-        description='University-course hours already planned this term; null means not known yet.'
     )
 
 
@@ -318,7 +308,7 @@ class MajorStudentsFile(Record):
 
 # outside_sections.json: the sections other faculties teach for the college's students.
 
-Day = Annotated[int, Field(ge=1, le=7, description='1 = Sunday ... 7 = Saturday.')]
+Day = Annotated[int, Field(ge=0, le=6, description='0 = Sunday ... 6 = Saturday.')]
 ClockTime = Annotated[str, StringConstraints(pattern=r'^([01]\d|2[0-3]):[0-5]\d$')]
 """A time of day as ``HH:MM`` on a 24-hour clock: ``"08:30"``, ``"14:00"``."""
 
@@ -390,8 +380,8 @@ class ExamProfile(Record):
     )
     weekdays_off: list[Day] = Field(
         [],
-        description='Weekdays with no exams for the whole period, such as Friday (6) and Saturday (7): '
-        '1 = Sunday ... 7 = Saturday.',
+        description='Weekdays with no exams for the whole period, such as Friday (5) and Saturday (6): '
+        '0 = Sunday ... 6 = Saturday.',
     )
     dates_off: list[DateOff] = Field([], description='Single days inside the period with no exams.')
     max_exams_per_day: int = Field(2, ge=1, le=10, description='The most exams one student may sit in a day.')

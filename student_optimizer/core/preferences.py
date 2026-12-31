@@ -57,8 +57,8 @@ class Week:
             return sum(self.campus.values())
         costs = []
         for day, events in self.selection.days.items():
-            if kind in {"preferred_days", "days_off"}:
-                if (day in pref.days) == (kind == "days_off"):
+            if kind == "preferred_days":
+                if day not in pref.days:
                     costs.append(self._maximum([self.choices[e.section.id] for e in events]))
             elif kind == "time_window":
                 for event in events:

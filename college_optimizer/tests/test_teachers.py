@@ -197,7 +197,7 @@ class TeacherAssignmentTests(unittest.TestCase):
         # Built while the 100-seat room was closed: four 60-seat sections, too many for A.
         loose = copy.deepcopy(strict)
         loose['teachers'][0]['max_weekly_minutes'] = None
-        loose['rooms'][0]['blackouts'] = [dict(day=day, start=0, end=1439) for day in (1, 3)]
+        loose['rooms'][0]['blackouts'] = [dict(day=day, start=0, end=1439) for day in (0, 2)]
         first = solve_sections(loose, seconds=10)
         self.assertTrue(first['has_solution'], first['diagnostics'])
         self.assertEqual(len(first['planned_sections']), 4)

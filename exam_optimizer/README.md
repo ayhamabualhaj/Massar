@@ -29,7 +29,7 @@ All sections of a course sit the same exam together.
 "midterm": {
   "start_date": "2026-11-15", "end_date": "2026-11-26",
   "duration_minutes": 60, "day_start": "09:00", "day_end": "17:00", "break_minutes": 0,
-  "weekdays_off": [6, 7], "dates_off": [{"date": "2026-11-18", "reason": "يوم وطني"}],
+  "weekdays_off": [5, 6], "dates_off": [{"date": "2026-11-18", "reason": "يوم وطني"}],
   "max_exams_per_day": 2,
   "rooms_busy_with_lectures": true,
   "computer_exams": ["0612112", "0613342"]
@@ -37,7 +37,7 @@ All sections of a course sit the same exam together.
 ```
 
 - **Days:** every day from `start_date` to `end_date`, except the weekdays in `weekdays_off`
-  (1 = Sunday ... 7 = Saturday; Friday and Saturday are off because they are listed) and the
+  (0 = Sunday ... 6 = Saturday; Friday and Saturday are off because they are listed) and the
   single days in `dates_off`, each with its reason.
 - **Times:** `start_times` (for example `["08:30", "10:00", "11:30"]`, the lecture blocks), at
   least one exam length apart, when given; otherwise from `day_start`, one exam plus `break_minutes` apart, while the exam ends by
@@ -70,9 +70,9 @@ When no schedule can keep every rule, nothing is written and the message says wh
 ## What it writes
 
 One folder per profile, `massar_data/output/exam/midterm/` and `massar_data/output/exam/final/`, each with:
-- `exam_schedule.csv`: every exam with its type (computer or paper), date, time and rooms;
-- `rooms.csv`: every room in use at every time, with the exams sharing it (for the invigilators);
-- `students.csv`: every student's exams in time order.
+- `exam_schedule.csv`: every exam with its type (computer or paper), number of students, date, time and rooms;
+- `exam_schedule.json`: the same rows for the backend, without the course name and with days from `0` (Sunday)
+  to `6` (Saturday) (see [massar_data](../massar_data/README.md#exam_schedulejson)).
 
 ## Code
 
@@ -84,7 +84,7 @@ One folder per profile, `massar_data/output/exam/midterm/` and `massar_data/outp
 | `core/solver.py` | the CP-SAT model |
 | `core/rooms.py` | seats each exam in free rooms of its kind once its time is known |
 | `core/checker.py` | checks the finished schedule against every rule |
-| `adapters/` | reads massar_data, writes the CSV files |
+| `adapters/` | reads massar_data, writes the schedule CSV and JSON |
 | [`scripts/exam/`](../scripts/README.md) | the commands (`run_exam.py` runs both) |
 
 Tests: `cd exam_optimizer && ../.venv/bin/python -m unittest discover -s tests`

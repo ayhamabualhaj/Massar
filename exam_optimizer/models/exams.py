@@ -54,7 +54,7 @@ class Room:
 
 @dataclass(frozen=True)
 class Lecture:
-    """A room taken by a lecture every week: the weekday (1 = Sunday) and the minutes it runs."""
+    """A room taken by a lecture every week: the weekday (0 = Sunday) and the minutes it runs."""
 
     room_id: str
     weekday: int

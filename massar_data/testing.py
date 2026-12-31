@@ -31,10 +31,11 @@ SETTINGS = dict(
     difficulty='medium',
     requested_courses=[],
     demanding=[],
-    preferences=[],
+    preferred_days=[],
+    time_window=None,
+    lunch_break=None,
     target_credits=None,
     credit_limits=None,
-    outside_hours=None,
 )
 """The settings of a student with nothing special chosen: every key is required."""
 RULES = dict(current_year=2026, current_semester=1)

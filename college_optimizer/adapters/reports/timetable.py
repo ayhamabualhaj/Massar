@@ -166,8 +166,12 @@ def _proposed_section_rows(data):
     return rows + _room_free_rows(data, majors)
 
 
-def table_rows(data: Data, result: Result, *, include_teacher_ids=False) -> list[Record]:
-    """Export scheduled rows, or explicit demand proposals for failed intake runs."""
+def table_rows(data: Data, result: Result, *, include_ids=False) -> list[Record]:
+    """Export scheduled rows, or explicit demand proposals for failed intake runs.
+
+    ``include_ids`` adds the values the CSV shows as names (``_teacher_id``, ``_room_id``, ``_days``),
+    for the views and :func:`timetable_json`.
+    """
     data, result = saved_pair(data, result)
     if not result.get('has_solution') and result.get('mode', '').startswith('minimum_sections'):
         if data.get('enrollment_projection') or data.get('request_provenance'):
@@ -215,14 +219,59 @@ def table_rows(data: Data, result: Result, *, include_teacher_ids=False) -> list
                 teacher = ctx['teachers'][assignment['teacher_id']]
                 row['المدرس'] = teacher.get('name_ar', teacher['id'])
 
-        if include_teacher_ids:
+        if include_ids:
             row['_teacher_id'] = assignment.get('teacher_id') if assignment else None
+            row['_room_id'] = assignment['room_id'] if assignment else None
+            row['_days'] = pattern['days'] if assignment else []
         rows.append(row)
     activities = _room_free_rows(data, majors)
-    if include_teacher_ids:
+    if include_ids:
         supervisors = {r['section_id']: r['teacher_id'] for r in data.get('supervision', [])}
         rooms_free = (s for s in data['sections'] if s.get('room_free_activity'))
         for row, section in zip(activities, rooms_free, strict=True):
             row['_teacher_id'] = supervisors.get(section['id'])
+            row['_training_supervisor_id'] = _training_supervisor(section)
 
     return sorted(rows + activities, key=lambda row: (row['رقم المادة'], row['الشعبة']))
+
+
+def timetable_json(rows: list[Record], not_offered: list[Record]) -> Record:
+    """The timetable and the courses not offered, for the backend (``timetable.json``).
+
+    ``rows`` come from :func:`table_rows` with ``include_ids``. Teachers and rooms are the IDs in
+    ``massar_data/input/``, and days are numbers from 0 (Sunday) to 6 (Saturday). ``null`` means
+    there is none: no room (online, project, training), no time (project, training) or no seat limit.
+    """
+
+    def number(value):
+        return value if isinstance(value, int) else None
+
+    def time(value):
+        return None if value == '—' else value
+
+    return {
+        'schema_version': 1,
+        'sections': [
+            {
+                'course_code': row['رقم المادة'],
+                'section_number': row['الشعبة'],
+                'teacher_id': row.get('_teacher_id') or row.get('_training_supervisor_id'),
+                'students': number(row['عدد الطلبة']),
+                'max_students': number(row['الحد الأقصى للطلبة']),
+                'start': time(row['من']),
+                'end': time(row['إلى']),
+                'days': sorted(row.get('_days', [])),
+                'room_id': row.get('_room_id'),
+            }
+            for row in rows
+        ],
+        'courses_not_offered': [
+            {
+                'course_code': row['رقم المادة'],
+                'students': number(row['عدد الطلبة']),
+                'reason': row['السبب'],
+                'type': row['الفئة'],
+            }
+            for row in not_offered
+        ],
+    }

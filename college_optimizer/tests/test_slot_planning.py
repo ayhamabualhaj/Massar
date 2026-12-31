@@ -205,9 +205,9 @@ class CompactSlotTests(unittest.TestCase):
 
     def test_alternative_patterns_respect_blackouts(self):
         data = self.data()
-        data['patterns']['Q'] = dict(days=[2, 4], duration=60, starts=[510, 570, 630])
+        data['patterns']['Q'] = dict(days=[1, 3], duration=60, starts=[510, 570, 630])
         data['section_pattern_options'] = {'C_1': ['P', 'Q']}
-        data['rooms'][0]['blackouts'] = [dict(day=1, start=0, end=1440)]
+        data['rooms'][0]['blackouts'] = [dict(day=0, start=0, end=1440)]
         _, effective = self.check(data, 2)
         self.assertTrue(all(s['pattern_id'] == 'Q' for s in effective['sections']))
 
@@ -320,7 +320,9 @@ class CompactSlotTests(unittest.TestCase):
             self.assertTrue(resumed['has_solution'])
             self.assertEqual(resumed['reused_run'], original['run_metadata']['generated_at'])
             self.assertEqual(resumed['assignments'], original['assignments'])
-            self.assertEqual([p.name for p in (directory / 'out').iterdir()], ['timetable.csv'])
+            self.assertEqual(
+                sorted(p.name for p in (directory / 'out').iterdir()), ['timetable.csv', 'timetable.json']
+            )
             self.assertTrue((directory / 'extra information/out/by_major').is_dir())
 
     def test_large_room_cover_allows_extra_sections_when_large_room_is_closed(self):
@@ -331,7 +333,7 @@ class CompactSlotTests(unittest.TestCase):
                 data['rooms'][0],
                 id='BIG',
                 capacity=100,
-                blackouts=[dict(day=day, start=0, end=1440) for day in (1, 3)],
+                blackouts=[dict(day=day, start=0, end=1440) for day in (0, 2)],
             )
         )
         data['groups'] = [dict(id='G', students=94, section_ids=['C_1'], splittable=True)]

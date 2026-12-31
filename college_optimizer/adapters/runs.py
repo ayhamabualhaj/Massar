@@ -21,7 +21,13 @@ except ImportError:  # Windows
 from college_optimizer.adapters.forecast_groups import write_group_reports
 from college_optimizer.adapters.forecast_reports import write_enrollment_reports
 from college_optimizer.adapters.reports.audit import write_audit_reports
-from college_optimizer.adapters.reports.timetable import TABLE_COLUMNS, major_views, table_rows, teacher_views
+from college_optimizer.adapters.reports.timetable import (
+    TABLE_COLUMNS,
+    major_views,
+    table_rows,
+    teacher_views,
+    timetable_json,
+)
 from college_optimizer.core.shared.errors import need
 from college_optimizer.core.shared.not_offered import COLUMNS as NOT_OFFERED_COLUMNS
 from college_optimizer.core.shared.scheduling.checker import check_saved_timetable
@@ -35,6 +41,8 @@ DEFAULT_OUTPUT = output_folder('college')
 
 # The courses the college schedules (massar_data/input/courses.json) that the timetable does not offer, and why.
 NOT_OFFERED = 'courses_not_offered.csv'
+# The timetable and the courses not offered in one file, with IDs in place of names, for the backend.
+TIMETABLE_JSON = 'timetable.json'
 
 
 @contextmanager
@@ -104,7 +112,7 @@ def write_outputs(scenario, result: Result, run_dir: Path) -> Result:
     )
     for issue in result['data_quality']['issues']:
         print(f'Data: {issue["code"]} = {issue["count"]}. {issue["message"]}')
-    rows = table_rows(data, result, include_teacher_ids=True) if result['has_solution'] or demand_run else []
+    rows = table_rows(data, result, include_ids=True) if result['has_solution'] or demand_run else []
     if demand_run:
         result['timetable_export'] = {
             'kind': 'scheduled' if result['has_solution'] else 'unscheduled_capacity_proposals',
@@ -120,6 +128,11 @@ def write_outputs(scenario, result: Result, run_dir: Path) -> Result:
     _write_csv(rows, run_dir / 'timetable.csv', TABLE_COLUMNS)
     if result.get('courses_not_offered') is not None:
         _write_csv(result['courses_not_offered'], run_dir / NOT_OFFERED, NOT_OFFERED_COLUMNS)
+    if result['has_solution']:
+        exported = timetable_json(rows, result.get('courses_not_offered') or [])
+        (run_dir / TIMETABLE_JSON).write_text(
+            json.dumps(exported, ensure_ascii=False, indent=1) + '\n', encoding='utf-8'
+        )
     by_major = run_dir / 'by_major'
     by_major.mkdir(exist_ok=True)
     for program, program_rows in major_views(data, rows).items():
@@ -214,9 +227,12 @@ def _publish_plan(run_dir, out, reports_destination, timetable):
         (run_dir / 'timetable.csv', timetable),
         (run_dir / 'input_snapshot.json', out / 'input_snapshot.json'),
     ]
-    if (run_dir / NOT_OFFERED).is_file():
-        # Published next to the timetable, where the department reads it.
-        pairs.append((run_dir / NOT_OFFERED, timetable.parent / NOT_OFFERED))
+    # Published next to the timetable. Runs from before a file existed do not have it.
+    pairs += [
+        (run_dir / name, timetable.parent / name)
+        for name in (NOT_OFFERED, TIMETABLE_JSON)
+        if (run_dir / name).is_file()
+    ]
     pairs += [(path, out / 'by_major' / path.name) for path in sorted((run_dir / 'by_major').glob('*.csv'))]
     pairs += [
         (path, out / 'by_teacher' / path.name) for path in sorted((run_dir / 'by_teacher').glob('*.csv'))

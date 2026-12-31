@@ -33,10 +33,6 @@ class TermLoad(unittest.TestCase):
         self.assertEqual(shape(load_limits("hard", completed=60)),
                          ((16, 18, 18), (6, 18, 15), (6, 18), True, "regular"))
         self.assertEqual(load_limits("easy", completed=60, remaining=40).rule, "regular")
-        # Chosen university hours shrink the scheduled part; the college share stays.
-        self.assertEqual(load_limits("medium", 60, outside=3).scheduled, (10, 12, 12))
-        self.assertEqual(load_limits("medium", 60, outside=3).college, (6, 15))
-        self.assertEqual(load_limits("medium", 60, outside=12).college, (3, 15))
 
     def test_the_level_does_not_change_first_year_or_final_term(self):
         for level in ("easy", "medium", "hard"):
@@ -70,15 +66,6 @@ class TermLoad(unittest.TestCase):
         self.assertEqual(load_limits("easy", 122, remaining=10).term, (9, 10, 10))
         self.assertEqual(load_limits("easy", 125, remaining=7).term, (7, 7, 7))
 
-    def test_university_hours_take_their_share_of_the_term(self):
-        self.assertEqual(load_limits("medium", 0, outside=3).scheduled, (6, 9, 9))
-        self.assertEqual(load_limits("medium", 0, outside=6).scheduled, (3, 6, 6))
-        self.assertEqual(load_limits("medium", 0, outside=6).college, (3, 9))
-        self.assertEqual(load_limits("medium", 111, remaining=21, outside=6).scheduled,
-                         (3, 15, 15))
-        with self.assertRaises(ValueError):
-            load_limits("medium", 0, outside=12)
-
     def test_suggested_university_hours_fill_the_term(self):
         first = resolve_load(profile(), completed=0)
         self.assertEqual([outside_suggestion(first, c) for c in (3, 6, 9, 12)], [9, 6, 3, 0])
@@ -86,8 +73,6 @@ class TermLoad(unittest.TestCase):
         # Medium is 13-15: 13 scheduled hours already fit, and one more 3-hour course would pass 15.
         self.assertEqual([outside_suggestion(regular, c) for c in (9, 13, 15, 16, 18)],
                          [6, 0, 0, 0, 0])
-        chosen = resolve_load(profile(outside_hours=3), completed=0)
-        self.assertEqual(outside_suggestion(chosen, 9), 3)
 
     def test_resolve_uses_earned_hours_and_checks_target(self):
         req = resolve_load(profile(), completed=0)
@@ -101,8 +86,8 @@ class TermLoad(unittest.TestCase):
             resolve_load(profile({"target_credits": 12}), completed=0)
 
     def test_first_year_retakes_a_failed_related_course(self):
-        table = timetable(section("A", 1, 1, 500, 560), section("B", 1, 2, 500, 560),
-                          section("R", 1, 3, 500, 560))
+        table = timetable(section("A", 1, 0, 500, 560), section("B", 1, 1, 500, 560),
+                          section("R", 1, 2, 500, 560))
         table = replace(table, course_types={"R": "related"})
         def courses(history):
             result = plan(table, parse_request({"program_id": "T", "previously_enrolled": history, **SETTINGS}))
@@ -115,12 +100,9 @@ class TermLoad(unittest.TestCase):
         self.assertIs(resolve_load(req, completed=111), req)
         # A withdrawal is recorded as "failed"; there is no separate status.
         withdrawn = [{"course_code": "0612112", "status": "withdrawn"}]
-        for bad in (dict(remaining_hours=0), dict(outside_hours=-1),
-                    dict(previously_enrolled=withdrawn)):
+        for bad in (dict(remaining_hours=0), dict(previously_enrolled=withdrawn)):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 profile(**bad)
-        with self.assertRaises(ValueError):
-            profile({"credit_limits": {"min": 9, "max": 18}}, outside_hours=3)
 
 
 if __name__ == "__main__":

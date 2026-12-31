@@ -1,7 +1,7 @@
 """Which days of a period have exams, and the times an exam can start on them.
 
-Days are numbered as everywhere in massar_data: 1 = Sunday ... 7 = Saturday. A weekday is off
-only when the period lists it in weekdays_off; exams.json lists Friday (6) and Saturday (7).
+Days are numbered as everywhere in massar_data: 0 = Sunday ... 6 = Saturday. A weekday is off
+only when the period lists it in weekdays_off; exams.json lists Friday (5) and Saturday (6).
 """
 
 from datetime import date, timedelta
@@ -9,12 +9,12 @@ from datetime import date, timedelta
 from exam_optimizer.models.exams import Slot
 from massar_data.models.contract import ExamProfile
 
-DAY_NAMES = ('', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت')
+DAY_NAMES = ('الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت')
 
 
 def weekday(day: date) -> int:
-    """1 = Sunday ... 7 = Saturday."""
-    return day.isoweekday() % 7 + 1
+    """0 = Sunday ... 6 = Saturday."""
+    return day.isoweekday() % 7
 
 
 def minutes(clock: str) -> int:

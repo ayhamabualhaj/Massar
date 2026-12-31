@@ -10,7 +10,7 @@ published college timetable gets one exam, sat by the students the confirmed cou
 Computer exams go to labs and paper exams to classrooms; several exams may share a time and a
 room. Planning a profile again keeps the times already in its saved schedule wherever the rules
 allow, so announced dates do not change; --new plans from scratch. The results go to massar_data/output/exam/<profile>/:
-exam_schedule.csv, rooms.csv and students.csv.
+exam_schedule.csv, every exam with its time and rooms, and exam_schedule.json, the same for the backend.
 """
 
 import argparse
@@ -112,8 +112,7 @@ def main(argv=None) -> int:
             print(f'  {problem}', file=sys.stderr)
         return 1
     schedule = outputs.write_schedule(args.profile, placements)
-    by_room = outputs.write_rooms(args.profile, placements, room_list)
-    per_student = outputs.write_students(args.profile, placements, lists)
+    exported = outputs.write_schedule_json(args.profile, placements)
     quality = 'best possible' if solution.optimal else 'best found within the limits'
     if keep:
         quality += ', keeping the saved times'
@@ -126,8 +125,7 @@ def main(argv=None) -> int:
         for code in solution.moved:
             print(f'  {code}: was {" ".join(saved[code])}')
     print(f'Schedule: {schedule}')
-    print(f'Rooms: {by_room}')
-    print(f'Per student: {per_student}')
+    print(f'For the backend: {exported}')
     return 0
 
 

@@ -11,31 +11,31 @@ WEEKS = dict(start_date='2027-01-10', end_date='2027-01-23', duration_minutes=60
 
 
 def period(**fields):
-    """A 60-minute period with Friday (6) and Saturday (7) off, as in exams.json, unless the fields say otherwise."""
-    return ExamProfile.model_validate({**WEEKS, 'weekdays_off': [6, 7], **fields})
+    """A 60-minute period with Friday (5) and Saturday (6) off, as in exams.json, unless the fields say otherwise."""
+    return ExamProfile.model_validate({**WEEKS, 'weekdays_off': [5, 6], **fields})
 
 
 class ExamDays(unittest.TestCase):
     def test_sunday_to_thursday_by_default(self):
         days = calendar.exam_days(period())
         self.assertEqual(len(days), 10)
-        self.assertEqual({calendar.weekday(day) for day in days}, {1, 2, 3, 4, 5})
+        self.assertEqual({calendar.weekday(day) for day in days}, {0, 1, 2, 3, 4})
 
     def test_saturday_is_an_exam_day_when_not_listed(self):
-        days = calendar.exam_days(period(weekdays_off=[6]))
+        days = calendar.exam_days(period(weekdays_off=[5]))
         self.assertIn(date(2027, 1, 16), days)
         self.assertNotIn(date(2027, 1, 15), days)  # Friday, still listed
 
     def test_friday_is_off_only_when_listed(self):
-        self.assertIn(date(2027, 1, 15), calendar.exam_days(period(weekdays_off=[7])))
+        self.assertIn(date(2027, 1, 15), calendar.exam_days(period(weekdays_off=[6])))
         self.assertEqual(
             calendar.day_off_reason(period(), date(2027, 1, 15)), 'الجمعة is off for the whole period'
         )
 
     def test_weekday_off_for_the_whole_period(self):
-        days = calendar.exam_days(period(weekdays_off=[3, 6, 7]))  # every Tuesday, Friday and Saturday
+        days = calendar.exam_days(period(weekdays_off=[2, 5, 6]))  # every Tuesday, Friday and Saturday
         self.assertEqual(len(days), 8)
-        self.assertNotIn(3, {calendar.weekday(day) for day in days})
+        self.assertNotIn(2, {calendar.weekday(day) for day in days})
 
     def test_single_day_off_with_its_reason(self):
         holiday = period(dates_off=[dict(date='2027-01-12', reason='عطلة رسمية')])
@@ -60,7 +60,7 @@ class PeriodChecks(unittest.TestCase):
             dict(dates_off=[dict(date='2027-01-12', reason='x'), dict(date='2027-01-12', reason='y')]),
             dict(weekdays_off=[2, 2]),
             dict(day_start='09:00', day_end='09:30'),
-            dict(weekdays_off=[8]),
+            dict(weekdays_off=[7]),
         ):
             with self.subTest(fields=fields), self.assertRaises(ValidationError):
                 ExamProfile.model_validate(dict(WEEKS, **fields))

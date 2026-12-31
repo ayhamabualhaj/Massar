@@ -19,7 +19,9 @@ from massar_data.core import views
 from massar_data.testing import SETTINGS, using_input, write_input
 from massar_data.testing import student as student_record
 from student_optimizer import load_university_timetable, parse_request, plan
+from student_optimizer.adapters.catalog import teacher_and_room_ids
 from student_optimizer.adapters.students import read_students
+from student_optimizer.adapters.table import schedule_json
 from student_optimizer.adapters.university import (
     COLUMNS,
     DAY_NAMES,
@@ -61,7 +63,7 @@ def college_row(**fields):
     """One row of a college timetable.csv: the lab, section 1, Monday 08:20-09:20 by default."""
     return {"رقم المادة": "0000001", "اسم المادة": "مختبر", "المدرس": "مدرس تجريبي", "الشعبة": "1",
             "عدد الطلبة": "12", "الحد الأقصى للطلبة": "30", "من": "08:20", "إلى": "09:20",
-            "الأيام": DAY_NAMES[2], "القاعة": "مختبر الحاسوب", "مكان التدريس": IT_LOCATION,
+            "الأيام": DAY_NAMES[1], "القاعة": "مختبر الحاسوب", "مكان التدريس": IT_LOCATION,
             "ملاحظات": "", "الفئة": "all", **fields}
 
 
@@ -88,8 +90,7 @@ class InputAndOutput(unittest.TestCase):
         self.enterContext(patch("scripts.student.run_student.university_timetable", self.build))
         # A new student of write_input's plan CS, which holds every course.
         self.row = {"program_id": "CS", "previously_enrolled": [], **SETTINGS, "requested_courses": ["0000001"],
-                    "credit_limits": {"min": 0, "max": 2},
-                    "preferences": [{"kind": "fewest_campus_days"}, {"kind": "short_gaps"}]}
+                    "credit_limits": {"min": 0, "max": 2}}
 
     def save(self, rows=None):
         write_college(self.college_csv, self.rows if rows is None else rows)
@@ -108,7 +109,7 @@ class InputAndOutput(unittest.TestCase):
         s, = self.load().sections["0000001"]
         self.assertEqual((s.building, s.planned_size, s.kind), ("it_college", 12, "lab"))
         self.assertEqual((s.teacher_name, s.room_name), ("مدرس تجريبي", "مختبر الحاسوب"))
-        self.assertEqual([(m.day, m.start, m.end) for m in s.meetings], [(2, 500, 560)])
+        self.assertEqual([(m.day, m.start, m.end) for m in s.meetings], [(1, 500, 560)])
 
     def test_external_building_and_online_contract(self):
         for fields, building, delivery in [
@@ -123,16 +124,16 @@ class InputAndOutput(unittest.TestCase):
         from student_optimizer.adapters.table import write_table
 
         expected = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"]
-        request = parse_request(dict(self.row, preferences=[{"kind": "days_off", "days": [1]}]))
+        request = parse_request(dict(self.row, preferred_days=[1, 2, 3, 4, 5, 6]))
         # One section meeting every weekday, each at its own time.
-        self.save([college_row(من=clock(420 + d * 60), إلى=clock(480 + d * 60), الأيام=DAY_NAMES[d])
-                   for d in range(1, 8)])
+        self.save([college_row(من=clock(480 + d * 60), إلى=clock(540 + d * 60), الأيام=DAY_NAMES[d])
+                   for d in range(7)])
         result = plan(self.load(), request)
         schedule, = result["options"]
         week = schedule["week"]
-        self.assertEqual(schedule["campus_days"], list(range(1, 8)))
+        self.assertEqual(schedule["campus_days"], list(range(7)))
         self.assertEqual([(m["day"], m["start"]) for m in week],
-                         [(d, 480 + (d - 1) * 60) for d in range(1, 8)])
+                         [(d, 480 + d * 60) for d in range(7)])
         self.assertEqual(list(schedule["sections"][0]["meetings"]), [
             {"day": m["day"], "start": m["start"], "end": m["end"]} for m in week])
         self.assertIn("الأحد", schedule["preferences"][0]["explanation"])
@@ -158,8 +159,7 @@ class InputAndOutput(unittest.TestCase):
         for changes in [dict(requested_courses=[1]),
                         dict(requested_courses=["0000001", "0000001"]),
                         dict(previously_enrolled=["0000001"]), dict(difficulty="advanced"),
-                        dict(preferences={"kind": "short_gaps"}),
-                        dict(preferences=[{"kind": "short_gaps"}] * 2),
+                        dict(time_window="08:00"),
                         dict(credit_limits={"min": False, "max": 2})]:
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 parse_request(dict(self.row, **changes))
@@ -191,7 +191,7 @@ class InputAndOutput(unittest.TestCase):
     def test_default_csv_table_and_failed_request(self):
         self.write_input([LAB, dict(code="0000002", name="مشروع", credit_hours=1, kind="graduation_project",
                                     scheduled_by_college=True, offered=True)])
-        self.rows += [college_row(الشعبة="2", القاعة="Online", الأيام=DAY_NAMES[1],
+        self.rows += [college_row(الشعبة="2", القاعة="Online", الأيام=DAY_NAMES[0],
                                   من="10:00", إلى="11:00"),
                       # The graduation project: a room-free activity with no time.
                       college_row(**{"رقم المادة": "0000002", "اسم المادة": "مشروع", "من": NONE,
@@ -215,13 +215,15 @@ class InputAndOutput(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
             self.assertFalse((self.work / "output").exists())  # Nothing is written into the code folder.
             self.assertEqual(sorted(p.name for p in path.parent.iterdir()),
-                             ["confirmed_courses.csv", "course_requests.json", "eligible_courses.csv",
-                              "student_schedule.csv"])
+                             ["confirmed_courses.csv", "course_requests.json",
+                              "student_schedule.csv", "student_schedule.json"])
+            exported = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
             with path.open(encoding="utf-8-sig", newline="") as stream:
                 rows = list(csv.DictReader(stream))
             if expected:
                 self.assertEqual(len(rows), 1)
                 self.assertTrue(rows[0]["التفاصيل"])
+                self.assertEqual(exported, rows)  # The reason, not an old schedule.
                 continue
             self.assertNotIn("الخيار", rows[0])
             self.assertIn("2", rows.pop()["المادة"])  # Closing total row.
@@ -229,6 +231,27 @@ class InputAndOutput(unittest.TestCase):
             self.assertEqual((rows[0]["الايام"], rows[0]["القاعة"]), ("أحد", "Online"))
             self.assertEqual((rows[0]["من"], rows[0]["الى"]), ("10:00", "11:00"))
             self.assertEqual((rows[1]["الايام"], rows[1]["من"]), (NONE, NONE))
+            self.assertEqual([list(r) for r in exported],
+                             [["رقم المادة", "الشعبة", "المدرس", "من", "الى", "الايام", "القاعة"]] * 2)
+            self.assertEqual((exported[0]["الايام"], exported[0]["القاعة"]), ([0], "Online"))
+            self.assertEqual((exported[1]["الايام"], exported[1]["من"], exported[1]["القاعة"]), ([], None, None))
+
+    def test_a_shared_teacher_name_has_no_id(self):
+        others = [dict(TEACHER, teacher_id=i, name=n) for i, n in [("t2", "مشترك"), ("t3", "مشترك")]]
+        write_input(self.input, courses=[LAB], rooms=[ROOM], teachers=[TEACHER, *others])
+        self.assertEqual(teacher_and_room_ids(), ({"مدرس تجريبي": "t1"}, {"مختبر الحاسوب": "r1"}))
+
+    def test_schedule_json_uses_ids(self):
+        section = dict(code="0000001", name="مختبر", number=2, delivery="in_person", category="تخصص إجباري",
+                       teacher_name="مدرس تجريبي", room_name="مختبر الحاسوب",
+                       meetings=[dict(day=day, start=600, end=660) for day in (0, 6)])
+        outside = dict(section, code="0000002", teacher_name="غير محدد", room_name="قاعة العلوم")
+        result = dict(status="ok", options=[dict(sections=[section, outside])])
+        first, second = schedule_json(result, {"مدرس تجريبي": "t1"}, {"مختبر الحاسوب": "r1"})
+        self.assertEqual(first, {"رقم المادة": "0000001", "الشعبة": 2, "المدرس": "t1", "من": "10:00",
+                                 "الى": "11:00", "الايام": [0, 6], "القاعة": "r1"})
+        # Outside the college there are no IDs: the text stays.
+        self.assertEqual((second["المدرس"], second["القاعة"]), ("غير محدد", "قاعة العلوم"))
 
     def test_warns_when_the_students_changed_after_the_timetable(self):
         built = self.college_csv.stat().st_mtime
@@ -244,7 +267,7 @@ class InputAndOutput(unittest.TestCase):
                 with using_input(self.input):
                     self.assertEqual(students_changed_since(self.college_csv), expected)
 
-    def test_eligibility_csv_with_and_without_a_feasible_schedule(self):
+    def test_eligibility_with_and_without_a_feasible_schedule(self):
         courses = [dict(code=c, name=n, credit_hours=1, scheduled_by_college=True, offered=True) for c, n in
                    [("0000001", "مختبر"), ("0000002", "محاضرة"), ("0000003", "مادة غير مطروحة")]]
         plan = [dict(code=c["code"], category="كلية إجباري") for c in courses]
@@ -256,29 +279,23 @@ class InputAndOutput(unittest.TestCase):
         source = self.work / "request.json"
         args = ["--request", str(source)]
         profile = {"program_id": "CS", "previously_enrolled": [], **SETTINGS, "credit_limits": {"min": 1, "max": 1}}
-        path = self.work / "student_output/eligible_courses.csv"
-        for row, status in [(profile, 0), (dict(profile, requested_courses=["0000001"]), 1), ({}, 2)]:
+        output = self.work / "result.json"
+        args += ["--output", str(output)]
+        for row, status in [(profile, 0), (dict(profile, requested_courses=["0000001"]), 1)]:
             write(source, row)
-            with patch("scripts.student.run_student.STUDENT_OUTPUT", self.work / "student_output"), \
-                    redirect_stdout(io.StringIO()):
-                with redirect_stderr(io.StringIO()):
-                    self.assertEqual(main(args), status)
-            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
-            with path.open(encoding="utf-8-sig", newline="") as stream:
-                rows = list(csv.DictReader(stream))
-            if status == 2:
-                self.assertEqual(list(rows[0]), ["الحالة"])
-                continue
-            self.assertEqual([r["رقم المادة"] for r in rows], ["0000001", "0000002", "0000003"])
-            self.assertEqual(rows[0]["مواد يجب تسجيلها معها"], "محاضرة (0000002)")
-            self.assertEqual(rows[0]["ضمن الجدول المقترح"], "لا")
-            self.assertEqual(rows[1]["ضمن الجدول المقترح"], "نعم" if status == 0 else "لا")
+            self.assertEqual(self.run_main(args)[0], status)
+            result = json.loads(output.read_text(encoding="utf-8"))
+            enrollment = result["enrollment"]
+            self.assertEqual(enrollment["offered_eligible_courses"], ["0000001", "0000002"])
+            self.assertEqual(enrollment["concurrent_requirements"], {"0000001": ["0000002"]})
             # Eligible, but the timetable has no section of it this term.
-            self.assertEqual(rows[2]["ضمن الجدول المقترح"], "غير مطروحة هذا الفصل")
+            self.assertEqual(enrollment["not_offered_courses"], ["0000003"])
+            chosen = [s["code"] for option in result["options"] for s in option["sections"]]
+            self.assertEqual(chosen, ["0000002"] if status == 0 else [])
 
     def test_each_student_brings_their_own_settings(self):
         own = {**SETTINGS, "difficulty": "hard", "credit_limits": {"min": 0, "max": 3}, "requested_courses": ["0000001"],
-               "preferences": [{"kind": "time_window", "start": "08:00"}, {"kind": "days_off", "days": [2]}]}
+               "preferred_days": [0], "time_window": {"start": "08:00"}}
         students = [student_record("S1", **own), student_record("S2")]
         write_input(self.input, courses=[LAB], students=students, rooms=[ROOM], teachers=[TEACHER])
         # The records stay without the settings, so the college's demand and the timetable
@@ -292,9 +309,9 @@ class InputAndOutput(unittest.TestCase):
             self.assertEqual(result["difficulty"], level)
             item, = result["options"]
             prefs = item["preferences"]
-            self.assertEqual([p["kind"] for p in prefs[:2]], ["time_window", "days_off"])
-            self.assertTrue(prefs[0]["met"])
-            self.assertFalse(prefs[1]["met"])  # The lab meets on Monday.
+            self.assertEqual([p["kind"] for p in prefs[:2]], ["preferred_days", "time_window"])
+            self.assertFalse(prefs[0]["met"])  # The lab meets on Monday.
+            self.assertTrue(prefs[1]["met"])
 
     def test_a_student_file_carries_settings_the_same_way(self):
         source, output = self.work / "request.json", self.work / "result.json"
@@ -334,23 +351,26 @@ class InputAndOutput(unittest.TestCase):
                 self.load_student(record)
 
     def test_null_only_where_it_has_a_meaning(self):
-        for name in ("target_credits", "credit_limits", "outside_hours"):
+        for name in ("time_window", "lunch_break", "target_credits", "credit_limits"):
             with self.subTest(allowed=name):
                 data = self.load_student(student_record(**{name: None}))
                 self.assertIsNone(views.student_settings(data)["S1"][name])
-        for name in ("difficulty", "requested_courses", "demanding", "preferences"):
+        for name in ("difficulty", "requested_courses", "demanding", "preferred_days"):
             with self.subTest(refused=name), \
                     self.assertRaisesRegex(InputError, rf"students\.0\.settings\.{name}: "):
                 self.load_student(student_record(**{name: None}))
-        wishes = [{"kind": "days_off", "days": [5]}, {"kind": "time_window", "end": "14:00"},
-                  {"kind": "max_day_span", "minutes": 300}]
-        data = self.load_student(student_record(preferences=wishes))
-        self.assertEqual(views.student_settings(data)["S1"]["preferences"], wishes)
-        for name in ("days", "start", "end", "minutes", "enabled"):
-            wish = {"kind": "short_gaps", name: None}
-            with self.subTest(preference=name), \
-                    self.assertRaisesRegex(InputError, rf"settings\.preferences\.0\.{name}"):
-                self.load_student(student_record(preferences=[wish]))
+        wishes = dict(preferred_days=[1, 3], time_window={"end": "14:00"},
+                      lunch_break={"start": "12:00", "end": "14:00", "minutes": 45})
+        data = self.load_student(student_record(**wishes))
+        self.assertEqual({k: views.student_settings(data)["S1"][k] for k in wishes}, wishes)
+        for name, field in (("time_window", "start"), ("time_window", "end"), ("lunch_break", "minutes")):
+            wish = {"start": "12:00", "end": "14:00", field: None}
+            with self.subTest(wish=name, field=field), \
+                    self.assertRaisesRegex(InputError, rf"settings\.{name}\.{field}"):
+                self.load_student(student_record(**{name: wish}))
+        for removed in (dict(preferences=[]), dict(outside_hours=None)):
+            with self.subTest(removed), self.assertRaises(InputError):
+                self.load_student(student_record(**removed))
 
     def test_the_planner_never_fills_in_a_setting(self):
         for name in SETTINGS:
@@ -360,14 +380,14 @@ class InputAndOutput(unittest.TestCase):
             # The one-run pace does not stand in for a missing setting either.
             with self.subTest(missing=name), self.assertRaisesRegex(ValueError, f"ناقصة: {name}"):
                 parse_request(row, difficulty="easy")
-        for name in ("difficulty", "requested_courses", "demanding", "preferences"):
+        for name in ("difficulty", "requested_courses", "demanding", "preferred_days"):
             with self.subTest(null=name), self.assertRaisesRegex(ValueError, f"null: {name}"):
                 parse_request(dict(self.row, **{name: None}))
-        for name in ("target_credits", "credit_limits", "outside_hours"):
+        for name in ("time_window", "lunch_break", "target_credits", "credit_limits"):
             with self.subTest(allowed=name):
                 parse_request(dict(self.row, **{name: None}))
         with self.assertRaises(ValueError):
-            parse_request(dict(self.row, preferences=[{"kind": "days_off", "days": None}]))
+            parse_request(dict(self.row, time_window={"start": None}))
 
     def test_a_request_file_needs_every_setting(self):
         source, output = self.work / "request.json", self.work / "result.json"
@@ -383,7 +403,7 @@ class InputAndOutput(unittest.TestCase):
     def test_the_college_ignores_personal_settings(self):
         record = {"program_id": "CS", "previously_enrolled": []}
         self.assertEqual(NEUTRAL_SETTINGS, SETTINGS)
-        own = dict(record, **{**SETTINGS, "difficulty": "hard", "requested_courses": ["0000001"], "outside_hours": 3})
+        own = dict(record, **{**SETTINGS, "difficulty": "hard", "requested_courses": ["0000001"], "target_credits": 3})
         self.assertEqual(neutral_request(own), neutral_request(record))
         self.assertEqual(neutral_request(own, ["0000002"]).courses, ("0000002",))
 
@@ -430,12 +450,10 @@ class PublishedTimetable(unittest.TestCase):
         self.assertTrue(any(s.kind == "lab" for ss in table.sections.values() for s in ss))
         self.assertTrue(any(s.delivery == "online" for ss in table.sections.values() for s in ss))
         # Use actual candidates; the particular offered codes may change next term.
-        preferences = [{"kind": "lighter_days"}, {"kind": "short_gaps"}]
         for courses in combinations(multiples, 2):
             # A study plan holding just these two courses, so the planner picks only them.
             planned = with_program(table, courses)
-            req = parse_request(student(courses, credit_limits={"min": 0, "max": 18},
-                                        preferences=preferences))
+            req = parse_request(student(courses, credit_limits={"min": 0, "max": 18}))
             result = plan(planned, req)
             if result["options"]:
                 break

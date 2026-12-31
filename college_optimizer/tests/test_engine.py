@@ -27,7 +27,7 @@ def fixture(starts=None, online=False):
         'rooms': [{'id': 'R', 'name_ar': 'قاعة', 'type': 'classroom', 'capacity': 30, 'blackouts': []}],
         'patterns': {
             'P': {
-                'days': [1, 3, 5],
+                'days': [0, 2, 4],
                 'duration': 60,
                 'starts': starts if starts is not None else [510, 570, 810],
             }
@@ -103,8 +103,8 @@ class EngineTests(unittest.TestCase):
     def test_blackout_and_union(self):
         d = fixture()
         d['rooms'][0]['blackouts'] = [
-            {'day': 1, 'start': 510, 'end': 550},
-            {'day': 1, 'start': 540, 'end': 570},
+            {'day': 0, 'start': 510, 'end': 550},
+            {'day': 0, 'start': 540, 'end': 570},
         ]
         r = solve(d)
         self.assertTrue(r['has_solution'])
@@ -132,7 +132,7 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(r['has_solution'])
         self.assertEqual({a['start'] for a in r['assignments']}, {510, 570})
         for a in r['assignments']:
-            self.assertEqual([m['day'] for m in a['meetings']], [1, 3, 5])
+            self.assertEqual([m['day'] for m in a['meetings']], [0, 2, 4])
             self.assertEqual(len({m['start'] for m in a['meetings']}), 1)
 
     def test_group_counts_cannot_exceed_enrollment(self):
@@ -147,7 +147,7 @@ class EngineTests(unittest.TestCase):
             lambda d: d.update(teachers_enabled=True),
             lambda d: d['groups'][0]['section_ids'].append('MISSING'),
             lambda d: d['rooms'][0].update(capacity=True),
-            lambda d: d['patterns']['P']['days'].append(1),
+            lambda d: d['patterns']['P']['days'].append(0),
             lambda d: d['sections'].append(d['sections'][0]),
         ]
         for change in mutations:

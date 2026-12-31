@@ -26,9 +26,9 @@ def setUpModule():
 class RegistrationRepairTests(unittest.TestCase):
     def test_approved_alternative_is_preserved_and_can_be_scheduled(self):
         data = fixture((20,), capacity=30)
-        data['patterns']['Q'] = dict(days=[2, 4], duration=60, starts=[510])
+        data['patterns']['Q'] = dict(days=[1, 3], duration=60, starts=[510])
         data['section_pattern_options'] = {'C_1': ['P', 'Q']}
-        data['rooms'][0]['blackouts'] = [dict(day=1, start=0, end=1440)]
+        data['rooms'][0]['blackouts'] = [dict(day=0, start=0, end=1440)]
         requests = with_course_requests(data, [dict(id='R', students=20, course_codes=['C'])])
         self.assertEqual(next(iter(requests['section_pattern_options'].values())), ['P', 'Q'])
         result = solve(requests, seconds=3, optimize=False)
@@ -37,7 +37,7 @@ class RegistrationRepairTests(unittest.TestCase):
 
     def test_bad_original_pattern_option_is_not_silently_discarded(self):
         data = fixture((20,), capacity=30)
-        data['patterns']['BAD'] = dict(days=[2], duration=60, starts=[510])
+        data['patterns']['BAD'] = dict(days=[1], duration=60, starts=[510])
         data['section_pattern_options'] = {'C_1': ['BAD']}
         with self.assertRaises(InputError):
             with_course_requests(data, [dict(id='R', students=20, course_codes=['C'])])

@@ -10,8 +10,8 @@ from student_optimizer.core.checker import verify
 
 class RegistrationProfile(unittest.TestCase):
     def setUp(self):
-        self.table = timetable(section("A", 1, 1, 540, 600), section("B", 1, 1, 540, 600),
-                               section("C", 1, 2, 540, 600), section("D", 1, 3, 540, 600))
+        self.table = timetable(section("A", 1, 0, 540, 600), section("B", 1, 0, 540, 600),
+                               section("C", 1, 1, 540, 600), section("D", 1, 2, 540, 600))
         # OFF is in the study plan but has no section this term.
         self.table.credits["OFF"], self.table.names["OFF"] = 3, "غير مطروحة"
         self.table.programs[TEST_PROGRAM]["OFF"] = plan_row(self.table, "OFF")
@@ -42,7 +42,7 @@ class RegistrationProfile(unittest.TestCase):
 
     def test_preferences_choose_between_courses_and_target_is_soft(self):
         cfg = dict(self.settings, target_credits=8,
-                   preferences=[dict(kind="days_off", days=[2])])
+                   preferred_days=[0, 2])
         new = student([])  # No record: A, B, C, D are all eligible.
         result = plan(self.table, parse_request({**new, **cfg}))
         self.assertEqual(result["total_credits"], 9)

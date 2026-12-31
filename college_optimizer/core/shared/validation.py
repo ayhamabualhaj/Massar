@@ -51,7 +51,7 @@ def _validate_rooms(rooms):
         for blackout in room.get('blackouts', []):
             need(
                 isinstance(blackout, dict)
-                and whole(blackout.get('day'), 1, 7)
+                and whole(blackout.get('day'), 0, 6)
                 and whole(blackout.get('start'))
                 and whole(blackout.get('end'))
                 and blackout['start'] < blackout['end'],
@@ -87,7 +87,7 @@ def _validate_patterns(patterns):
         starts = pattern.get('starts')
         duration = pattern.get('duration')
         need(
-            isinstance(days, list) and days and all(whole(day, 1, 7) for day in days),
+            isinstance(days, list) and days and all(whole(day, 0, 6) for day in days),
             f'{pattern_id}: invalid days.',
         )
         need(len(days) == len(set(days)), f'{pattern_id}: duplicate days.')

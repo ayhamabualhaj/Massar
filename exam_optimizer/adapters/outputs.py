@@ -1,31 +1,42 @@
 """Write the exam schedule into massar_data/output/exam/<profile>/: one folder per profile (midterm, final...)."""
 
 import csv
+import io
+import json
 import os
 import tempfile
-from collections import defaultdict
 from pathlib import Path
 
 from exam_optimizer.core.calendar import DAY_NAMES, clock, weekday
-from exam_optimizer.models.exams import Placement, Room
+from exam_optimizer.models.exams import Placement
 from massar_data import output_folder
 
 OUTPUT = output_folder('exam')
 SCHEDULE = 'exam_schedule.csv'
+SCHEDULE_JSON = 'exam_schedule.json'
 OLD_SCHEDULE = 'schedule.csv'
 """The schedule's name before it was renamed: still read, so exams announced from it keep their times."""
+COLUMNS = [
+    'رقم المادة',
+    'اسم المادة',
+    'نوع الامتحان',
+    'عدد الطلبة',
+    'التاريخ',
+    'اليوم',
+    'من',
+    'إلى',
+    'القاعات',
+]
 EXAM_KIND = {True: 'حاسوب', False: 'ورقي'}
 
 
-def _write(path: Path, header: list[str], rows: list[list]) -> Path:
-    """Write the CSV next to its place and swap it in, so a reader never sees half a file."""
+def _write(path: Path, text: str, encoding: str = 'utf-8') -> Path:
+    """Write the file next to its place and swap it in, so a reader never sees half a file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f'.{path.name}.', suffix='.tmp')
     try:
-        with os.fdopen(handle, 'w', encoding='utf-8-sig', newline='') as stream:
-            writer = csv.writer(stream, lineterminator='\n')
-            writer.writerow(header)
-            writer.writerows(rows)
+        with os.fdopen(handle, 'w', encoding=encoding, newline='') as stream:
+            stream.write(text)
         os.chmod(temporary, 0o644)  # A normal readable file, like the student side's.
         os.replace(temporary, path)
     except BaseException:
@@ -49,66 +60,48 @@ def _when(slot) -> list[str]:
     return [slot.day.isoformat(), DAY_NAMES[weekday(slot.day)], clock(slot.start), clock(slot.end)]
 
 
+def schedule_rows(placements: list[Placement]) -> list[dict]:
+    """The exam schedule, one row per exam in time order, with the CSV's columns."""
+    rows = []
+    for p in placements:
+        day, day_name, start, end = _when(p.slot)
+        rows.append(
+            {
+                'رقم المادة': p.exam.code,
+                'اسم المادة': p.exam.name,
+                'نوع الامتحان': EXAM_KIND[p.exam.computer],
+                'عدد الطلبة': p.exam.students,
+                'التاريخ': day,
+                'اليوم': day_name,
+                'من': start,
+                'إلى': end,
+                'القاعات': '، '.join(f'{share.room_name} ({share.students})' for share in p.rooms),
+            }
+        )
+    return rows
+
+
+def schedule_json(placements: list[Placement]) -> list[dict]:
+    """The CSV's rows without the course name, and the day as a number from 0 (Sunday) to 6 (Saturday)."""
+    rows = schedule_rows(placements)
+    for row, p in zip(rows, placements, strict=True):
+        del row['اسم المادة']
+        row['اليوم'] = weekday(p.slot.day)
+    return rows
+
+
 def write_schedule(profile: str, placements: list[Placement], folder: Path = OUTPUT) -> Path:
-    """``<profile>/exam_schedule.csv``: one row per exam, in time order. It replaces the old name's file."""
-    rows = [
-        [
-            p.exam.code,
-            p.exam.name,
-            EXAM_KIND[p.exam.computer],
-            p.exam.students,
-            *_when(p.slot),
-            '، '.join(f'{share.room_name} ({share.students})' for share in p.rooms),
-        ]
-        for p in placements
-    ]
-    header = [
-        'رقم المادة',
-        'اسم المادة',
-        'نوع الامتحان',
-        'عدد الطلبة',
-        'التاريخ',
-        'اليوم',
-        'من',
-        'إلى',
-        'القاعات',
-    ]
-    path = _write(folder / profile / SCHEDULE, header, rows)
+    """``<profile>/exam_schedule.csv``: :func:`schedule_rows`. It replaces the old name's file."""
+    text = io.StringIO(newline='')
+    writer = csv.writer(text, lineterminator='\n')
+    writer.writerow(COLUMNS)
+    writer.writerows(row.values() for row in schedule_rows(placements))
+    path = _write(folder / profile / SCHEDULE, text.getvalue(), 'utf-8-sig')
     (folder / profile / OLD_SCHEDULE).unlink(missing_ok=True)
     return path
 
 
-def write_rooms(profile: str, placements: list[Placement], rooms: list[Room], folder: Path = OUTPUT) -> Path:
-    """``<profile>/rooms.csv``: every room in use at every time, with the exams sharing it."""
-    capacity = {room.room_id: room.capacity for room in rooms}
-    used = defaultdict(list)
-    for p in placements:
-        for share in p.rooms:
-            used[p.slot.index, share.room_id].append((p, share))
-    rows = []
-    for (_, room_id), shares in sorted(used.items()):
-        slot = shares[0][0].slot
-        rows.append(
-            [
-                *_when(slot),
-                shares[0][1].room_name,
-                capacity[room_id],
-                sum(share.students for _, share in shares),
-                '، '.join(f'{p.exam.code} {p.exam.name} ({share.students})' for p, share in shares),
-            ]
-        )
-    header = ['التاريخ', 'اليوم', 'من', 'إلى', 'القاعة', 'السعة', 'عدد الطلبة', 'الامتحانات']
-    return _write(folder / profile / 'rooms.csv', header, rows)
-
-
-def write_students(
-    profile: str, placements: list[Placement], lists: dict[str, tuple[str, ...]], folder: Path = OUTPUT
-) -> Path:
-    """``<profile>/students.csv``: every student's exams, one row per exam, in time order."""
-    by_code = {p.exam.code: p for p in placements}
-    rows = []
-    for student in sorted(lists):
-        for p in sorted((by_code[code] for code in lists[student]), key=lambda p: p.slot.index):
-            rows.append([student, p.exam.code, p.exam.name, *_when(p.slot)])
-    header = ['الطالب', 'رقم المادة', 'اسم المادة', 'التاريخ', 'اليوم', 'من', 'إلى']
-    return _write(folder / profile / 'students.csv', header, rows)
+def write_schedule_json(profile: str, placements: list[Placement], folder: Path = OUTPUT) -> Path:
+    """``<profile>/exam_schedule.json``: :func:`schedule_json`, next to the CSV."""
+    text = json.dumps(schedule_json(placements), ensure_ascii=False, indent=1) + '\n'
+    return _write(folder / profile / SCHEDULE_JSON, text)

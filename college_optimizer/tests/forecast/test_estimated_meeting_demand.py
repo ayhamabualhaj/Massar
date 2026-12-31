@@ -26,9 +26,7 @@ class EstimatedMeetingDemandTests(unittest.TestCase):
         )
         self.policy = self.snapshot['enrollment_generation']
         # The study plans for the current degree plans, saved so the test does not search again.
-        self.plans = json.loads(
-            (Path(__file__).parent / 'fixtures/estimated_meeting_plans.json').read_text()
-        )
+        self.plans = json.loads((Path(__file__).parent / 'fixtures/estimated_meeting_plans.json').read_text())
         # The archived approvals that are still in the degree plans, plus the courses whose codes
         # were corrected to the 2026 plans and the courses the saved plans now take this term.
         self.codes = sorted(

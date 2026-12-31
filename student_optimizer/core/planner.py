@@ -31,7 +31,7 @@ def _schedule(table, request, problem):
     credits = verify(table, request, sections)
     scores = [solver.value(cost) for cost in costs]
     schedule = option(table, request, sections, scores, ideals, credits)
-    return dict(status="ok", day_numbering="sunday_first", difficulty=request.difficulty,
+    return dict(status="ok", day_numbering="sunday_zero", difficulty=request.difficulty,
                 total_credits=credits, options=[schedule])
 
 
@@ -48,7 +48,7 @@ def _automatic(table, request, academic):
         reason = academic.blocked.get(code, "المادة خارج نطاق خطة التخصص.")
         if code in academic.outside:
             reason = (f"{COURSE_TYPES[academic.outside[code]]}، تُسجَّل خارج جدول الكلية؛ "
-                      "احذفها من requested_courses وأضف ساعاتها إلى outside_hours.")
+                      "احذفها من requested_courses.")
         return _infeasible([code], f"{code}: {reason}")
     if not offered:
         return _infeasible([], "لا توجد شعبة منشورة لأي مادة من قائمة أهلية الطالب.")
@@ -118,9 +118,8 @@ def _credit_rule(result, request):
             rule["college"]["target"] = request.target_credits
     if result["status"] == "ok":
         hours = outside_suggestion(request, result["total_credits"])
-        if request.outside_hours is None:
-            # Never suggest more university hours than the student can still take.
-            hours = min(hours, result.get("enrollment", {}).get("university_hours_available", 0))
+        # Never suggest more university hours than the student can still take.
+        hours = min(hours, result.get("enrollment", {}).get("university_hours_available", 0))
         rule["university_hours"] = hours
         if result["total_credits"] + hours < low:
             # Too few courses this term for the level's minimum: take all there is, and say so.

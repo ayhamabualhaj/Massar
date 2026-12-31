@@ -1,5 +1,6 @@
 """What every reader needs from ``massar_data/input/``: the plans and the facts about courses."""
 import json
+from collections import Counter
 
 from massar_data import load_input
 from massar_data.core import views
@@ -15,6 +16,22 @@ def input_facts():
     """Each course's kind and the courses taught outside the college, from ``massar_data/input/``."""
     data = load_input()
     return dict(kinds=views.course_kinds(data), external=views.outside_courses(data))
+
+
+def teacher_and_room_ids():
+    """Two dicts, teacher name -> ID and room name -> ID: the timetable CSVs hold only the names.
+
+    A name that two of them share is left out, because it does not say which one is meant.
+    """
+    data = load_input()
+    return (_ids_by_name((teacher.name, teacher.teacher_id) for teacher in data.teachers),
+            _ids_by_name((room.name, room.room_id) for room in data.rooms))
+
+
+def _ids_by_name(pairs):
+    pairs = list(pairs)
+    count = Counter(name for name, _ in pairs)
+    return {name: identity for name, identity in pairs if count[name] == 1}
 
 
 def catalog():

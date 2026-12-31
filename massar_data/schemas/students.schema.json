@@ -47,42 +47,10 @@
       "title": "CreditLimits",
       "type": "object"
     },
-    "Preference": {
+    "LunchBreak": {
       "additionalProperties": false,
-      "description": "One wish for the week. Which of the other fields a kind needs is checked by the student planner.\nA field the kind does not use is left out, never null.",
+      "description": "A continuous break between ``start`` and ``end``.",
       "properties": {
-        "kind": {
-          "enum": [
-            "preferred_days",
-            "days_off",
-            "time_window",
-            "lunch_break",
-            "max_day_span",
-            "spread_demanding",
-            "lighter_days",
-            "fewest_campus_days",
-            "short_gaps",
-            "fewer_back_to_back"
-          ],
-          "title": "Kind",
-          "type": "string"
-        },
-        "enabled": {
-          "default": true,
-          "description": "false keeps the wish saved but unused.",
-          "title": "Enabled",
-          "type": "boolean"
-        },
-        "days": {
-          "description": "preferred_days, days_off: 1 = Sunday ... 7 = Saturday.",
-          "items": {
-            "maximum": 7,
-            "minimum": 1,
-            "type": "integer"
-          },
-          "title": "Days",
-          "type": "array"
-        },
         "start": {
           "anyOf": [
             {
@@ -95,7 +63,7 @@
               "type": "integer"
             }
           ],
-          "description": "time_window, lunch_break: \"09:00\" or minutes after midnight.",
+          "description": "\"12:00\" or minutes after midnight.",
           "title": "Start"
         },
         "end": {
@@ -110,11 +78,11 @@
               "type": "integer"
             }
           ],
-          "description": "time_window, lunch_break: \"14:00\" or minutes after midnight.",
+          "description": "\"14:00\" or minutes after midnight.",
           "title": "End"
         },
         "minutes": {
-          "description": "max_day_span: the longest day; lunch_break: the break.",
+          "description": "The length of the break; 30 when left out.",
           "maximum": 1440,
           "minimum": 1,
           "title": "Minutes",
@@ -122,9 +90,10 @@
         }
       },
       "required": [
-        "kind"
+        "start",
+        "end"
       ],
-      "title": "Preference",
+      "title": "LunchBreak",
       "type": "object"
     },
     "Student": {
@@ -194,13 +163,37 @@
           "title": "Demanding",
           "type": "array"
         },
-        "preferences": {
-          "description": "Wishes for the week, most important first; empty means none chosen.",
+        "preferred_days": {
+          "description": "The days the student wants classes on: 0 = Sunday ... 6 = Saturday; empty means no wish.",
           "items": {
-            "$ref": "#/$defs/Preference"
+            "maximum": 6,
+            "minimum": 0,
+            "type": "integer"
           },
-          "title": "Preferences",
+          "title": "Preferred Days",
           "type": "array"
+        },
+        "time_window": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimeWindow"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The hours the student wants classes in; null means no wish."
+        },
+        "lunch_break": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LunchBreak"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A daily break; null means no wish."
         },
         "target_credits": {
           "anyOf": [
@@ -225,31 +218,57 @@
             }
           ],
           "description": "Fixed bounds on the scheduled hours; null lets the year rules decide."
-        },
-        "outside_hours": {
-          "anyOf": [
-            {
-              "minimum": 0,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "University-course hours already planned this term; null means not known yet.",
-          "title": "Outside Hours"
         }
       },
       "required": [
         "difficulty",
         "requested_courses",
         "demanding",
-        "preferences",
+        "preferred_days",
+        "time_window",
+        "lunch_break",
         "target_credits",
-        "credit_limits",
-        "outside_hours"
+        "credit_limits"
       ],
       "title": "StudentSettings",
+      "type": "object"
+    },
+    "TimeWindow": {
+      "additionalProperties": false,
+      "description": "Send ``start``, ``end`` or both. One that is not used is left out, never null.",
+      "properties": {
+        "start": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{1,2}:\\d{2}$",
+              "type": "string"
+            },
+            {
+              "maximum": 1440,
+              "minimum": 0,
+              "type": "integer"
+            }
+          ],
+          "description": "\"09:00\" or minutes after midnight.",
+          "title": "Start"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{1,2}:\\d{2}$",
+              "type": "string"
+            },
+            {
+              "maximum": 1440,
+              "minimum": 0,
+              "type": "integer"
+            }
+          ],
+          "description": "\"14:00\" or minutes after midnight.",
+          "title": "End"
+        }
+      },
+      "title": "TimeWindow",
       "type": "object"
     }
   },
