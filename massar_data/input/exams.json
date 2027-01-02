@@ -13,7 +13,7 @@
     6
    ],
    "dates_off": [],
-   "max_exams_per_day": 1,
+   "max_exams_per_day": 2,
    "rooms_busy_with_lectures": true,
    "computer_exams": [
     "0511234",

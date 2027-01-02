@@ -5,21 +5,7 @@
    "course_code": "0612102",
    "section_number": 1,
    "teacher_id": "T04",
-   "students": 46,
-   "max_students": 69,
-   "start": "11:30",
-   "end": "13:00",
-   "days": [
-    1,
-    3
-   ],
-   "room_id": "T103"
-  },
-  {
-   "course_code": "0612102",
-   "section_number": 2,
-   "teacher_id": "T04",
-   "students": 65,
+   "students": 38,
    "max_students": 70,
    "start": "08:30",
    "end": "10:00",
@@ -30,13 +16,55 @@
    "room_id": "T102"
   },
   {
+   "course_code": "0612102",
+   "section_number": 2,
+   "teacher_id": "T04",
+   "students": 73,
+   "max_students": 73,
+   "start": "10:00",
+   "end": "11:30",
+   "days": [
+    1,
+    3
+   ],
+   "room_id": "T101"
+  },
+  {
    "course_code": "0612112",
    "section_number": 1,
    "teacher_id": "T04",
-   "students": 38,
+   "students": 36,
    "max_students": 38,
-   "start": "14:30",
-   "end": "16:00",
+   "start": "13:00",
+   "end": "14:30",
+   "days": [
+    1,
+    3
+   ],
+   "room_id": "LAB2"
+  },
+  {
+   "course_code": "0612112",
+   "section_number": 2,
+   "teacher_id": "T13",
+   "students": 30,
+   "max_students": 30,
+   "start": "10:00",
+   "end": "11:30",
+   "days": [
+    1,
+    3
+   ],
+   "room_id": "LAB_DUAL"
+  },
+  {
+   "course_code": "0612112",
+   "section_number": 3,
+   "teacher_id": "T09",
+   "students": 34,
+   "max_students": 38,
+   "start": "13:00",
+   "end": "14:30",
    "days": [
     1,
     3
@@ -45,12 +73,26 @@
   },
   {
    "course_code": "0612112",
-   "section_number": 2,
+   "section_number": 4,
+   "teacher_id": "T05",
+   "students": 38,
+   "max_students": 38,
+   "start": "10:00",
+   "end": "11:30",
+   "days": [
+    1,
+    3
+   ],
+   "room_id": "LAB2"
+  },
+  {
+   "course_code": "0612112",
+   "section_number": 5,
    "teacher_id": "T09",
    "students": 28,
    "max_students": 28,
-   "start": "13:00",
-   "end": "14:30",
+   "start": "10:00",
+   "end": "11:30",
    "days": [
     1,
     3
@@ -59,36 +101,23 @@
   },
   {
    "course_code": "0612112",
-   "section_number": 3,
+   "section_number": 6,
    "teacher_id": "T04",
-   "students": 26,
+   "students": 20,
    "max_students": 27,
-   "start": "13:00",
-   "end": "14:30",
+   "start": "10:30",
+   "end": "11:30",
    "days": [
-    1,
-    3
+    0,
+    2,
+    4
    ],
    "room_id": "LAB5"
   },
   {
    "course_code": "0612112",
-   "section_number": 4,
-   "teacher_id": "T13",
-   "students": 28,
-   "max_students": 28,
-   "start": "13:00",
-   "end": "14:30",
-   "days": [
-    1,
-    3
-   ],
-   "room_id": "LAB3"
-  },
-  {
-   "course_code": "0612112",
-   "section_number": 5,
-   "teacher_id": "T09",
+   "section_number": 7,
+   "teacher_id": "T04",
    "students": 29,
    "max_students": 30,
    "start": "09:30",
@@ -101,43 +130,27 @@
    "room_id": "LAB_DUAL"
   },
   {
-   "course_code": "0612112",
-   "section_number": 6,
-   "teacher_id": "T05",
-   "students": 38,
-   "max_students": 38,
-   "start": "11:30",
-   "end": "12:30",
-   "days": [
-    0,
-    2,
-    4
-   ],
-   "room_id": "LAB1"
-  },
-  {
-   "course_code": "0612112",
-   "section_number": 7,
-   "teacher_id": "T04",
-   "students": 28,
-   "max_students": 28,
-   "start": "08:30",
-   "end": "09:30",
-   "days": [
-    0,
-    2,
-    4
-   ],
-   "room_id": "LAB3"
-  },
-  {
    "course_code": "0612117",
    "section_number": 1,
    "teacher_id": "T06",
-   "students": 38,
+   "students": 30,
    "max_students": 38,
-   "start": "13:30",
-   "end": "14:30",
+   "start": "09:30",
+   "end": "10:30",
+   "days": [
+    0,
+    2
+   ],
+   "room_id": "LAB1"
+  },
+  {
+   "course_code": "0612117",
+   "section_number": 2,
+   "teacher_id": "T05",
+   "students": 31,
+   "max_students": 38,
+   "start": "09:30",
+   "end": "10:30",
    "days": [
     0,
     2
@@ -145,57 +158,43 @@
    "room_id": "LAB2"
   },
   {
-   "course_code": "0612117",
-   "section_number": 2,
-   "teacher_id": "T05",
-   "students": 23,
-   "max_students": 27,
-   "start": "13:30",
-   "end": "14:30",
-   "days": [
-    0,
-    2
-   ],
-   "room_id": "LAB5"
-  },
-  {
    "course_code": "0612118",
    "section_number": 1,
-   "teacher_id": "T05",
-   "students": 28,
-   "max_students": 28,
-   "start": "14:30",
-   "end": "15:30",
-   "days": [
-    2
-   ],
-   "room_id": "LAB3"
-  },
-  {
-   "course_code": "0612118",
-   "section_number": 2,
-   "teacher_id": "T05",
-   "students": 30,
-   "max_students": 30,
+   "teacher_id": "T06",
+   "students": 13,
+   "max_students": 13,
    "start": "12:30",
    "end": "13:30",
    "days": [
     2
    ],
-   "room_id": "LAB_DUAL"
+   "room_id": "LAB_IOT"
   },
   {
    "course_code": "0612118",
-   "section_number": 3,
+   "section_number": 2,
    "teacher_id": "T05",
-   "students": 21,
-   "max_students": 21,
+   "students": 28,
+   "max_students": 28,
    "start": "12:30",
    "end": "13:30",
    "days": [
     4
    ],
-   "room_id": "LAB7"
+   "room_id": "LAB4"
+  },
+  {
+   "course_code": "0612118",
+   "section_number": 3,
+   "teacher_id": "T05",
+   "students": 38,
+   "max_students": 38,
+   "start": "09:30",
+   "end": "10:30",
+   "days": [
+    4
+   ],
+   "room_id": "LAB2"
   },
   {
    "course_code": "0612201",
@@ -214,7 +213,7 @@
   {
    "course_code": "0612201",
    "section_number": 2,
-   "teacher_id": "T19",
+   "teacher_id": "T12",
    "students": 38,
    "max_students": 38,
    "start": "11:30",
@@ -228,11 +227,11 @@
   {
    "course_code": "0612201",
    "section_number": 3,
-   "teacher_id": "T03",
+   "teacher_id": "T19",
    "students": 28,
    "max_students": 28,
-   "start": "13:00",
-   "end": "14:30",
+   "start": "10:00",
+   "end": "11:30",
    "days": [
     1,
     3
@@ -242,25 +241,25 @@
   {
    "course_code": "0612214",
    "section_number": 1,
-   "teacher_id": "T13",
-   "students": 38,
-   "max_students": 38,
-   "start": "10:30",
-   "end": "11:30",
+   "teacher_id": "T05",
+   "students": 30,
+   "max_students": 30,
+   "start": "13:30",
+   "end": "14:30",
    "days": [
     0,
     2
    ],
-   "room_id": "LAB1"
+   "room_id": "LAB_DUAL"
   },
   {
    "course_code": "0612214",
    "section_number": 2,
-   "teacher_id": "T05",
+   "teacher_id": "T13",
    "students": 27,
    "max_students": 27,
-   "start": "10:30",
-   "end": "11:30",
+   "start": "13:30",
+   "end": "14:30",
    "days": [
     0,
     2
@@ -271,65 +270,65 @@
    "course_code": "0612214",
    "section_number": 3,
    "teacher_id": "T13",
-   "students": 37,
+   "students": 38,
    "max_students": 38,
-   "start": "09:30",
-   "end": "10:30",
+   "start": "14:30",
+   "end": "15:30",
    "days": [
     0,
     2
    ],
-   "room_id": "LAB1"
+   "room_id": "LAB2"
   },
   {
    "course_code": "0612214",
    "section_number": 4,
-   "teacher_id": "T05",
+   "teacher_id": "T13",
    "students": 38,
    "max_students": 38,
-   "start": "08:30",
-   "end": "09:30",
+   "start": "12:30",
+   "end": "13:30",
    "days": [
     0,
     2
    ],
-   "room_id": "LAB1"
+   "room_id": "LAB2"
   },
   {
    "course_code": "0612214",
    "section_number": 5,
-   "teacher_id": "T13",
-   "students": 22,
-   "max_students": 28,
-   "start": "08:30",
-   "end": "09:30",
+   "teacher_id": "T05",
+   "students": 30,
+   "max_students": 30,
+   "start": "12:30",
+   "end": "13:30",
    "days": [
     0,
     2
    ],
-   "room_id": "LAB4"
+   "room_id": "LAB_DUAL"
   },
   {
    "course_code": "0612215",
    "section_number": 1,
    "teacher_id": "T05",
-   "students": 37,
+   "students": 36,
    "max_students": 38,
-   "start": "09:30",
-   "end": "10:30",
+   "start": "14:30",
+   "end": "15:30",
    "days": [
     2
    ],
-   "room_id": "LAB2"
+   "room_id": "LAB1"
   },
   {
    "course_code": "0612215",
    "section_number": 2,
-   "teacher_id": "T05",
-   "students": 37,
+   "teacher_id": "T13",
+   "students": 38,
    "max_students": 38,
-   "start": "10:30",
-   "end": "11:30",
+   "start": "13:30",
+   "end": "14:30",
    "days": [
     4
    ],
@@ -339,74 +338,46 @@
    "course_code": "0612215",
    "section_number": 3,
    "teacher_id": "T13",
-   "students": 27,
-   "max_students": 27,
-   "start": "10:30",
-   "end": "11:30",
+   "students": 28,
+   "max_students": 28,
+   "start": "12:30",
+   "end": "13:30",
    "days": [
     4
    ],
-   "room_id": "LAB5"
+   "room_id": "LAB6"
   },
   {
    "course_code": "0612215",
    "section_number": 4,
-   "teacher_id": "T13",
-   "students": 38,
-   "max_students": 38,
-   "start": "09:30",
-   "end": "10:30",
-   "days": [
-    4
-   ],
-   "room_id": "LAB1"
-  },
-  {
-   "course_code": "0612215",
-   "section_number": 5,
    "teacher_id": "T05",
    "students": 38,
    "max_students": 38,
-   "start": "09:30",
-   "end": "10:30",
+   "start": "14:30",
+   "end": "15:30",
    "days": [
     4
    ],
    "room_id": "LAB2"
+  },
+  {
+   "course_code": "0612215",
+   "section_number": 5,
+   "teacher_id": "T13",
+   "students": 38,
+   "max_students": 38,
+   "start": "14:30",
+   "end": "15:30",
+   "days": [
+    4
+   ],
+   "room_id": "LAB1"
   },
   {
    "course_code": "0612222",
    "section_number": 1,
    "teacher_id": "T14",
-   "students": 37,
-   "max_students": 38,
-   "start": "10:00",
-   "end": "11:30",
-   "days": [
-    1,
-    3
-   ],
-   "room_id": "LAB2"
-  },
-  {
-   "course_code": "0612222",
-   "section_number": 2,
-   "teacher_id": "T09",
-   "students": 28,
-   "max_students": 28,
-   "start": "10:00",
-   "end": "11:30",
-   "days": [
-    1,
-    3
-   ],
-   "room_id": "LAB3"
-  },
-  {
-   "course_code": "0612222",
-   "section_number": 3,
-   "teacher_id": "T09",
-   "students": 32,
+   "students": 31,
    "max_students": 38,
    "start": "14:30",
    "end": "16:00",
@@ -417,22 +388,51 @@
    "room_id": "LAB2"
   },
   {
+   "course_code": "0612222",
+   "section_number": 2,
+   "teacher_id": "T09",
+   "students": 38,
+   "max_students": 38,
+   "start": "14:30",
+   "end": "16:00",
+   "days": [
+    1,
+    3
+   ],
+   "room_id": "LAB1"
+  },
+  {
+   "course_code": "0612222",
+   "section_number": 3,
+   "teacher_id": "T09",
+   "students": 28,
+   "max_students": 28,
+   "start": "14:30",
+   "end": "15:30",
+   "days": [
+    0,
+    2,
+    4
+   ],
+   "room_id": "LAB3"
+  },
+  {
    "course_code": "0612223",
    "section_number": 1,
    "teacher_id": "T09",
-   "students": 38,
+   "students": 30,
    "max_students": 38,
    "start": "12:30",
    "end": "13:30",
    "days": [
     2
    ],
-   "room_id": "LAB2"
+   "room_id": "LAB1"
   },
   {
    "course_code": "0612223",
    "section_number": 2,
-   "teacher_id": "T22",
+   "teacher_id": "T14",
    "students": 28,
    "max_students": 28,
    "start": "12:30",
@@ -445,41 +445,41 @@
   {
    "course_code": "0612223",
    "section_number": 3,
-   "teacher_id": "T22",
-   "students": 38,
-   "max_students": 38,
-   "start": "10:30",
-   "end": "11:30",
+   "teacher_id": "T09",
+   "students": 16,
+   "max_students": 20,
+   "start": "13:30",
+   "end": "14:30",
    "days": [
     2
    ],
-   "room_id": "LAB2"
+   "room_id": "LAB_GIZ"
   },
   {
    "course_code": "0612223",
    "section_number": 4,
    "teacher_id": "T22",
-   "students": 37,
+   "students": 38,
    "max_students": 38,
-   "start": "12:30",
-   "end": "13:30",
+   "start": "13:30",
+   "end": "14:30",
    "days": [
-    4
+    2
    ],
-   "room_id": "LAB2"
+   "room_id": "LAB1"
   },
   {
    "course_code": "0612223",
    "section_number": 5,
    "teacher_id": "T22",
-   "students": 34,
-   "max_students": 38,
-   "start": "11:30",
-   "end": "12:30",
+   "students": 28,
+   "max_students": 28,
+   "start": "12:30",
+   "end": "13:30",
    "days": [
-    4
+    2
    ],
-   "room_id": "LAB2"
+   "room_id": "LAB6"
   },
   {
    "course_code": "0612223",
@@ -487,35 +487,48 @@
    "teacher_id": "T14",
    "students": 38,
    "max_students": 38,
-   "start": "13:30",
-   "end": "14:30",
+   "start": "12:30",
+   "end": "13:30",
    "days": [
     4
    ],
    "room_id": "LAB1"
   },
   {
+   "course_code": "0612223",
+   "section_number": 7,
+   "teacher_id": "T09",
+   "students": 38,
+   "max_students": 38,
+   "start": "13:30",
+   "end": "14:30",
+   "days": [
+    4
+   ],
+   "room_id": "LAB2"
+  },
+  {
    "course_code": "0612316",
    "section_number": 1,
    "teacher_id": "T10",
-   "students": 54,
-   "max_students": 70,
-   "start": "13:30",
-   "end": "14:30",
+   "students": 59,
+   "max_students": 69,
+   "start": "12:30",
+   "end": "13:30",
    "days": [
     0,
     2
    ],
-   "room_id": "T104"
+   "room_id": "T103"
   },
   {
    "course_code": "0612317",
    "section_number": 1,
    "teacher_id": "T10",
-   "students": 32,
+   "students": 35,
    "max_students": 38,
-   "start": "14:30",
-   "end": "15:30",
+   "start": "11:30",
+   "end": "12:30",
    "days": [
     2
    ],
@@ -526,14 +539,14 @@
    "section_number": 1,
    "teacher_id": "T15",
    "students": 15,
-   "max_students": 27,
-   "start": "08:30",
-   "end": "09:30",
+   "max_students": 21,
+   "start": "10:30",
+   "end": "11:30",
    "days": [
     0,
     2
    ],
-   "room_id": "LAB5"
+   "room_id": "LAB7"
   },
   {
    "course_code": "0612319",
@@ -541,46 +554,18 @@
    "teacher_id": "T15",
    "students": 4,
    "max_students": 13,
-   "start": "09:30",
-   "end": "10:30",
+   "start": "11:30",
+   "end": "12:30",
    "days": [
-    4
+    2
    ],
    "room_id": "LAB_IOT"
   },
   {
    "course_code": "0612321",
    "section_number": 1,
-   "teacher_id": "T15",
-   "students": 37,
-   "max_students": 70,
-   "start": "11:30",
-   "end": "13:00",
-   "days": [
-    1,
-    3
-   ],
-   "room_id": "T102"
-  },
-  {
-   "course_code": "0612321",
-   "section_number": 2,
    "teacher_id": "T11",
-   "students": 50,
-   "max_students": 70,
-   "start": "11:30",
-   "end": "13:00",
-   "days": [
-    1,
-    3
-   ],
-   "room_id": "T104"
-  },
-  {
-   "course_code": "0612331",
-   "section_number": 1,
-   "teacher_id": "T22",
-   "students": 68,
+   "students": 35,
    "max_students": 69,
    "start": "13:30",
    "end": "14:30",
@@ -592,10 +577,10 @@
    "room_id": "T103"
   },
   {
-   "course_code": "0612331",
+   "course_code": "0612321",
    "section_number": 2,
    "teacher_id": "T15",
-   "students": 35,
+   "students": 54,
    "max_students": 70,
    "start": "13:30",
    "end": "14:30",
@@ -607,10 +592,10 @@
    "room_id": "T102"
   },
   {
-   "course_code": "0612332",
+   "course_code": "0612331",
    "section_number": 1,
-   "teacher_id": "T23",
-   "students": 52,
+   "teacher_id": "T22",
+   "students": 53,
    "max_students": 70,
    "start": "09:30",
    "end": "10:30",
@@ -622,13 +607,55 @@
    "room_id": "T102"
   },
   {
+   "course_code": "0612331",
+   "section_number": 2,
+   "teacher_id": "T15",
+   "students": 60,
+   "max_students": 69,
+   "start": "09:30",
+   "end": "10:30",
+   "days": [
+    0,
+    2,
+    4
+   ],
+   "room_id": "T103"
+  },
+  {
+   "course_code": "0612332",
+   "section_number": 1,
+   "teacher_id": "T23",
+   "students": 57,
+   "max_students": 70,
+   "start": "13:00",
+   "end": "14:30",
+   "days": [
+    1,
+    3
+   ],
+   "room_id": "T102"
+  },
+  {
    "course_code": "0612333",
    "section_number": 1,
-   "teacher_id": "T09",
-   "students": 36,
+   "teacher_id": "T11",
+   "students": 26,
+   "max_students": 27,
+   "start": "09:30",
+   "end": "10:30",
+   "days": [
+    2
+   ],
+   "room_id": "LAB5"
+  },
+  {
+   "course_code": "0612333",
+   "section_number": 2,
+   "teacher_id": "T11",
+   "students": 38,
    "max_students": 38,
-   "start": "08:30",
-   "end": "09:30",
+   "start": "12:30",
+   "end": "13:30",
    "days": [
     4
    ],
@@ -636,25 +663,12 @@
   },
   {
    "course_code": "0612333",
-   "section_number": 2,
-   "teacher_id": "T15",
-   "students": 28,
-   "max_students": 28,
-   "start": "08:30",
-   "end": "09:30",
-   "days": [
-    4
-   ],
-   "room_id": "LAB4"
-  },
-  {
-   "course_code": "0612333",
    "section_number": 3,
-   "teacher_id": "T11",
-   "students": 26,
+   "teacher_id": "T15",
+   "students": 27,
    "max_students": 27,
-   "start": "08:30",
-   "end": "09:30",
+   "start": "12:30",
+   "end": "13:30",
    "days": [
     4
    ],
@@ -664,15 +678,29 @@
    "course_code": "0612342",
    "section_number": 1,
    "teacher_id": "T19",
-   "students": 74,
-   "max_students": 75,
+   "students": 35,
+   "max_students": 69,
    "start": "13:00",
    "end": "14:30",
    "days": [
     1,
     3
    ],
-   "room_id": "T204"
+   "room_id": "T103"
+  },
+  {
+   "course_code": "0612342",
+   "section_number": 2,
+   "teacher_id": "T19",
+   "students": 46,
+   "max_students": 70,
+   "start": "11:30",
+   "end": "13:00",
+   "days": [
+    1,
+    3
+   ],
+   "room_id": "T104"
   },
   {
    "course_code": "0612390",
@@ -689,21 +717,21 @@
    "course_code": "0612412",
    "section_number": 1,
    "teacher_id": "T03",
-   "students": 9,
-   "max_students": 20,
-   "start": "08:30",
-   "end": "10:00",
+   "students": 10,
+   "max_students": 13,
+   "start": "10:00",
+   "end": "11:30",
    "days": [
     1,
     3
    ],
-   "room_id": "LAB_GIZ"
+   "room_id": "LAB_IOT"
   },
   {
    "course_code": "0612413",
    "section_number": 1,
    "teacher_id": "T03",
-   "students": 10,
+   "students": 11,
    "max_students": 13,
    "start": "08:30",
    "end": "09:30",
@@ -717,20 +745,20 @@
    "course_code": "0612414",
    "section_number": 1,
    "teacher_id": "T03",
-   "students": 11,
+   "students": 13,
    "max_students": 13,
-   "start": "09:30",
-   "end": "10:30",
+   "start": "11:30",
+   "end": "12:30",
    "days": [
-    2
+    4
    ],
    "room_id": "LAB_IOT"
   },
   {
    "course_code": "0612490",
    "section_number": 1,
-   "teacher_id": "T17",
-   "students": 5,
+   "teacher_id": "T19",
+   "students": 4,
    "max_students": 5,
    "start": null,
    "end": null,
@@ -740,8 +768,8 @@
   {
    "course_code": "0612490",
    "section_number": 2,
-   "teacher_id": "T18",
-   "students": 5,
+   "teacher_id": "T17",
+   "students": 4,
    "max_students": 5,
    "start": null,
    "end": null,
@@ -751,7 +779,18 @@
   {
    "course_code": "0612490",
    "section_number": 3,
-   "teacher_id": "T12",
+   "teacher_id": "T16",
+   "students": 4,
+   "max_students": 5,
+   "start": null,
+   "end": null,
+   "days": [],
+   "room_id": null
+  },
+  {
+   "course_code": "0612490",
+   "section_number": 4,
+   "teacher_id": "T19",
    "students": 4,
    "max_students": 5,
    "start": null,
@@ -763,7 +802,7 @@
    "course_code": "0612491",
    "section_number": 1,
    "teacher_id": "T01",
-   "students": 1,
+   "students": 2,
    "max_students": null,
    "start": "11:30",
    "end": "12:30",
@@ -778,24 +817,10 @@
    "course_code": "0613101",
    "section_number": 1,
    "teacher_id": "T06",
-   "students": 74,
-   "max_students": 75,
-   "start": "10:00",
-   "end": "11:30",
-   "days": [
-    1,
-    3
-   ],
-   "room_id": "T204"
-  },
-  {
-   "course_code": "0613101",
-   "section_number": 2,
-   "teacher_id": "T06",
-   "students": 78,
+   "students": 76,
    "max_students": 78,
-   "start": "13:00",
-   "end": "14:30",
+   "start": "08:30",
+   "end": "10:00",
    "days": [
     1,
     3
@@ -804,25 +829,38 @@
   },
   {
    "course_code": "0613101",
+   "section_number": 2,
+   "teacher_id": "T06",
+   "students": 72,
+   "max_students": 73,
+   "start": "11:30",
+   "end": "13:00",
+   "days": [
+    1,
+    3
+   ],
+   "room_id": "T101"
+  },
+  {
+   "course_code": "0613101",
    "section_number": 3,
    "teacher_id": "T06",
-   "students": 44,
-   "max_students": 70,
-   "start": "10:30",
-   "end": "11:30",
+   "students": 50,
+   "max_students": 69,
+   "start": "14:30",
+   "end": "16:00",
    "days": [
-    0,
-    2,
-    4
+    1,
+    3
    ],
-   "room_id": "T104"
+   "room_id": "T103"
   },
   {
    "course_code": "0613101",
    "section_number": 4,
    "teacher_id": "T06",
-   "students": 72,
-   "max_students": 73,
+   "students": 70,
+   "max_students": 70,
    "start": "11:30",
    "end": "12:30",
    "days": [
@@ -830,13 +868,13 @@
     2,
     4
    ],
-   "room_id": "T101"
+   "room_id": "T102"
   },
   {
    "course_code": "0613102",
    "section_number": 1,
    "teacher_id": "T01",
-   "students": 54,
+   "students": 34,
    "max_students": null,
    "start": "08:30",
    "end": "09:30",
@@ -851,24 +889,54 @@
    "course_code": "0613212",
    "section_number": 1,
    "teacher_id": "T08",
-   "students": 73,
-   "max_students": 73,
-   "start": "11:30",
-   "end": "13:00",
+   "students": 77,
+   "max_students": 78,
+   "start": "08:30",
+   "end": "09:30",
    "days": [
-    1,
-    3
+    0,
+    2,
+    4
    ],
-   "room_id": "T101"
+   "room_id": "T105"
   },
   {
    "course_code": "0613212",
    "section_number": 2,
    "teacher_id": "T08",
-   "students": 61,
+   "students": 78,
+   "max_students": 78,
+   "start": "11:30",
+   "end": "12:30",
+   "days": [
+    0,
+    2,
+    4
+   ],
+   "room_id": "T105"
+  },
+  {
+   "course_code": "0613313",
+   "section_number": 1,
+   "teacher_id": "T07",
+   "students": 35,
    "max_students": 70,
-   "start": "10:00",
-   "end": "11:30",
+   "start": "14:30",
+   "end": "16:00",
+   "days": [
+    1,
+    3
+   ],
+   "room_id": "T104"
+  },
+  {
+   "course_code": "0613313",
+   "section_number": 2,
+   "teacher_id": "T20",
+   "students": 62,
+   "max_students": 70,
+   "start": "14:30",
+   "end": "16:00",
    "days": [
     1,
     3
@@ -876,55 +944,24 @@
    "room_id": "T102"
   },
   {
-   "course_code": "0613212",
-   "section_number": 3,
-   "teacher_id": "T08",
-   "students": 66,
-   "max_students": 70,
-   "start": "12:30",
-   "end": "13:30",
-   "days": [
-    0,
-    2,
-    4
-   ],
-   "room_id": "T102"
-  },
-  {
-   "course_code": "0613212",
-   "section_number": 4,
-   "teacher_id": "T08",
-   "students": 58,
-   "max_students": 69,
-   "start": "10:30",
-   "end": "11:30",
-   "days": [
-    0,
-    2,
-    4
-   ],
-   "room_id": "T103"
-  },
-  {
-   "course_code": "0613212",
-   "section_number": 5,
-   "teacher_id": "T08",
-   "students": 62,
-   "max_students": 73,
-   "start": "13:30",
-   "end": "14:30",
-   "days": [
-    0,
-    2,
-    4
-   ],
-   "room_id": "T101"
-  },
-  {
    "course_code": "0613316",
    "section_number": 1,
    "teacher_id": "T07",
-   "students": 33,
+   "students": 10,
+   "max_students": 13,
+   "start": "13:00",
+   "end": "14:30",
+   "days": [
+    1,
+    3
+   ],
+   "room_id": "LAB_IOT"
+  },
+  {
+   "course_code": "0613316",
+   "section_number": 2,
+   "teacher_id": "T07",
+   "students": 37,
    "max_students": 38,
    "start": "08:30",
    "end": "10:00",
@@ -932,33 +969,33 @@
     1,
     3
    ],
-   "room_id": "LAB2"
+   "room_id": "LAB1"
   },
   {
    "course_code": "0613342",
    "section_number": 1,
-   "teacher_id": "T06",
-   "students": 38,
-   "max_students": 38,
-   "start": "14:30",
-   "end": "15:30",
+   "teacher_id": "T16",
+   "students": 29,
+   "max_students": 30,
+   "start": "08:30",
+   "end": "09:30",
    "days": [
     4
    ],
-   "room_id": "LAB1"
+   "room_id": "LAB_DUAL"
   },
   {
    "course_code": "0613342",
    "section_number": 2,
    "teacher_id": "T16",
-   "students": 24,
-   "max_students": 27,
-   "start": "14:30",
-   "end": "15:30",
+   "students": 38,
+   "max_students": 38,
+   "start": "09:30",
+   "end": "10:30",
    "days": [
     4
    ],
-   "room_id": "LAB5"
+   "room_id": "LAB1"
   },
   {
    "course_code": "0613390",
@@ -975,7 +1012,7 @@
    "course_code": "0613434",
    "section_number": 1,
    "teacher_id": "T01",
-   "students": 3,
+   "students": 4,
    "max_students": null,
    "start": "10:30",
    "end": "11:30",
@@ -990,24 +1027,25 @@
    "course_code": "0613435",
    "section_number": 1,
    "teacher_id": "T16",
-   "students": 34,
-   "max_students": 69,
-   "start": "10:00",
+   "students": 38,
+   "max_students": 70,
+   "start": "10:30",
    "end": "11:30",
    "days": [
-    1,
-    3
+    0,
+    2,
+    4
    ],
-   "room_id": "T103"
+   "room_id": "T104"
   },
   {
    "course_code": "0613453",
    "section_number": 1,
    "teacher_id": "T18",
-   "students": 22,
+   "students": 24,
    "max_students": 27,
-   "start": "09:30",
-   "end": "10:30",
+   "start": "11:30",
+   "end": "12:30",
    "days": [
     0,
     2,
@@ -1019,10 +1057,10 @@
    "course_code": "0613458",
    "section_number": 1,
    "teacher_id": "T07",
-   "students": 10,
+   "students": 13,
    "max_students": 13,
-   "start": "10:30",
-   "end": "11:30",
+   "start": "13:30",
+   "end": "14:30",
    "days": [
     0,
     2,
@@ -1044,7 +1082,7 @@
   {
    "course_code": "0613490",
    "section_number": 2,
-   "teacher_id": "T11",
+   "teacher_id": "T19",
    "students": 5,
    "max_students": 5,
    "start": null,
@@ -1066,7 +1104,7 @@
   {
    "course_code": "0613490",
    "section_number": 4,
-   "teacher_id": "T17",
+   "teacher_id": "T16",
    "students": 4,
    "max_students": 5,
    "start": null,
@@ -1078,7 +1116,7 @@
    "course_code": "0614204",
    "section_number": 1,
    "teacher_id": "T02",
-   "students": 62,
+   "students": 64,
    "max_students": 69,
    "start": "08:30",
    "end": "10:00",
@@ -1092,14 +1130,13 @@
    "course_code": "0614204",
    "section_number": 2,
    "teacher_id": "T02",
-   "students": 67,
+   "students": 51,
    "max_students": 69,
-   "start": "12:30",
-   "end": "13:30",
+   "start": "11:30",
+   "end": "13:00",
    "days": [
-    0,
-    2,
-    4
+    1,
+    3
    ],
    "room_id": "T103"
   },
@@ -1107,22 +1144,7 @@
    "course_code": "0614204",
    "section_number": 3,
    "teacher_id": "T02",
-   "students": 59,
-   "max_students": 69,
-   "start": "14:30",
-   "end": "15:30",
-   "days": [
-    0,
-    2,
-    4
-   ],
-   "room_id": "T103"
-  },
-  {
-   "course_code": "0614211",
-   "section_number": 1,
-   "teacher_id": "T17",
-   "students": 72,
+   "students": 75,
    "max_students": 75,
    "start": "11:30",
    "end": "12:30",
@@ -1135,47 +1157,76 @@
   },
   {
    "course_code": "0614211",
-   "section_number": 2,
-   "teacher_id": "T02",
-   "students": 67,
-   "max_students": 70,
-   "start": "11:30",
-   "end": "12:30",
+   "section_number": 1,
+   "teacher_id": "T17",
+   "students": 73,
+   "max_students": 73,
+   "start": "10:30",
+   "end": "11:30",
    "days": [
     0,
     2,
     4
    ],
-   "room_id": "T102"
+   "room_id": "T101"
+  },
+  {
+   "course_code": "0614211",
+   "section_number": 2,
+   "teacher_id": "T02",
+   "students": 76,
+   "max_students": 78,
+   "start": "10:30",
+   "end": "11:30",
+   "days": [
+    0,
+    2,
+    4
+   ],
+   "room_id": "T105"
   },
   {
    "course_code": "0614323",
    "section_number": 1,
-   "teacher_id": "T02",
-   "students": 37,
-   "max_students": 38,
+   "teacher_id": null,
+   "students": 14,
+   "max_students": 21,
    "start": "13:00",
    "end": "14:30",
    "days": [
     1,
     3
    ],
-   "room_id": "LAB2"
+   "room_id": "LAB7"
+  },
+  {
+   "course_code": "0614323",
+   "section_number": 2,
+   "teacher_id": "T02",
+   "students": 25,
+   "max_students": 28,
+   "start": "13:00",
+   "end": "14:30",
+   "days": [
+    1,
+    3
+   ],
+   "room_id": "LAB4"
   },
   {
    "course_code": "0614351",
    "section_number": 1,
    "teacher_id": "T11",
-   "students": 25,
+   "students": 28,
    "max_students": 70,
-   "start": "11:30",
-   "end": "12:30",
+   "start": "10:30",
+   "end": "11:30",
    "days": [
     0,
     2,
     4
    ],
-   "room_id": "T104"
+   "room_id": "T102"
   },
   {
    "course_code": "0614390",
@@ -1192,10 +1243,10 @@
    "course_code": "0614422",
    "section_number": 1,
    "teacher_id": "T17",
-   "students": 38,
+   "students": 45,
    "max_students": 69,
-   "start": "09:30",
-   "end": "10:30",
+   "start": "14:30",
+   "end": "15:30",
    "days": [
     0,
     2,
@@ -1207,34 +1258,34 @@
    "course_code": "0614445",
    "section_number": 1,
    "teacher_id": "T17",
-   "students": 25,
-   "max_students": 70,
+   "students": 28,
+   "max_students": 69,
    "start": "10:00",
    "end": "11:30",
    "days": [
     1,
     3
    ],
-   "room_id": "T104"
+   "room_id": "T103"
   },
   {
    "course_code": "0614448",
    "section_number": 1,
    "teacher_id": "T11",
-   "students": 22,
-   "max_students": 30,
+   "students": 26,
+   "max_students": 27,
    "start": "13:00",
    "end": "14:30",
    "days": [
     1,
     3
    ],
-   "room_id": "LAB_DUAL"
+   "room_id": "LAB5"
   },
   {
    "course_code": "0614490",
    "section_number": 1,
-   "teacher_id": "T20",
+   "teacher_id": "T08",
    "students": 5,
    "max_students": 5,
    "start": null,
@@ -1245,7 +1296,7 @@
   {
    "course_code": "0614490",
    "section_number": 2,
-   "teacher_id": "T07",
+   "teacher_id": "T20",
    "students": 5,
    "max_students": 5,
    "start": null,
@@ -1256,7 +1307,7 @@
   {
    "course_code": "0614490",
    "section_number": 3,
-   "teacher_id": "T07",
+   "teacher_id": "T08",
    "students": 5,
    "max_students": 5,
    "start": null,
@@ -1267,8 +1318,8 @@
   {
    "course_code": "0614490",
    "section_number": 4,
-   "teacher_id": "T19",
-   "students": 4,
+   "teacher_id": "T18",
+   "students": 5,
    "max_students": 5,
    "start": null,
    "end": null,
@@ -1278,7 +1329,7 @@
   {
    "course_code": "0614490",
    "section_number": 5,
-   "teacher_id": "T19",
+   "teacher_id": "T18",
    "students": 4,
    "max_students": 5,
    "start": null,
@@ -1307,8 +1358,8 @@
    "teacher_id": "T18",
    "students": 36,
    "max_students": 38,
-   "start": "11:30",
-   "end": "12:30",
+   "start": "10:30",
+   "end": "11:30",
    "days": [
     0,
     2
@@ -1319,27 +1370,27 @@
    "course_code": "0615204",
    "section_number": 1,
    "teacher_id": "T22",
-   "students": 22,
-   "max_students": 28,
-   "start": "08:30",
-   "end": "09:30",
+   "students": 35,
+   "max_students": 38,
+   "start": "10:30",
+   "end": "11:30",
    "days": [
     4
    ],
-   "room_id": "LAB6"
+   "room_id": "LAB2"
   },
   {
    "course_code": "0615204",
    "section_number": 2,
    "teacher_id": "T12",
-   "students": 20,
-   "max_students": 20,
-   "start": "08:30",
-   "end": "09:30",
+   "students": 7,
+   "max_students": 13,
+   "start": "10:30",
+   "end": "11:30",
    "days": [
     4
    ],
-   "room_id": "LAB_GIZ"
+   "room_id": "LAB_IOT"
   },
   {
    "course_code": "0615205",
@@ -1347,8 +1398,8 @@
    "teacher_id": "T14",
    "students": 39,
    "max_students": 69,
-   "start": "11:30",
-   "end": "12:30",
+   "start": "10:30",
+   "end": "11:30",
    "days": [
     0,
     2
@@ -1359,27 +1410,27 @@
    "course_code": "0615206",
    "section_number": 1,
    "teacher_id": "T14",
-   "students": 21,
-   "max_students": 21,
-   "start": "10:30",
-   "end": "11:30",
+   "students": 16,
+   "max_students": 20,
+   "start": "09:30",
+   "end": "10:30",
    "days": [
     2
    ],
-   "room_id": "LAB7"
+   "room_id": "LAB_GIZ"
   },
   {
    "course_code": "0615206",
    "section_number": 2,
    "teacher_id": "T14",
-   "students": 19,
-   "max_students": 20,
-   "start": "10:30",
-   "end": "11:30",
+   "students": 26,
+   "max_students": 28,
+   "start": "11:30",
+   "end": "12:30",
    "days": [
-    4
+    2
    ],
-   "room_id": "LAB_GIZ"
+   "room_id": "LAB3"
   },
   {
    "course_code": "0615207",
@@ -1399,28 +1450,28 @@
    "course_code": "0615208",
    "section_number": 1,
    "teacher_id": "T22",
-   "students": 35,
+   "students": 37,
    "max_students": 38,
-   "start": "14:30",
-   "end": "15:30",
+   "start": "11:30",
+   "end": "12:30",
    "days": [
     4
    ],
-   "room_id": "LAB2"
+   "room_id": "LAB1"
   },
   {
    "course_code": "0615343",
    "section_number": 1,
    "teacher_id": "T14",
    "students": 10,
-   "max_students": 13,
+   "max_students": 28,
    "start": "13:00",
    "end": "14:30",
    "days": [
     1,
     3
    ],
-   "room_id": "LAB_IOT"
+   "room_id": "LAB6"
   },
   {
    "course_code": "0615344",
@@ -1428,8 +1479,8 @@
    "teacher_id": "T10",
    "students": 14,
    "max_students": 20,
-   "start": "09:30",
-   "end": "10:30",
+   "start": "10:30",
+   "end": "11:30",
    "days": [
     0,
     2,
@@ -1442,14 +1493,14 @@
    "section_number": 1,
    "teacher_id": "T12",
    "students": 12,
-   "max_students": 13,
+   "max_students": 20,
    "start": "08:30",
    "end": "10:00",
    "days": [
     1,
     3
    ],
-   "room_id": "LAB_IOT"
+   "room_id": "LAB_GIZ"
   },
   {
    "course_code": "0615390",
@@ -1466,30 +1517,30 @@
    "course_code": "0615431",
    "section_number": 1,
    "teacher_id": "T12",
-   "students": 15,
-   "max_students": 20,
+   "students": 17,
+   "max_students": 21,
    "start": "10:00",
    "end": "11:30",
    "days": [
     1,
     3
    ],
-   "room_id": "LAB_GIZ"
+   "room_id": "LAB7"
   },
   {
    "course_code": "0615432",
    "section_number": 1,
    "teacher_id": "T10",
-   "students": 27,
-   "max_students": 27,
-   "start": "11:30",
-   "end": "12:30",
+   "students": 36,
+   "max_students": 38,
+   "start": "08:30",
+   "end": "09:30",
    "days": [
     0,
     2,
     4
    ],
-   "room_id": "LAB5"
+   "room_id": "LAB1"
   },
   {
    "course_code": "0615434",
@@ -1497,8 +1548,8 @@
    "teacher_id": "T03",
    "students": 7,
    "max_students": 13,
-   "start": "10:00",
-   "end": "11:30",
+   "start": "08:30",
+   "end": "10:00",
    "days": [
     1,
     3
@@ -1510,33 +1561,32 @@
    "section_number": 1,
    "teacher_id": "T20",
    "students": 22,
-   "max_students": 28,
-   "start": "09:30",
-   "end": "10:30",
+   "max_students": 27,
+   "start": "08:30",
+   "end": "09:30",
    "days": [
-    4
+    2
    ],
-   "room_id": "LAB3"
+   "room_id": "LAB5"
   },
   {
    "course_code": "0615454",
    "section_number": 1,
    "teacher_id": "T20",
    "students": 14,
-   "max_students": 21,
-   "start": "08:30",
-   "end": "09:30",
+   "max_students": 20,
+   "start": "10:00",
+   "end": "11:30",
    "days": [
-    0,
-    2,
-    4
+    1,
+    3
    ],
-   "room_id": "LAB7"
+   "room_id": "LAB_GIZ"
   },
   {
    "course_code": "0615490",
    "section_number": 1,
-   "teacher_id": "T14",
+   "teacher_id": "T20",
    "students": 5,
    "max_students": 5,
    "start": null,
@@ -1547,7 +1597,7 @@
   {
    "course_code": "0615490",
    "section_number": 2,
-   "teacher_id": "T13",
+   "teacher_id": "T16",
    "students": 5,
    "max_students": 5,
    "start": null,
@@ -1571,12 +1621,6 @@
   }
  ],
  "courses_not_offered": [
-  {
-   "course_code": "0613313",
-   "students": 12,
-   "reason": "عدد طلبة قليل",
-   "type": "all"
-  },
   {
    "course_code": "0616212",
    "students": 3,
